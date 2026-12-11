@@ -113,6 +113,20 @@ kbd {
   background: #090b0e;
 }
 
+.ks-crosshair {
+  cursor: crosshair;
+}
+
+.ks-btn-red.active {
+  background: rgba(255, 42, 60, 0.18);
+  box-shadow: inset 0 0 10px rgba(255, 42, 60, 0.25);
+}
+
+.ks-btn-cyan.active {
+  background: rgba(0, 240, 255, 0.16);
+  box-shadow: inset 0 0 10px rgba(0, 240, 255, 0.25);
+}
+
 .ks-terminal {
   border-left: 1px solid #1e242d;
   background: #080a0e;

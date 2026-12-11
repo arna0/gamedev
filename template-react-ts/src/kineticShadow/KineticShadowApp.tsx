@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   createKineticShadowWorld,
+  equipWeapon,
+  fireCurrentWeapon,
+  reloadCurrentWeapon,
   requestJump,
   respawnOperative,
   stepKineticShadow,
-  triggerBlastPushbackTest,
   triggerDash,
-  triggerWallSlideTest,
+  triggerGravBlackHoleTest,
+  triggerRecoilJumpTest,
+  updateAimWorld,
   type KineticShadowWorld,
+  type Vec2,
 } from './physics'
 import { SilhouetteCanvas } from './SilhouetteCanvas'
 import { TerminalHUD } from './TerminalHUD'
@@ -56,29 +61,33 @@ export function KineticShadowApp() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      const world = worldRef.current
       if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
         keysRef.current.left = true
       } else if (e.code === 'KeyD' || e.code === 'ArrowRight') {
         keysRef.current.right = true
       } else if (e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'Space') {
         e.preventDefault()
-        requestJump(worldRef.current)
+        requestJump(world)
       } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
         e.preventDefault()
-        triggerDash(worldRef.current)
-        setSnapshot(structuredClone(worldRef.current))
+        triggerDash(world)
+        setSnapshot(structuredClone(world))
+      } else if (e.code === 'Digit1') {
+        equipWeapon(world, 0)
+        setSnapshot(structuredClone(world))
+      } else if (e.code === 'Digit2') {
+        equipWeapon(world, 1)
+        setSnapshot(structuredClone(world))
       } else if (e.code === 'KeyR') {
-        respawnOperative(worldRef.current)
-        setSnapshot(structuredClone(worldRef.current))
+        reloadCurrentWeapon(world)
+        setSnapshot(structuredClone(world))
       }
     }
 
     const onKeyUp = (e: KeyboardEvent) => {
-      if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
-        keysRef.current.left = false
-      } else if (e.code === 'KeyD' || e.code === 'ArrowRight') {
-        keysRef.current.right = false
-      }
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') keysRef.current.left = false
+      else if (e.code === 'KeyD' || e.code === 'ArrowRight') keysRef.current.right = false
     }
 
     window.addEventListener('keydown', onKeyDown)
@@ -89,25 +98,41 @@ export function KineticShadowApp() {
     }
   }, [])
 
+  const handleMouseMoveWorld = (pt: Vec2) => {
+    updateAimWorld(worldRef.current, pt)
+  }
+
+  const handleMouseDownFire = (pt: Vec2) => {
+    updateAimWorld(worldRef.current, pt)
+    fireCurrentWeapon(worldRef.current)
+    setSnapshot(structuredClone(worldRef.current))
+  }
+
   return (
     <div className="ks-shell">
       <header className="ks-topbar">
         <div className="ks-brand">
           <span className="ks-badge">URP 2D // SILHOUETTE</span>
-          <h1>KINETIC SHADOW // PHASE 1 TRAVERSAL SANDBOX</h1>
+          <h1>KINETIC SHADOW // PHASE 1–2 WEAPONS &amp; PHYSICS</h1>
         </div>
         <div className="ks-keys">
           <span>
-            <kbd>A</kbd>/<kbd>D</kbd> Move (Force)
+            <kbd>A</kbd>/<kbd>D</kbd> Move
           </span>
           <span>
-            <kbd>W</kbd>/<kbd>SPACE</kbd> Jump &amp; Wall-Jump
+            <kbd>W</kbd>/<kbd>SPACE</kbd> Jump
           </span>
           <span>
-            <kbd>SHIFT</kbd> Physics Dash
+            <kbd>SHIFT</kbd> Dash
           </span>
           <span>
-            <kbd>R</kbd> Respawn
+            <kbd>1</kbd>/<kbd>2</kbd> Weapons
+          </span>
+          <span>
+            <kbd>LMB</kbd> Aim &amp; Fire
+          </span>
+          <span>
+            <kbd>R</kbd> Reload
           </span>
         </div>
       </header>
@@ -115,28 +140,42 @@ export function KineticShadowApp() {
       <main className="ks-workspace">
         <div className="ks-viewport">
           <div className="ks-tabbar">
-            <span># SECTOR_01 // SILHOUETTE_PHYSICS_SANDBOX</span>
-            <span className="ks-meta">PlayerController.cs + DashAbility.cs (Dynamic Rigidbody2D)</span>
+            <span># SECTOR_02 // RECOIL_TRAVERSAL &amp; GRAV_SINGULARITY</span>
+            <span className="ks-meta">
+              IWeapon + WeaponController + Handcannon + GravRifle + Projectile
+            </span>
           </div>
-          <SilhouetteCanvas worldRef={worldRef} />
+          <SilhouetteCanvas
+            worldRef={worldRef}
+            onMouseMoveWorld={handleMouseMoveWorld}
+            onMouseDownFire={handleMouseDownFire}
+          />
         </div>
 
         <TerminalHUD
           snapshot={snapshot}
+          onEquipWeapon={(idx) => {
+            equipWeapon(worldRef.current, idx)
+            setSnapshot(structuredClone(worldRef.current))
+          }}
+          onReload={() => {
+            reloadCurrentWeapon(worldRef.current)
+            setSnapshot(structuredClone(worldRef.current))
+          }}
+          onRecoilJumpTest={() => {
+            triggerRecoilJumpTest(worldRef.current)
+            setSnapshot(structuredClone(worldRef.current))
+          }}
+          onGravBlackHoleTest={() => {
+            triggerGravBlackHoleTest(worldRef.current)
+            setSnapshot(structuredClone(worldRef.current))
+          }}
           onJump={() => {
             requestJump(worldRef.current)
             setSnapshot(structuredClone(worldRef.current))
           }}
           onDash={() => {
             triggerDash(worldRef.current)
-            setSnapshot(structuredClone(worldRef.current))
-          }}
-          onWallSlideTest={() => {
-            triggerWallSlideTest(worldRef.current)
-            setSnapshot(structuredClone(worldRef.current))
-          }}
-          onBlastTest={() => {
-            triggerBlastPushbackTest(worldRef.current)
             setSnapshot(structuredClone(worldRef.current))
           }}
           onRespawn={() => {

@@ -1,11 +1,17 @@
 import { useEffect, useRef } from 'react'
-import type { KineticShadowWorld } from './physics'
+import { getEquippedWeapon, type KineticShadowWorld, type Vec2 } from './physics'
 
 interface SilhouetteCanvasProps {
   worldRef: React.RefObject<KineticShadowWorld>
+  onMouseMoveWorld: (worldPoint: Vec2) => void
+  onMouseDownFire: (worldPoint: Vec2) => void
 }
 
-export function SilhouetteCanvas({ worldRef }: SilhouetteCanvasProps) {
+export function SilhouetteCanvas({
+  worldRef,
+  onMouseMoveWorld,
+  onMouseDownFire,
+}: SilhouetteCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
 
   useEffect(() => {
@@ -25,13 +31,35 @@ export function SilhouetteCanvas({ worldRef }: SilhouetteCanvasProps) {
     return () => cancelAnimationFrame(rafId)
   }, [worldRef])
 
+  const eventToWorld = (e: React.MouseEvent<HTMLCanvasElement>): Vec2 | null => {
+    const canvas = canvasRef.current
+    const world = worldRef.current
+    if (!canvas || !world) return null
+    const rect = canvas.getBoundingClientRect()
+    const px = ((e.clientX - rect.left) / rect.width) * canvas.width
+    const py = ((e.clientY - rect.top) / rect.height) * canvas.height
+    return {
+      x: (px / canvas.width) * world.worldWidth,
+      y: ((canvas.height - py) / canvas.height) * world.worldHeight,
+    }
+  }
+
   return (
     <canvas
       ref={canvasRef}
       width={960}
       height={480}
-      className="ks-canvas"
+      className="ks-canvas ks-crosshair"
       data-testid="ks-scene-canvas"
+      onMouseMove={(e) => {
+        const pt = eventToWorld(e)
+        if (pt) onMouseMoveWorld(pt)
+      }}
+      onMouseDown={(e) => {
+        if (e.button !== 0) return
+        const pt = eventToWorld(e)
+        if (pt) onMouseDownFire(pt)
+      }}
     />
   )
 }
@@ -49,7 +77,7 @@ function drawLimboCyberScene(
   const sx = w / world.worldWidth
   const sy = h / world.worldHeight
 
-  // 1. Limbo-inspired monochromatic volumetric light gradient
+  // 1. Limbo-inspired monochromatic atmospheric fog gradient
   const bgGrad = ctx.createRadialGradient(w * 0.28, h * 0.14, 15, w * 0.42, h * 0.5, w * 0.88)
   bgGrad.addColorStop(0, '#E2E6EC')
   bgGrad.addColorStop(0.28, '#959DA8')
@@ -58,7 +86,7 @@ function drawLimboCyberScene(
   ctx.fillStyle = bgGrad
   ctx.fillRect(0, 0, w, h)
 
-  // 2. Towering distant cyberpunk megastructures faded into mist
+  // 2. Distant towering cyberpunk megastructures
   const towers = [
     { x: 0.06, w: 0.07, h: 0.72 },
     { x: 0.16, w: 0.05, h: 0.84 },
@@ -74,17 +102,15 @@ function drawLimboCyberScene(
     const tw = t.w * w
     const th = t.h * h
     ctx.fillRect(tx, h - th, tw, th)
-    // Antenna spire
     ctx.fillRect(tx + tw * 0.48, h - th - 26, 2, 26)
   }
 
-  // Subtle distant neon red beacon dots on megastructures
-  ctx.fillStyle = 'rgba(255, 42, 60, 0.7)'
+  ctx.fillStyle = 'rgba(255, 42, 60, 0.75)'
   ctx.fillRect(0.16 * w + 0.025 * w - 1, h - 0.84 * h - 28, 3, 3)
   ctx.fillRect(0.44 * w + 0.03 * w - 1, h - 0.91 * h - 28, 3, 3)
   ctx.fillRect(0.71 * w + 0.035 * w - 1, h - 0.86 * h - 28, 3, 3)
 
-  // Diagonal volumetric light shafts (Limbo cave-beam homage)
+  // Diagonal volumetric light shaft
   ctx.save()
   const beamGrad = ctx.createLinearGradient(w * 0.2, 0, w * 0.55, h)
   beamGrad.addColorStop(0, 'rgba(255, 255, 255, 0.22)')
@@ -99,7 +125,7 @@ function drawLimboCyberScene(
   ctx.fill()
   ctx.restore()
 
-  // 3. Monochromatic Cyberpunk Rain
+  // 3. Monochromatic Rain
   ctx.strokeStyle = 'rgba(226, 232, 240, 0.22)'
   ctx.lineWidth = 1
   for (const drop of world.rain) {
@@ -112,7 +138,53 @@ function drawLimboCyberScene(
   }
   ctx.globalAlpha = 1
 
-  // 4. Dash Afterimages (Sharp Cyan Cybernetic Accent)
+  // 4. Grav-Tether SpringJoint2D Black-Hole Singularities (Sharp Neon Cyan)
+  for (const sing of world.singularities) {
+    const sc = toScreen(sing.x, sing.y)
+    const radPx = sing.radius * sx
+    const pulse = 0.85 + Math.sin(performance.now() * 0.015) * 0.15
+    const fade = Math.min(1, sing.remaining / 0.5)
+
+    // Outer vortex gravity field ring
+    ctx.save()
+    ctx.globalAlpha = fade * 0.35
+    ctx.strokeStyle = '#00F0FF'
+    ctx.setLineDash([6, 6])
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    ctx.arc(sc.x, sc.y, radPx, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.setLineDash([])
+
+    // SpringJoint2D tether beams to each pulled dynamic body
+    ctx.globalAlpha = fade * 0.85
+    ctx.strokeStyle = '#00F0FF'
+    ctx.shadowColor = '#00F0FF'
+    ctx.shadowBlur = 10
+    ctx.lineWidth = 2
+    for (const tid of sing.tetheredIds) {
+      const tgt = world.dynamicTargets.find((t) => t.id === tid)
+      if (!tgt) continue
+      const tc = toScreen(tgt.x, tgt.y)
+      ctx.beginPath()
+      ctx.moveTo(sc.x, sc.y)
+      ctx.lineTo(tc.x, tc.y)
+      ctx.stroke()
+    }
+
+    // Black-hole event horizon core
+    ctx.globalAlpha = fade
+    ctx.fillStyle = '#000000'
+    ctx.strokeStyle = '#00F0FF'
+    ctx.lineWidth = 2.5
+    ctx.beginPath()
+    ctx.arc(sc.x, sc.y, 13 * pulse, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  // 5. Dash Afterimages
   for (const img of world.afterimages) {
     const pos = toScreen(img.x, img.y)
     const pw = world.player.width * sx
@@ -126,12 +198,13 @@ function drawLimboCyberScene(
     ctx.restore()
   }
 
-  // 5. Blast Shockwave Ring (Sharp Neon Red Accent)
+  // 6. Blast / Singularity Shockwave Ring
   if (world.blastRing) {
     const bc = toScreen(world.blastRing.x, world.blastRing.y)
     ctx.save()
-    ctx.strokeStyle = `rgba(255, 42, 60, ${world.blastRing.alpha.toFixed(2)})`
-    ctx.shadowColor = '#FF2A3C'
+    ctx.globalAlpha = world.blastRing.alpha
+    ctx.strokeStyle = world.blastRing.color
+    ctx.shadowColor = world.blastRing.color
     ctx.shadowBlur = 14
     ctx.lineWidth = 2.5
     ctx.beginPath()
@@ -140,7 +213,7 @@ function drawLimboCyberScene(
     ctx.restore()
   }
 
-  // 6. Sparks (Cyan wall-slide / Dash & Red Blast)
+  // 7. Sparks
   for (const sp of world.sparks) {
     const p = toScreen(sp.x, sp.y)
     ctx.save()
@@ -152,7 +225,33 @@ function drawLimboCyberScene(
     ctx.restore()
   }
 
-  // 7. PURE SOLID BLACK (#000000) Foreground Level Silhouettes
+  // 8. Projectiles & Glowing Neon Bullet Trails (Red Handcannon / Cyan Grav-Rifle)
+  for (const proj of world.projectiles) {
+    const color = proj.weapon === 'handcannon' ? '#FF2A3C' : '#00F0FF'
+    ctx.save()
+    ctx.strokeStyle = color
+    ctx.shadowColor = color
+    ctx.shadowBlur = 16
+    ctx.lineWidth = proj.weapon === 'handcannon' ? 4 : 3
+    ctx.lineCap = 'round'
+    if (proj.trail.length > 1) {
+      ctx.beginPath()
+      proj.trail.forEach((pt, idx) => {
+        const sp = toScreen(pt.x, pt.y)
+        if (idx === 0) ctx.moveTo(sp.x, sp.y)
+        else ctx.lineTo(sp.x, sp.y)
+      })
+      ctx.stroke()
+    }
+    const head = toScreen(proj.x, proj.y)
+    ctx.fillStyle = '#FFFFFF'
+    ctx.beginPath()
+    ctx.arc(head.x, head.y, proj.weapon === 'handcannon' ? 4 : 3.5, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+  }
+
+  // 9. PURE SOLID BLACK (#000000) Static Foreground Level Silhouettes
   ctx.fillStyle = '#000000'
   for (const b of world.blocks) {
     const c = toScreen(b.x, b.y)
@@ -161,26 +260,87 @@ function drawLimboCyberScene(
     ctx.fillRect(c.x - bw / 2, c.y - bh / 2, bw, bh)
   }
 
-  // 8. PURE SOLID BLACK (#000000) Cybernetic Operative Silhouette + Glowing Cyan Eyes
+  // 10. PURE SOLID BLACK (#000000) Dynamic Targets (Enemy Sentinels & Physics Crates)
+  for (const tgt of world.dynamicTargets) {
+    const tc = toScreen(tgt.x, tgt.y)
+    const tw = tgt.width * sx
+    const th = tgt.height * sy
+    ctx.save()
+    ctx.translate(tc.x, tc.y)
+    ctx.rotate(-tgt.angle)
+    ctx.fillStyle = '#000000'
+
+    if (tgt.kind === 'crate') {
+      ctx.fillRect(-tw / 2, -th / 2, tw, th)
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)'
+      ctx.lineWidth = 1
+      ctx.strokeRect(-tw / 2 + 2, -th / 2 + 2, tw - 4, th - 4)
+    } else {
+      // Enemy Sentinel pure black silhouette + glowing red cybernetic eye
+      ctx.beginPath()
+      ctx.arc(0, -th * 0.34, tw * 0.34, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillRect(-tw * 0.36, -th * 0.16, tw * 0.72, th * 0.44)
+      ctx.fillRect(-tw * 0.3, th * 0.24, tw * 0.2, th * 0.26)
+      ctx.fillRect(tw * 0.1, th * 0.24, tw * 0.2, th * 0.26)
+
+      ctx.fillStyle = '#FF2A3C'
+      ctx.shadowColor = '#FF2A3C'
+      ctx.shadowBlur = 10
+      ctx.fillRect(-tw * 0.2, -th * 0.36, 5, 2.5)
+    }
+    ctx.restore()
+  }
+
+  // 11. Aim Laser Sightline & Crosshair
   const p = world.player
   const pc = toScreen(p.x, p.y)
+  const equipped = getEquippedWeapon(world)
+  const laserColor = equipped.kind === 'handcannon' ? 'rgba(255, 42, 60, 0.42)' : 'rgba(0, 240, 255, 0.45)'
+  const aimEnd = toScreen(
+    p.x + world.weapons.aimDir.x * 5.2,
+    p.y + world.weapons.aimDir.y * 5.2,
+  )
+
+  ctx.save()
+  ctx.strokeStyle = laserColor
+  ctx.setLineDash([4, 4])
+  ctx.lineWidth = 1.2
+  ctx.beginPath()
+  ctx.moveTo(pc.x, pc.y - 4)
+  ctx.lineTo(aimEnd.x, aimEnd.y)
+  ctx.stroke()
+  ctx.restore()
+
+  // 12. PURE SOLID BLACK (#000000) Operative Silhouette + Weapon Barrel + Glowing Cyan Visor
   const pw = p.width * sx
   const ph = p.height * sy
-
   ctx.save()
   ctx.fillStyle = '#000000'
   drawOperativeSilhouette(ctx, pc.x, pc.y, pw, ph, p.facing, p.state === 'DASHING')
 
-  // Glowing Cyan Cybernetic Visor/Eyes (Limbo white eyes reimagined as Cyberpunk cyan)
+  // Weapon silhouette rotated along AimDirection
+  ctx.save()
+  ctx.translate(pc.x, pc.y - 4)
+  ctx.rotate(Math.atan2(-world.weapons.aimDir.y, world.weapons.aimDir.x))
+  ctx.fillStyle = '#000000'
+  ctx.fillRect(2, -3, equipped.kind === 'handcannon' ? 18 : 24, 5)
+  ctx.fillStyle = equipped.kind === 'handcannon' ? '#FF2A3C' : '#00F0FF'
+  ctx.shadowColor = ctx.fillStyle
+  ctx.shadowBlur = 8
+  ctx.fillRect(equipped.kind === 'handcannon' ? 16 : 20, -2, 4, 3)
+  ctx.restore()
+
+  // Glowing Cyan Visor
   const eyeX = pc.x + p.facing * (pw * 0.16)
   const eyeY = pc.y - ph * 0.3
   ctx.fillStyle = p.state === 'DASHING' ? '#FF2A3C' : '#00F0FF'
-  ctx.shadowColor = p.state === 'DASHING' ? '#FF2A3C' : '#00F0FF'
+  ctx.shadowColor = ctx.fillStyle
   ctx.shadowBlur = 10
   ctx.fillRect(eyeX - 3, eyeY - 1.5, 6, 2.5)
   ctx.restore()
 
-  // Low-lying atmospheric mist band across the floor
+  // Low-lying atmospheric floor mist
   const mistGrad = ctx.createLinearGradient(0, h * 0.72, 0, h)
   mistGrad.addColorStop(0, 'rgba(180, 190, 204, 0)')
   mistGrad.addColorStop(0.65, 'rgba(140, 150, 165, 0.12)')
@@ -188,15 +348,19 @@ function drawLimboCyberScene(
   ctx.fillStyle = mistGrad
   ctx.fillRect(0, h * 0.72, w, h * 0.28)
 
-  // Minimalist Diegetic Top-Left State Tag
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.72)'
-  ctx.fillRect(14, 14, 210, 26)
-  ctx.strokeStyle = p.state === 'DASHING' ? '#00F0FF' : p.state === 'WALLSLIDING' ? '#FF2A3C' : '#475569'
+  // Diegetic Top-Left Weapon & State Strip
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.75)'
+  ctx.fillRect(14, 14, 310, 26)
+  ctx.strokeStyle = equipped.kind === 'handcannon' ? '#FF2A3C' : '#00F0FF'
   ctx.lineWidth = 1
-  ctx.strokeRect(14, 14, 210, 26)
-  ctx.fillStyle = p.state === 'DASHING' ? '#00F0FF' : '#F8FAFC'
+  ctx.strokeRect(14, 14, 310, 26)
+  ctx.fillStyle = '#F8FAFC'
   ctx.font = '11px ui-monospace, Consolas, monospace'
-  ctx.fillText(`STATE // ${p.state}`, 24, 31)
+  ctx.fillText(
+    `${equipped.name.toUpperCase()} [${equipped.ammo}/${equipped.maxAmmo}] // ${p.state}`,
+    24,
+    31,
+  )
 }
 
 function drawOperativeSilhouette(
@@ -209,12 +373,10 @@ function drawOperativeSilhouette(
   isDashing: boolean,
 ) {
   const lean = isDashing ? facing * 7 : 0
-  // Head
   ctx.beginPath()
   ctx.arc(cx + lean * 0.6, cy - h * 0.32, w * 0.34, 0, Math.PI * 2)
   ctx.fill()
 
-  // Torso (trenchcoat silhouette)
   ctx.beginPath()
   ctx.moveTo(cx - w * 0.34 + lean * 0.3, cy - h * 0.14)
   ctx.lineTo(cx + w * 0.34 + lean * 0.5, cy - h * 0.14)
@@ -223,7 +385,6 @@ function drawOperativeSilhouette(
   ctx.closePath()
   ctx.fill()
 
-  // Legs
   ctx.fillRect(cx - w * 0.28 - lean * 0.2, cy + h * 0.2, w * 0.2, h * 0.3)
   ctx.fillRect(cx + w * 0.08 + lean * 0.2, cy + h * 0.2, w * 0.2, h * 0.3)
 }

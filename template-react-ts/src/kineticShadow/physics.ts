@@ -1,4 +1,5 @@
 export type PlayerMovementState = 'GROUNDED' | 'AIRBORNE' | 'WALLSLIDING' | 'DASHING'
+export type WeaponKind = 'handcannon' | 'gravrifle'
 
 export interface Vec2 {
   x: number
@@ -11,6 +12,45 @@ export interface SolidBlock {
   y: number
   width: number
   height: number
+}
+
+export interface DynamicTarget {
+  id: string
+  label: string
+  kind: 'sentinel' | 'crate'
+  x: number
+  y: number
+  width: number
+  height: number
+  vx: number
+  vy: number
+  angle: number
+  angularVel: number
+  mass: number
+}
+
+export interface ProjectileEntity {
+  id: number
+  weapon: WeaponKind
+  x: number
+  y: number
+  vx: number
+  vy: number
+  mass: number
+  gravityScale: number
+  knockbackMultiplier: number
+  life: number
+  trail: Vec2[]
+}
+
+export interface GravSingularity {
+  id: number
+  x: number
+  y: number
+  radius: number
+  remaining: number
+  duration: number
+  tetheredIds: string[]
 }
 
 export interface DashAfterimage {
@@ -37,10 +77,27 @@ export interface RainDrop {
   alpha: number
 }
 
+export interface WeaponSlotState {
+  kind: WeaponKind
+  name: string
+  ammo: number
+  maxAmmo: number
+  fireCooldown: number
+  cooldownTimer: number
+  reloadDuration: number
+  reloadTimer: number
+  isReloading: boolean
+  shotsFired: number
+}
+
 export interface KineticShadowWorld {
   worldWidth: number
   worldHeight: number
   blocks: SolidBlock[]
+  dynamicTargets: DynamicTarget[]
+  projectiles: ProjectileEntity[]
+  singularities: GravSingularity[]
+  nextEntityId: number
   player: {
     x: number
     y: number
@@ -71,13 +128,23 @@ export interface KineticShadowWorld {
     onDashCount: number
     lastDashDir: number
   }
+  weapons: {
+    equippedIndex: number
+    slots: [WeaponSlotState, WeaponSlotState]
+    aimWorld: Vec2
+    aimDir: Vec2
+    recoilLaunches: number
+    knockbackHits: number
+    singularitiesCreated: number
+    activeSpringJoints: number
+  }
   input: {
     moveX: number
   }
   afterimages: DashAfterimage[]
   sparks: Spark[]
   rain: RainDrop[]
-  blastRing: { x: number; y: number; radius: number; alpha: number } | null
+  blastRing: { x: number; y: number; radius: number; alpha: number; color: string } | null
   eventLog: string[]
 }
 
@@ -97,6 +164,105 @@ const AIRBORNE_FRICTION = 0.0
 const MOVING_GROUND_FRICTION = 0.15
 const STOPPING_GROUND_FRICTION = 2.5
 
+const HANDCANNON_SPEED = 32.0
+const HANDCANNON_MASS = 2.5
+const HANDCANNON_RECOIL = 19.5
+
+const GRAVRIFLE_SPEED = 24.0
+const GRAVRIFLE_MASS = 0.6
+const GRAVRIFLE_RECOIL = 4.5
+const VORTEX_RADIUS = 6.5
+const VORTEX_DURATION = 2.4
+
+function createDefaultTargets(): DynamicTarget[] {
+  return [
+    {
+      id: 'sentinel_01',
+      label: 'Sentinel_01',
+      kind: 'sentinel',
+      x: 16.4,
+      y: 2.0,
+      width: 0.72,
+      height: 1.32,
+      vx: 0,
+      vy: 0,
+      angle: 0,
+      angularVel: 0,
+      mass: 1.4,
+    },
+    {
+      id: 'sentinel_02',
+      label: 'Sentinel_02',
+      kind: 'sentinel',
+      x: 19.8,
+      y: 6.6,
+      width: 0.72,
+      height: 1.32,
+      vx: 0,
+      vy: 0,
+      angle: 0,
+      angularVel: 0,
+      mass: 1.4,
+    },
+    {
+      id: 'crate_01',
+      label: 'Crate_A',
+      kind: 'crate',
+      x: 15.2,
+      y: 1.8,
+      width: 0.85,
+      height: 0.85,
+      vx: 0,
+      vy: 0,
+      angle: 0,
+      angularVel: 0,
+      mass: 1.1,
+    },
+    {
+      id: 'crate_02',
+      label: 'Crate_B',
+      kind: 'crate',
+      x: 17.8,
+      y: 1.8,
+      width: 0.9,
+      height: 0.9,
+      vx: 0,
+      vy: 0,
+      angle: 0,
+      angularVel: 0,
+      mass: 1.2,
+    },
+    {
+      id: 'crate_03',
+      label: 'Crate_C',
+      kind: 'crate',
+      x: 18.2,
+      y: 6.5,
+      width: 0.78,
+      height: 0.78,
+      vx: 0,
+      vy: 0,
+      angle: 0,
+      angularVel: 0,
+      mass: 0.9,
+    },
+    {
+      id: 'crate_04',
+      label: 'Crate_D',
+      kind: 'crate',
+      x: 7.4,
+      y: 1.8,
+      width: 0.85,
+      height: 0.85,
+      vx: 0,
+      vy: 0,
+      angle: 0,
+      angularVel: 0,
+      mass: 1.0,
+    },
+  ]
+}
+
 export function createKineticShadowWorld(): KineticShadowWorld {
   const rain: RainDrop[] = []
   for (let i = 0; i < 95; i++) {
@@ -113,21 +279,20 @@ export function createKineticShadowWorld(): KineticShadowWorld {
     worldWidth: 24,
     worldHeight: 12,
     blocks: [
-      // Main ground & chasm
       { id: 'ground_left', x: 5.5, y: 0.6, width: 11.0, height: 1.2 },
       { id: 'ground_right', x: 18.5, y: 0.6, width: 11.0, height: 1.2 },
-      // Left boundary wall
       { id: 'wall_outer_left', x: 0.3, y: 6.0, width: 0.6, height: 12.0 },
-      // Right boundary wall
       { id: 'wall_outer_right', x: 23.7, y: 6.0, width: 0.6, height: 12.0 },
-      // Central tactical wall-jump tower shaft
-      { id: 'tower_left', x: 9.8, y: 4.9, width: 1.0, height: 7.4 },
-      { id: 'tower_right', x: 14.2, y: 5.8, width: 1.0, height: 7.6 },
-      // Elevated platforms
-      { id: 'ledge_low_left', x: 4.2, y: 3.4, width: 3.2, height: 0.45 },
+      { id: 'tower_left', x: 9.8, y: 5.5, width: 0.95, height: 5.8 },
+      { id: 'tower_right', x: 13.6, y: 6.2, width: 0.95, height: 5.8 },
+      { id: 'ledge_low_left', x: 4.2, y: 3.6, width: 3.2, height: 0.45 },
       { id: 'ledge_high_right', x: 19.2, y: 5.6, width: 4.8, height: 0.5 },
-      { id: 'bridge_top', x: 12.0, y: 9.4, width: 4.0, height: 0.45 },
+      { id: 'bridge_top', x: 11.7, y: 9.6, width: 4.0, height: 0.45 },
     ],
+    dynamicTargets: createDefaultTargets(),
+    projectiles: [],
+    singularities: [],
+    nextEntityId: 1,
     player: {
       x: 3.4,
       y: 2.2,
@@ -158,6 +323,41 @@ export function createKineticShadowWorld(): KineticShadowWorld {
       onDashCount: 0,
       lastDashDir: 1,
     },
+    weapons: {
+      equippedIndex: 0,
+      slots: [
+        {
+          kind: 'handcannon',
+          name: 'Kinetic Handcannon',
+          ammo: 6,
+          maxAmmo: 6,
+          fireCooldown: 0.35,
+          cooldownTimer: 0,
+          reloadDuration: 1.1,
+          reloadTimer: 0,
+          isReloading: false,
+          shotsFired: 0,
+        },
+        {
+          kind: 'gravrifle',
+          name: 'Grav-Tether Rifle',
+          ammo: 4,
+          maxAmmo: 4,
+          fireCooldown: 0.55,
+          cooldownTimer: 0,
+          reloadDuration: 1.4,
+          reloadTimer: 0,
+          isReloading: false,
+          shotsFired: 0,
+        },
+      ],
+      aimWorld: { x: 12, y: 3.5 },
+      aimDir: { x: 1, y: 0 },
+      recoilLaunches: 0,
+      knockbackHits: 0,
+      singularitiesCreated: 0,
+      activeSpringJoints: 0,
+    },
     input: {
       moveX: 0,
     },
@@ -165,15 +365,177 @@ export function createKineticShadowWorld(): KineticShadowWorld {
     sparks: [],
     rain,
     blastRing: null,
-    eventLog: ['SYS::INIT KINETIC_SHADOW // URP_2D_PHYSICS_ONLINE'],
+    eventLog: ['SYS::KINETIC_SHADOW PHASE_2 WEAPONS_ONLINE'],
   }
 }
 
 function logEvent(world: KineticShadowWorld, line: string): void {
   world.eventLog.unshift(line)
-  if (world.eventLog.length > 6) {
+  if (world.eventLog.length > 7) {
     world.eventLog.pop()
   }
+}
+
+export function getEquippedWeapon(world: KineticShadowWorld): WeaponSlotState {
+  return world.weapons.slots[world.weapons.equippedIndex]
+}
+
+export function equipWeapon(world: KineticShadowWorld, index: number): void {
+  if (index < 0 || index >= world.weapons.slots.length) return
+  if (world.weapons.equippedIndex === index) return
+  world.weapons.equippedIndex = index
+  logEvent(world, `EQUIP::${world.weapons.slots[index].name.toUpperCase()}`)
+}
+
+export function updateAimWorld(world: KineticShadowWorld, target: Vec2): void {
+  world.weapons.aimWorld = target
+  const dx = target.x - world.player.x
+  const dy = target.y - world.player.y
+  const len = Math.hypot(dx, dy)
+  if (len > 0.001) {
+    world.weapons.aimDir = { x: dx / len, y: dy / len }
+    if (Math.abs(dx) > 0.05) {
+      world.player.facing = dx >= 0 ? 1 : -1
+    }
+  }
+}
+
+export function reloadCurrentWeapon(world: KineticShadowWorld): void {
+  const w = getEquippedWeapon(world)
+  if (w.isReloading || w.ammo >= w.maxAmmo) return
+  w.isReloading = true
+  w.reloadTimer = w.reloadDuration
+  logEvent(world, `RELOAD::${w.name} (${w.reloadDuration.toFixed(1)}s)`)
+}
+
+export function fireCurrentWeapon(world: KineticShadowWorld, dirOverride?: Vec2): boolean {
+  const w = getEquippedWeapon(world)
+  if (w.isReloading || w.cooldownTimer > 0) return false
+  if (w.ammo <= 0) {
+    reloadCurrentWeapon(world)
+    return false
+  }
+
+  const rawDir = dirOverride ?? world.weapons.aimDir
+  const mag = Math.hypot(rawDir.x, rawDir.y)
+  const dir = mag > 0.001 ? { x: rawDir.x / mag, y: rawDir.y / mag } : { x: world.player.facing, y: 0 }
+  world.weapons.aimDir = dir
+
+  const p = world.player
+  const spawnX = p.x + dir.x * 0.72
+  const spawnY = p.y + dir.y * 0.72
+
+  if (w.kind === 'handcannon') {
+    world.projectiles.push({
+      id: world.nextEntityId++,
+      weapon: 'handcannon',
+      x: spawnX,
+      y: spawnY,
+      vx: dir.x * HANDCANNON_SPEED,
+      vy: dir.y * HANDCANNON_SPEED,
+      mass: HANDCANNON_MASS,
+      gravityScale: 0.35,
+      knockbackMultiplier: 0.65,
+      life: 3.5,
+      trail: [{ x: spawnX, y: spawnY }],
+    })
+
+    // Massive opposite recoil impulse on the player's Dynamic Rigidbody2D
+    const recoilDir = { x: -dir.x, y: -dir.y }
+    if (recoilDir.y > 0.35 && p.vy < 0) {
+      p.vy = 0
+    }
+    p.vx += (recoilDir.x * HANDCANNON_RECOIL) / p.mass
+    p.vy += (recoilDir.y * HANDCANNON_RECOIL) / p.mass
+    if (recoilDir.y > 0.3) {
+      p.isGrounded = false
+      world.weapons.recoilLaunches += 1
+    }
+
+    // Muzzle flash red sparks
+    for (let i = 0; i < 10; i++) {
+      world.sparks.push({
+        x: spawnX,
+        y: spawnY,
+        vx: dir.x * (5 + Math.random() * 8) + (Math.random() - 0.5) * 4,
+        vy: dir.y * (5 + Math.random() * 8) + (Math.random() - 0.5) * 4,
+        alpha: 1,
+        color: '#FF2A3C',
+      })
+    }
+
+    logEvent(world, `FIRE::Handcannon RECOIL=(${(recoilDir.x * HANDCANNON_RECOIL).toFixed(1)}, ${(recoilDir.y * HANDCANNON_RECOIL).toFixed(1)})`)
+  } else {
+    // Grav-Tether Rifle: zero-gravity bolt
+    world.projectiles.push({
+      id: world.nextEntityId++,
+      weapon: 'gravrifle',
+      x: spawnX,
+      y: spawnY,
+      vx: dir.x * GRAVRIFLE_SPEED,
+      vy: dir.y * GRAVRIFLE_SPEED,
+      mass: GRAVRIFLE_MASS,
+      gravityScale: 0, // Ignores gravity completely
+      knockbackMultiplier: 0.35,
+      life: 4.0,
+      trail: [{ x: spawnX, y: spawnY }],
+    })
+
+    p.vx += (-dir.x * GRAVRIFLE_RECOIL) / p.mass
+    p.vy += (-dir.y * GRAVRIFLE_RECOIL) / p.mass
+
+    for (let i = 0; i < 8; i++) {
+      world.sparks.push({
+        x: spawnX,
+        y: spawnY,
+        vx: dir.x * (4 + Math.random() * 6) + (Math.random() - 0.5) * 3,
+        vy: dir.y * (4 + Math.random() * 6) + (Math.random() - 0.5) * 3,
+        alpha: 1,
+        color: '#00F0FF',
+      })
+    }
+
+    logEvent(world, 'FIRE::Grav-Tether Rifle (gravityScale=0.0)')
+  }
+
+  w.ammo -= 1
+  w.shotsFired += 1
+  w.cooldownTimer = w.fireCooldown
+  if (w.ammo <= 0) {
+    reloadCurrentWeapon(world)
+  }
+  return true
+}
+
+export function triggerRecoilJumpTest(world: KineticShadowWorld): void {
+  equipWeapon(world, 0)
+  const w = getEquippedWeapon(world)
+  w.cooldownTimer = 0
+  w.isReloading = false
+  if (w.ammo <= 0) w.ammo = w.maxAmmo
+
+  // Aim diagonally downward so recoil launches the operative up & right!
+  const aimDown: Vec2 = { x: -0.22, y: -0.975 }
+  world.weapons.aimWorld = { x: world.player.x + aimDown.x * 3, y: world.player.y + aimDown.y * 3 }
+  fireCurrentWeapon(world, aimDown)
+}
+
+export function triggerGravBlackHoleTest(world: KineticShadowWorld): void {
+  equipWeapon(world, 1)
+  const w = getEquippedWeapon(world)
+  w.cooldownTimer = 0
+  w.isReloading = false
+  if (w.ammo <= 0) w.ammo = w.maxAmmo
+
+  // Aim directly toward the dynamic crate & sentinel cluster at (16.4, 2.2)
+  const targetPoint = { x: 16.4, y: 2.2 }
+  // Place operative with clear line of sight below the tower gap
+  world.player.x = 11.4
+  world.player.y = 2.0
+  world.player.vx = 0
+  world.player.vy = 0
+  updateAimWorld(world, targetPoint)
+  fireCurrentWeapon(world)
 }
 
 export function requestJump(world: KineticShadowWorld): void {
@@ -202,12 +564,10 @@ export function triggerDash(world: KineticShadowWorld, dirOverride?: number): bo
   player.gravityScale = 0
   player.state = 'DASHING'
 
-  // CRITICAL: Zero current velocity, then apply massive horizontal impulse
   player.vx = 0
   player.vy = 0
   player.vx += (dirX * dash.dashImpulse) / player.mass
 
-  // OnDash visual hook: spawn initial silhouette afterimage & cyan streak sparks
   world.afterimages.push({ x: player.x, y: player.y, facing: dirX, alpha: 0.85 })
   for (let i = 0; i < 10; i++) {
     world.sparks.push({
@@ -226,9 +586,8 @@ export function triggerDash(world: KineticShadowWorld, dirOverride?: number): bo
 
 export function triggerWallSlideTest(world: KineticShadowWorld): void {
   const p = world.player
-  // Place operative high alongside the left face of tower_left (x=9.8, halfW=0.5 => left edge 9.3)
-  p.x = 9.3 - p.width * 0.5 - 0.01
-  p.y = 7.4
+  p.x = 9.8 - 0.475 - p.width * 0.5 - 0.01
+  p.y = 7.2
   p.vx = 2.0
   p.vy = -2.2
   p.facing = 1
@@ -236,34 +595,6 @@ export function triggerWallSlideTest(world: KineticShadowWorld): void {
   world.dash.isDashing = false
   p.gravityScale = 1.0
   logEvent(world, 'TEST::POSITIONED_FOR_WALLSLIDE (tower_left)')
-}
-
-export function triggerBlastPushbackTest(world: KineticShadowWorld): void {
-  const p = world.player
-  const blastOrigin = { x: p.x - 1.2 * p.facing, y: p.y - 0.3 }
-  const dx = p.x - blastOrigin.x
-  const dy = p.y - blastOrigin.y + 0.65
-  const dist = Math.max(0.4, Math.hypot(dx, dy))
-  const impulse = 17.5
-
-  p.vx += ((dx / dist) * impulse) / p.mass
-  p.vy += ((dy / dist) * impulse) / p.mass
-  p.isGrounded = false
-
-  world.blastRing = { x: blastOrigin.x, y: blastOrigin.y, radius: 0.2, alpha: 1.0 }
-  for (let i = 0; i < 14; i++) {
-    const a = Math.random() * Math.PI * 2
-    const spd = 4 + Math.random() * 8
-    world.sparks.push({
-      x: blastOrigin.x,
-      y: blastOrigin.y,
-      vx: Math.cos(a) * spd,
-      vy: Math.sin(a) * spd,
-      alpha: 1,
-      color: '#FF2A3C',
-    })
-  }
-  logEvent(world, `PHYSICS::BLAST_IMPULSE(+${impulse.toFixed(1)} N·s)`)
 }
 
 export function respawnOperative(world: KineticShadowWorld): void {
@@ -277,23 +608,40 @@ export function respawnOperative(world: KineticShadowWorld): void {
   p.state = 'AIRBORNE'
   world.dash.isDashing = false
   world.dash.cooldownTimer = 0
-  logEvent(world, 'SYS::OPERATIVE_RESPAWNED')
+  world.dynamicTargets = createDefaultTargets()
+  world.projectiles = []
+  world.singularities = []
+  world.weapons.activeSpringJoints = 0
+  for (const s of world.weapons.slots) {
+    s.ammo = s.maxAmmo
+    s.isReloading = false
+    s.cooldownTimer = 0
+  }
+  logEvent(world, 'SYS::SANDBOX_RESET')
 }
 
 export function stepKineticShadow(world: KineticShadowWorld, dt: number): void {
   const { player, dash } = world
 
-  if (dash.cooldownTimer > 0) {
-    dash.cooldownTimer = Math.max(0, dash.cooldownTimer - dt)
-  }
-  if (player.jumpBufferTimer > 0) {
-    player.jumpBufferTimer = Math.max(0, player.jumpBufferTimer - dt)
-  }
-  if (player.wallJumpLockTimer > 0) {
-    player.wallJumpLockTimer = Math.max(0, player.wallJumpLockTimer - dt)
+  // Update weapon cooldowns & reload timers
+  for (const slot of world.weapons.slots) {
+    if (slot.cooldownTimer > 0) {
+      slot.cooldownTimer = Math.max(0, slot.cooldownTimer - dt)
+    }
+    if (slot.isReloading) {
+      slot.reloadTimer -= dt
+      if (slot.reloadTimer <= 0) {
+        slot.isReloading = false
+        slot.ammo = slot.maxAmmo
+        logEvent(world, `RELOADED::${slot.name} (${slot.ammo}/${slot.maxAmmo})`)
+      }
+    }
   }
 
-  // Dash timer & afterimage trail
+  if (dash.cooldownTimer > 0) dash.cooldownTimer = Math.max(0, dash.cooldownTimer - dt)
+  if (player.jumpBufferTimer > 0) player.jumpBufferTimer = Math.max(0, player.jumpBufferTimer - dt)
+  if (player.wallJumpLockTimer > 0) player.wallJumpLockTimer = Math.max(0, player.wallJumpLockTimer - dt)
+
   if (dash.isDashing) {
     dash.dashTimer -= dt
     if (Math.random() < 0.75) {
@@ -305,7 +653,7 @@ export function stepKineticShadow(world: KineticShadowWorld, dt: number): void {
     }
   }
 
-  // 1. BoxCast ground check & Raycast wall check
+  // 1. BoxCast ground & Raycast wall detection
   player.isGrounded = checkBoxCastGround(world)
   const wallHit = checkRaycastWalls(world)
   player.isTouchingWall = wallHit !== 0
@@ -313,15 +661,10 @@ export function stepKineticShadow(world: KineticShadowWorld, dt: number): void {
 
   // 2. State Machine
   const prevState = player.state
-  if (dash.isDashing) {
-    player.state = 'DASHING'
-  } else if (player.isGrounded) {
-    player.state = 'GROUNDED'
-  } else if (player.isTouchingWall && player.vy < -0.05) {
-    player.state = 'WALLSLIDING'
-  } else {
-    player.state = 'AIRBORNE'
-  }
+  if (dash.isDashing) player.state = 'DASHING'
+  else if (player.isGrounded) player.state = 'GROUNDED'
+  else if (player.isTouchingWall && player.vy < -0.05) player.state = 'WALLSLIDING'
+  else player.state = 'AIRBORNE'
 
   if (prevState !== player.state) {
     logEvent(world, `STATE::${prevState} -> ${player.state}`)
@@ -329,19 +672,17 @@ export function stepKineticShadow(world: KineticShadowWorld, dt: number): void {
 
   // 3. State-driven PhysicsMaterial2D friction & linear drag
   player.linearDrag = player.state === 'WALLSLIDING' ? WALL_SLIDE_DRAG : BASE_LINEAR_DRAG
-  if (player.state === 'GROUNDED') {
-    player.materialFriction =
-      Math.abs(world.input.moveX) > 0.01 ? MOVING_GROUND_FRICTION : STOPPING_GROUND_FRICTION
-  } else {
-    player.materialFriction = AIRBORNE_FRICTION
-  }
+  player.materialFriction =
+    player.state === 'GROUNDED'
+      ? Math.abs(world.input.moveX) > 0.01
+        ? MOVING_GROUND_FRICTION
+        : STOPPING_GROUND_FRICTION
+      : AIRBORNE_FRICTION
 
-  // 4. Horizontal force-based control (never overwrites velocity directly!)
+  // 4. Horizontal force-based control (preserves recoil & explosion pushback)
   if (!dash.isDashing && player.wallJumpLockTimer <= 0) {
     const moveX = world.input.moveX
-    if (Math.abs(moveX) > 0.01) {
-      player.facing = moveX > 0 ? 1 : -1
-    }
+    if (Math.abs(moveX) > 0.01) player.facing = moveX > 0 ? 1 : -1
 
     const targetSpeed = moveX * MAX_MOVE_SPEED
     const preserveExcess =
@@ -360,12 +701,15 @@ export function stepKineticShadow(world: KineticShadowWorld, dt: number): void {
         : accelerating
           ? AIR_ACCEL
           : AIR_DECEL
-      const force = Math.max(-MAX_CONTROL_FORCE, Math.min(MAX_CONTROL_FORCE, speedDiff * rate * player.mass))
+      const force = Math.max(
+        -MAX_CONTROL_FORCE,
+        Math.min(MAX_CONTROL_FORCE, speedDiff * rate * player.mass),
+      )
       player.vx += (force / player.mass) * dt
     }
   }
 
-  // 5. Buffered Jump / Wall-Jump (Impulse)
+  // 5. Buffered Jump / Wall-Jump
   if (!dash.isDashing && player.jumpBufferTimer > 0) {
     if (player.isGrounded) {
       if (player.vy < 0) player.vy = 0
@@ -381,82 +725,38 @@ export function stepKineticShadow(world: KineticShadowWorld, dt: number): void {
       player.wallJumpLockTimer = 0.14
       player.jumpBufferTimer = 0
       player.state = 'AIRBORNE'
-      for (let i = 0; i < 8; i++) {
-        world.sparks.push({
-          x: player.x - dirX * (player.width * 0.5),
-          y: player.y,
-          vx: dirX * (2 + Math.random() * 5),
-          vy: 1 + Math.random() * 4,
-          alpha: 0.9,
-          color: '#E2E8F0',
-        })
-      }
       logEvent(world, `JUMP::WALL_IMPULSE(normalX=${dirX > 0 ? '+1' : '-1'})`)
     }
   }
 
-  // 6. Gravity & Linear Drag integration
+  // 6. Player gravity, drag & AABB collisions
   player.vy += GRAVITY * player.gravityScale * dt
   const dragFactor = Math.max(0, 1 - player.linearDrag * dt)
   player.vx *= dragFactor
   player.vy *= dragFactor
 
-  // Extra stopping friction damping when grounded and stopping
   if (player.state === 'GROUNDED' && Math.abs(world.input.moveX) <= 0.01) {
     player.vx *= Math.max(0, 1 - player.materialFriction * 3.5 * dt)
   }
 
-  // Wall-slide sparks
-  if (player.state === 'WALLSLIDING' && Math.random() < 0.35) {
-    world.sparks.push({
-      x: player.x - player.wallNormalX * (player.width * 0.5),
-      y: player.y + (Math.random() - 0.5) * 0.5,
-      vx: player.wallNormalX * (0.8 + Math.random() * 1.5),
-      vy: 0.8 + Math.random() * 1.8,
-      alpha: 0.75,
-      color: '#00F0FF',
-    })
-  }
-
-  // 7. Integrate position & resolve AABB collisions
   player.x += player.vx * dt
   player.y += player.vy * dt
-
-  const hw = player.width * 0.5
-  const hh = player.height * 0.5
-  for (const b of world.blocks) {
-    const bhw = b.width * 0.5
-    const bhh = b.height * 0.5
-    const dx = player.x - b.x
-    const dy = player.y - b.y
-    const ox = hw + bhw - Math.abs(dx)
-    const oy = hh + bhh - Math.abs(dy)
-    if (ox > 0 && oy > 0) {
-      if (oy <= ox) {
-        if (dy >= 0) {
-          player.y = b.y + bhh + hh
-          if (player.vy < 0) player.vy = 0
-        } else {
-          player.y = b.y - bhh - hh
-          if (player.vy > 0) player.vy = 0
-        }
-      } else {
-        if (dx >= 0) {
-          player.x = b.x + bhw + hw
-          if (player.vx < 0) player.vx = 0
-        } else {
-          player.x = b.x - bhw - hw
-          if (player.vx > 0) player.vx = 0
-        }
-      }
-    }
-  }
+  resolveBodyAgainstBlocks(player, world.blocks)
 
   if (player.y < -2) {
     respawnOperative(world)
   }
 
-  // Update rain, afterimages, sparks, blast ring
+  // 7. Step Projectiles & Collisions (AddForceAtPosition knockback + Grav-Tether Singularity)
+  stepProjectiles(world, dt)
+
+  // 8. Step SpringJoint2D Singularities (aggressive pull toward impact anchor)
+  stepSingularities(world, dt)
+
+  // 9. Step Dynamic Silhouette Targets (Sentinels & Crates)
+  stepDynamicTargets(world, dt)
+
+  // 10. Rain & visual effects
   for (const drop of world.rain) {
     drop.x -= drop.speed * 0.22 * dt
     drop.y -= drop.speed * dt
@@ -483,8 +783,255 @@ export function stepKineticShadow(world: KineticShadowWorld, dt: number): void {
   if (world.blastRing) {
     world.blastRing.radius += dt * 8.5
     world.blastRing.alpha -= dt * 3.2
-    if (world.blastRing.alpha <= 0) {
-      world.blastRing = null
+    if (world.blastRing.alpha <= 0) world.blastRing = null
+  }
+}
+
+function stepProjectiles(world: KineticShadowWorld, dt: number): void {
+  const survivors: ProjectileEntity[] = []
+
+  for (const proj of world.projectiles) {
+    proj.life -= dt
+    if (proj.life <= 0) continue
+
+    const preVx = proj.vx
+    const preVy = proj.vy
+    proj.vy += GRAVITY * proj.gravityScale * dt
+
+    // Substep slightly to emulate Continuous collision detection
+    const substeps = 3
+    let impacted = false
+    let impactPoint: Vec2 = { x: proj.x, y: proj.y }
+    let hitTarget: DynamicTarget | null = null
+
+    for (let s = 0; s < substeps; s++) {
+      proj.x += (proj.vx * dt) / substeps
+      proj.y += (proj.vy * dt) / substeps
+
+      // Check dynamic targets first
+      for (const tgt of world.dynamicTargets) {
+        if (
+          Math.abs(proj.x - tgt.x) <= tgt.width * 0.5 + 0.16 &&
+          Math.abs(proj.y - tgt.y) <= tgt.height * 0.5 + 0.16
+        ) {
+          impacted = true
+          impactPoint = { x: proj.x, y: proj.y }
+          hitTarget = tgt
+          break
+        }
+      }
+      if (impacted) break
+
+      // Check static blocks
+      for (const b of world.blocks) {
+        if (
+          Math.abs(proj.x - b.x) <= b.width * 0.5 + 0.12 &&
+          Math.abs(proj.y - b.y) <= b.height * 0.5 + 0.12
+        ) {
+          impacted = true
+          impactPoint = { x: proj.x, y: proj.y }
+          break
+        }
+      }
+      if (impacted) break
+    }
+
+    proj.trail.push({ x: proj.x, y: proj.y })
+    if (proj.trail.length > 16) proj.trail.shift()
+
+    if (impacted) {
+      if (hitTarget) {
+        // Projectile.cs: AddForceAtPosition momentum knockback (mass * preVelocity)
+        const jx = preVx * proj.mass * proj.knockbackMultiplier
+        const jy = preVy * proj.mass * proj.knockbackMultiplier
+        hitTarget.vx += jx / hitTarget.mass
+        hitTarget.vy += (jy + Math.abs(jx) * 0.25) / hitTarget.mass
+
+        // Torque from off-center contact point
+        const rx = impactPoint.x - hitTarget.x
+        const ry = impactPoint.y - hitTarget.y
+        hitTarget.angularVel += (rx * jy - ry * jx) * 0.28
+
+        world.weapons.knockbackHits += 1
+        logEvent(
+          world,
+          `HIT::${hitTarget.label} AddForceAtPosition(${Math.hypot(jx, jy).toFixed(1)} N·s)`,
+        )
+      }
+
+      // Impact sparks
+      const sparkColor = proj.weapon === 'handcannon' ? '#FF2A3C' : '#00F0FF'
+      for (let i = 0; i < 12; i++) {
+        const a = Math.random() * Math.PI * 2
+        const spd = 3 + Math.random() * 8
+        world.sparks.push({
+          x: impactPoint.x,
+          y: impactPoint.y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          alpha: 1,
+          color: sparkColor,
+        })
+      }
+
+      if (proj.weapon === 'gravrifle') {
+        spawnGravSingularity(world, impactPoint)
+      }
+    } else {
+      survivors.push(proj)
+    }
+  }
+
+  world.projectiles = survivors
+}
+
+function spawnGravSingularity(world: KineticShadowWorld, center: Vec2): void {
+  const tetheredIds: string[] = []
+  for (const tgt of world.dynamicTargets) {
+    const dist = Math.hypot(tgt.x - center.x, tgt.y - center.y)
+    if (dist <= VORTEX_RADIUS) {
+      tetheredIds.push(tgt.id)
+    }
+  }
+
+  world.singularities.push({
+    id: world.nextEntityId++,
+    x: center.x,
+    y: center.y,
+    radius: VORTEX_RADIUS,
+    remaining: VORTEX_DURATION,
+    duration: VORTEX_DURATION,
+    tetheredIds,
+  })
+  world.weapons.singularitiesCreated += 1
+  world.blastRing = { x: center.x, y: center.y, radius: 0.3, alpha: 1, color: '#00F0FF' }
+  logEvent(
+    world,
+    `SINGULARITY::SpringJoint2D x${tetheredIds.length} @ (${center.x.toFixed(1)}, ${center.y.toFixed(1)})`,
+  )
+}
+
+function stepSingularities(world: KineticShadowWorld, dt: number): void {
+  let totalJoints = 0
+  const active: GravSingularity[] = []
+
+  // SpringJoint2D parameters: omega = 2 * pi * f, f = 3.5 Hz, dampingRatio = 0.25
+  const stiffness = 24.0
+  const damping = 2.6
+
+  for (const sing of world.singularities) {
+    sing.remaining -= dt
+    if (sing.remaining <= 0) continue
+
+    for (const id of sing.tetheredIds) {
+      const tgt = world.dynamicTargets.find((t) => t.id === id)
+      if (!tgt) continue
+
+      const dx = sing.x - tgt.x
+      const dy = sing.y - tgt.y
+      const dist = Math.hypot(dx, dy)
+      if (dist > 0.15) {
+        const pullX = dx * stiffness - tgt.vx * damping
+        const pullY = dy * stiffness - tgt.vy * damping
+        tgt.vx += (pullX / tgt.mass) * dt
+        tgt.vy += (pullY / tgt.mass) * dt
+        tgt.angularVel += (dx > 0 ? 1 : -1) * 3.5 * dt
+      }
+      totalJoints++
+    }
+
+    active.push(sing)
+  }
+
+  world.singularities = active
+  world.weapons.activeSpringJoints = totalJoints
+}
+
+function stepDynamicTargets(world: KineticShadowWorld, dt: number): void {
+  for (const tgt of world.dynamicTargets) {
+    tgt.vy += GRAVITY * 0.85 * dt
+    tgt.vx *= Math.max(0, 1 - 0.55 * dt)
+    tgt.vy *= Math.max(0, 1 - 0.35 * dt)
+    tgt.angularVel *= Math.max(0, 1 - 2.4 * dt)
+
+    tgt.x += tgt.vx * dt
+    tgt.y += tgt.vy * dt
+    tgt.angle += tgt.angularVel * dt
+
+    resolveBodyAgainstBlocks(tgt, world.blocks, true)
+
+    // Keep targets inside arena bounds if blasted off edges
+    if (tgt.y < -2) {
+      tgt.y = 8.5
+      tgt.x = 16.5
+      tgt.vx = 0
+      tgt.vy = 0
+    }
+  }
+
+  // Dynamic-vs-dynamic simple impulse collisions (clumping in black hole!)
+  for (let i = 0; i < world.dynamicTargets.length; i++) {
+    for (let j = i + 1; j < world.dynamicTargets.length; j++) {
+      const a = world.dynamicTargets[i]
+      const b = world.dynamicTargets[j]
+      const dx = b.x - a.x
+      const dy = b.y - a.y
+      const ox = (a.width + b.width) * 0.5 - Math.abs(dx)
+      const oy = (a.height + b.height) * 0.5 - Math.abs(dy)
+      if (ox > 0 && oy > 0) {
+        if (ox < oy) {
+          const sign = dx >= 0 ? 1 : -1
+          a.x -= sign * ox * 0.5
+          b.x += sign * ox * 0.5
+          const avgVx = (a.vx + b.vx) * 0.5
+          a.vx = avgVx - sign * 0.8
+          b.vx = avgVx + sign * 0.8
+        } else {
+          const sign = dy >= 0 ? 1 : -1
+          a.y -= sign * oy * 0.5
+          b.y += sign * oy * 0.5
+          const avgVy = (a.vy + b.vy) * 0.5
+          a.vy = avgVy - sign * 0.5
+          b.vy = avgVy + sign * 0.5
+        }
+      }
+    }
+  }
+}
+
+function resolveBodyAgainstBlocks(
+  body: { x: number; y: number; width: number; height: number; vx: number; vy: number },
+  blocks: SolidBlock[],
+  groundFriction = false,
+): void {
+  const hw = body.width * 0.5
+  const hh = body.height * 0.5
+  for (const b of blocks) {
+    const bhw = b.width * 0.5
+    const bhh = b.height * 0.5
+    const dx = body.x - b.x
+    const dy = body.y - b.y
+    const ox = hw + bhw - Math.abs(dx)
+    const oy = hh + bhh - Math.abs(dy)
+    if (ox > 0 && oy > 0) {
+      if (oy <= ox) {
+        if (dy >= 0) {
+          body.y = b.y + bhh + hh
+          if (body.vy < 0) body.vy = 0
+          if (groundFriction) body.vx *= 0.86
+        } else {
+          body.y = b.y - bhh - hh
+          if (body.vy > 0) body.vy = 0
+        }
+      } else {
+        if (dx >= 0) {
+          body.x = b.x + bhw + hw
+          if (body.vx < 0) body.vx = 0
+        } else {
+          body.x = b.x - bhw - hw
+          if (body.vx > 0) body.vx = 0
+        }
+      }
     }
   }
 }
@@ -527,12 +1074,8 @@ function checkRaycastWalls(world: KineticShadowWorld): number {
     const yOverlap = (topY >= bBottom && topY <= bTop) || (botY >= bBottom && botY <= bTop)
     if (!yOverlap) continue
 
-    if (bLeft >= rightEdge - 0.04 && bLeft <= rightEdge + rayDist) {
-      hitRight = true
-    }
-    if (bRight <= leftEdge + 0.04 && bRight >= leftEdge - rayDist) {
-      hitLeft = true
-    }
+    if (bLeft >= rightEdge - 0.04 && bLeft <= rightEdge + rayDist) hitRight = true
+    if (bRight <= leftEdge + 0.04 && bRight >= leftEdge - rayDist) hitLeft = true
   }
 
   if (hitRight && !hitLeft) return -1
