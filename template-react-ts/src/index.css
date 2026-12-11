@@ -345,6 +345,12 @@ body,
   color: rgba(248, 250, 252, 0.58);
 }
 
+.ks-hud-slowmo {
+  color: #00f0ff;
+  font-weight: 700;
+  text-shadow: 0 0 10px rgba(0, 240, 255, 0.65);
+}
+
 .ks-reticle {
   position: fixed;
   width: 24px;

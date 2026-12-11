@@ -1,5 +1,6 @@
 interface GameHUDOverlayProps {
   speedMetersPerSec: number
+  timeScale: number
   cursorPos: { x: number; y: number; visible: boolean }
   weaponKind: 'handcannon' | 'gravrifle'
   ammoText: string
@@ -15,6 +16,7 @@ interface GameHUDOverlayProps {
  */
 export function GameHUDOverlay({
   speedMetersPerSec,
+  timeScale,
   cursorPos,
   weaponKind,
   ammoText,
@@ -46,13 +48,19 @@ export function GameHUDOverlay({
         </span>
       </div>
 
-      {/* Bottom-Left Dynamic Velocity Meter */}
+      {/* Bottom-Left Dynamic Velocity Meter + Tactical TimeScale */}
       <div className="ks-hud-bottom-left">
         <div className={`ks-vel-readout ${velClass}`} data-testid="ks-vel-meter">
           VEL: {speedMetersPerSec.toFixed(1)} m/s
         </div>
         <div className="ks-hud-subline" data-testid="ks-hud-ammo">
           {weaponKind === 'handcannon' ? 'HANDCANNON' : 'GRAV-TETHER'} · {ammoText}
+          {timeScale < 0.9 ? (
+            <span className="ks-hud-slowmo" data-testid="ks-timescale-hud">
+              {' '}
+              · TIME {timeScale.toFixed(2)}x
+            </span>
+          ) : null}
         </div>
       </div>
 

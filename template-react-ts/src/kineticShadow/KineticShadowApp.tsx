@@ -6,16 +6,18 @@ import {
   equipWeapon,
   fireCurrentWeapon,
   getEquippedWeapon,
+  overridePlayerMass,
   reloadCurrentWeapon,
   requestJump,
   respawnOperative,
   setBiomeLocation,
   setDensityAnchorHeld,
+  setTacticalPauseHeld,
   stepKineticShadow,
   toggleFrictionlessChassis,
-  triggerDash,
   triggerSlide,
   updateAimWorld,
+  updateTimeController,
   type BiomeId,
   type KineticShadowWorld,
   type Vec2,
@@ -36,6 +38,7 @@ export function KineticShadowApp() {
   const [cursorPos, setCursorPos] = useState({ x: 960, y: 540, visible: false })
   const [hudState, setHudState] = useState({
     speed: 0,
+    timeScale: 1.0,
     weaponKind: 'handcannon' as 'handcannon' | 'gravrifle',
     ammoText: '6 / 6',
     biomeName: 'SECTOR 01: SLUMS',
@@ -46,22 +49,24 @@ export function KineticShadowApp() {
     let lastTime = performance.now()
     let acc = 0
     let hudTimer = 0
-    const fixedDt = 1 / 60
 
     const loop = (now: number) => {
       const world = worldRef.current
       const rawDt = Math.min((now - lastTime) / 1000, 0.05)
       lastTime = now
 
+      updateTimeController(world, rawDt)
+
       world.input.moveX = inMenu
         ? 0
         : (keysRef.current.right ? 1 : 0) - (keysRef.current.left ? 1 : 0)
 
-      acc += rawDt
+      const stepDt = world.time.fixedDeltaTime
+      acc += rawDt * world.time.timeScale
       let steps = 0
-      while (acc >= fixedDt && steps < 6) {
-        stepKineticShadow(world, fixedDt)
-        acc -= fixedDt
+      while (acc >= stepDt && steps < 8) {
+        stepKineticShadow(world, stepDt)
+        acc -= stepDt
         steps++
       }
 
@@ -71,6 +76,7 @@ export function KineticShadowApp() {
         const w = getEquippedWeapon(world)
         setHudState({
           speed: Math.hypot(world.player.vx, world.player.vy),
+          timeScale: world.time.timeScale,
           weaponKind: w.kind,
           ammoText: w.isReloading ? 'RELOAD' : `${w.ammo} / ${w.maxAmmo}`,
           biomeName: world.biome.name,
@@ -101,18 +107,15 @@ export function KineticShadowApp() {
         triggerSlide(world)
       } else if (e.code === 'KeyS' || e.code === 'ArrowDown') {
         setDensityAnchorHeld(world, true)
+        overridePlayerMass(world, 10.0, 1.2)
       } else if (e.code === 'KeyF') {
         toggleFrictionlessChassis(world)
-      } else if (e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'Space') {
+      } else if (e.code === 'KeyW' || e.code === 'ArrowUp') {
         e.preventDefault()
         requestJump(world)
-      } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      } else if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
         e.preventDefault()
-        if (!world.player.isGrounded && (world.dash.cooldownTimer > 0 || world.player.onRailId)) {
-          setDensityAnchorHeld(world, true)
-        } else {
-          triggerDash(world)
-        }
+        setTacticalPauseHeld(world, true)
       } else if (e.code === 'Digit1') {
         equipWeapon(world, 0)
       } else if (e.code === 'Digit2') {
@@ -126,13 +129,10 @@ export function KineticShadowApp() {
       const world = worldRef.current
       if (e.code === 'KeyA' || e.code === 'ArrowLeft') keysRef.current.left = false
       else if (e.code === 'KeyD' || e.code === 'ArrowRight') keysRef.current.right = false
-      else if (
-        e.code === 'KeyS' ||
-        e.code === 'ArrowDown' ||
-        e.code === 'ShiftLeft' ||
-        e.code === 'ShiftRight'
-      ) {
+      else if (e.code === 'KeyS' || e.code === 'ArrowDown') {
         setDensityAnchorHeld(world, false)
+      } else if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        setTacticalPauseHeld(world, false)
       }
     }
 
@@ -197,11 +197,15 @@ export function KineticShadowApp() {
         ) : (
           <GameHUDOverlay
             speedMetersPerSec={hudState.speed}
+            timeScale={hudState.timeScale}
             cursorPos={cursorPos}
             weaponKind={hudState.weaponKind}
             ammoText={hudState.ammoText}
             biomeName={hudState.biomeName}
-            onOpenMenu={() => setInMenu(true)}
+            onOpenMenu={() => {
+              setTacticalPauseHeld(worldRef.current, false)
+              setInMenu(true)
+            }}
           />
         )}
       </div>

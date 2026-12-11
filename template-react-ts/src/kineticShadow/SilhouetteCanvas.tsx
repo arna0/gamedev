@@ -1,5 +1,10 @@
 import { useEffect, useRef } from 'react'
-import { getEquippedWeapon, type KineticShadowWorld, type Vec2 } from './physics'
+import {
+  computeDualTrajectoryPreview,
+  getEquippedWeapon,
+  type KineticShadowWorld,
+  type Vec2,
+} from './physics'
 import { REFF_SPRITES, type SpriteRect } from './spriteAtlas'
 
 interface SilhouetteCanvasProps {
@@ -145,21 +150,26 @@ function draw1080pFrame(
   // In Main Menu: render the user's atmospheric rooftop key art + live falling rain!
   if (inMenu && menuBg) {
     ctx.drawImage(menuBg, 0, 0, w, h)
-    // Subtle dark gradient on left & bottom so interactive menu typography is razor sharp
-    const leftFade = ctx.createLinearGradient(0, 0, w * 0.42, 0)
-    leftFade.addColorStop(0, 'rgba(6, 8, 11, 0.94)')
-    leftFade.addColorStop(0.55, 'rgba(6, 8, 11, 0.78)')
+    // Solidify left menu margin & top-right header strip cleanly so zero ghost text shows behind interactive labels
+    const leftFade = ctx.createLinearGradient(0, 0, w * 0.34, 0)
+    leftFade.addColorStop(0, 'rgba(6, 8, 11, 1)')
+    leftFade.addColorStop(0.68, 'rgba(6, 8, 11, 0.98)')
     leftFade.addColorStop(1, 'rgba(6, 8, 11, 0)')
     ctx.fillStyle = leftFade
-    ctx.fillRect(0, 0, w * 0.45, h)
+    ctx.fillRect(0, 0, w * 0.35, h)
 
-    // Cover baked static bottom cards slightly so our interactive cards sit cleanly over them
-    const botFade = ctx.createLinearGradient(0, h * 0.78, 0, h)
+    const topRightMask = ctx.createLinearGradient(w * 0.65, 0, w * 0.78, 0)
+    topRightMask.addColorStop(0, 'rgba(18, 22, 27, 0)')
+    topRightMask.addColorStop(1, 'rgba(18, 22, 27, 0.94)')
+    ctx.fillStyle = topRightMask
+    ctx.fillRect(w * 0.65, 0, w * 0.35, h * 0.09)
+
+    const botFade = ctx.createLinearGradient(0, h * 0.80, 0, h)
     botFade.addColorStop(0, 'rgba(5, 7, 10, 0)')
-    botFade.addColorStop(0.45, 'rgba(5, 7, 10, 0.85)')
-    botFade.addColorStop(1, 'rgba(5, 7, 10, 0.98)')
+    botFade.addColorStop(0.32, 'rgba(5, 7, 10, 0.96)')
+    botFade.addColorStop(1, 'rgba(5, 7, 10, 1)')
     ctx.fillStyle = botFade
-    ctx.fillRect(0, h * 0.78, w, h * 0.22)
+    ctx.fillRect(0, h * 0.80, w, h * 0.20)
 
     if (rainEnabled) {
       drawRain(ctx, w, h, world, toScreen)
@@ -474,21 +484,30 @@ function draw1080pFrame(
     }
   }
 
-  // 13. Subtle Laser Sightline
+  // 13. Tactical Pause Dual Ballistic Trajectories (Bullet = Red, Player Recoil = Cyan) OR Aim Sightline
   const p = world.player
   const pc = toScreen(p.x, p.y)
   const equipped = getEquippedWeapon(world)
-  const laserColor = equipped.kind === 'handcannon' ? 'rgba(255, 42, 60, 0.35)' : 'rgba(0, 240, 255, 0.38)'
-  const aimEnd = toScreen(p.x + world.weapons.aimDir.x * 5.4, p.y + world.weapons.aimDir.y * 5.4)
-  ctx.save()
-  ctx.strokeStyle = laserColor
-  ctx.setLineDash([6, 8])
-  ctx.lineWidth = 1.8
-  ctx.beginPath()
-  ctx.moveTo(pc.x, pc.y - 8)
-  ctx.lineTo(aimEnd.x, aimEnd.y)
-  ctx.stroke()
-  ctx.restore()
+  const isTactical = world.time.tacticalHeld || world.time.timeScale < 0.85
+
+  if (isTactical) {
+    const preview = computeDualTrajectoryPreview(world)
+    drawBallisticLine(ctx, preview.bulletPoints, toScreen, '#FF2A3C', 3.2)
+    drawBallisticLine(ctx, preview.recoilPoints, toScreen, '#00F0FF', 3.6)
+  } else {
+    const laserColor =
+      equipped.kind === 'handcannon' ? 'rgba(255, 42, 60, 0.35)' : 'rgba(0, 240, 255, 0.38)'
+    const aimEnd = toScreen(p.x + world.weapons.aimDir.x * 5.4, p.y + world.weapons.aimDir.y * 5.4)
+    ctx.save()
+    ctx.strokeStyle = laserColor
+    ctx.setLineDash([6, 8])
+    ctx.lineWidth = 1.8
+    ctx.beginPath()
+    ctx.moveTo(pc.x, pc.y - 8)
+    ctx.lineTo(aimEnd.x, aimEnd.y)
+    ctx.stroke()
+    ctx.restore()
+  }
 
   // 14. Hooded Runner — REAL Animated Sprites from REFF45B007.png!
   const pFootY = toScreen(p.x, p.y - p.height * 0.5).y
@@ -539,7 +558,7 @@ function draw1080pFrame(
     drawSpriteFrame(ctx, sheet, spriteFrame, pc.x, pFootY + 5, drawHeight, flipX)
   }
 
-  // 15. Biome Fog Vignette
+  // 15. Biome Fog Vignette + Tactical Pause Time-Dilation Edge Glow
   const fogAlpha = Math.min(0.68, biome.fogDensity * 6.2)
   const mistGrad = ctx.createLinearGradient(0, h * 0.62, 0, h)
   mistGrad.addColorStop(0, 'rgba(0, 0, 0, 0)')
@@ -547,11 +566,52 @@ function draw1080pFrame(
   mistGrad.addColorStop(1, `rgba(0, 0, 0, ${fogAlpha.toFixed(2)})`)
   ctx.fillStyle = mistGrad
   ctx.fillRect(0, h * 0.62, w, h * 0.38)
+
+  if (isTactical) {
+    const dilation = Math.min(1, (1 - world.time.timeScale) / 0.95)
+    ctx.save()
+    ctx.strokeStyle = `rgba(0, 240, 255, ${(0.45 * dilation).toFixed(2)})`
+    ctx.lineWidth = 8
+    ctx.strokeRect(4, 4, w - 8, h - 8)
+    ctx.restore()
+  }
+}
+
+function drawBallisticLine(
+  ctx: CanvasRenderingContext2D,
+  points: Vec2[],
+  toScreen: (wx: number, wy: number) => { x: number; y: number },
+  color: string,
+  lineWidth: number,
+) {
+  if (points.length < 2) return
+  ctx.save()
+  ctx.strokeStyle = color
+  ctx.shadowColor = color
+  ctx.shadowBlur = 14
+  ctx.lineWidth = lineWidth
+  ctx.setLineDash([12, 8])
+  ctx.beginPath()
+  points.forEach((pt, idx) => {
+    const sp = toScreen(pt.x, pt.y)
+    if (idx === 0) ctx.moveTo(sp.x, sp.y)
+    else ctx.lineTo(sp.x, sp.y)
+  })
+  ctx.stroke()
+  ctx.setLineDash([])
+
+  const end = toScreen(points[points.length - 1].x, points[points.length - 1].y)
+  ctx.fillStyle = color
+  ctx.beginPath()
+  ctx.arc(end.x, end.y, 7, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
 }
 
 function selectPlayerSpriteFrame(world: KineticShadowWorld): SpriteRect {
   const p = world.player
-  const speed = Math.abs(p.vx)
+  const speed = p.smoothedSpeed
+  const velY = p.smoothedVelY
 
   if (world.cyberware.isAnchored) {
     const idx = Math.floor(p.animClock * 10) % REFF_SPRITES.densityDrop.length
@@ -573,8 +633,8 @@ function selectPlayerSpriteFrame(world: KineticShadowWorld): SpriteRect {
     return track[Math.min(track.length - 1, Math.max(0, idx))]
   }
   if (!p.isGrounded && p.state !== 'RAIL') {
-    if (p.vy > 4) return REFF_SPRITES.jump[0]
-    if (p.vy > -2) return REFF_SPRITES.jump[1]
+    if (velY > 4) return REFF_SPRITES.jump[0]
+    if (velY > -2) return REFF_SPRITES.jump[1]
     return REFF_SPRITES.jump[2]
   }
   if (speed > 0.8 || p.state === 'RAIL') {

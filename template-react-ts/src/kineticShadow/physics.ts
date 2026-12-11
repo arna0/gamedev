@@ -203,6 +203,11 @@ export interface KineticShadowWorld {
   worldWidth: number
   worldHeight: number
   biome: BiomeConfig
+  time: {
+    tacticalHeld: boolean
+    timeScale: number
+    fixedDeltaTime: number
+  }
   blocks: SolidBlock[]
   glassWalls: BreakableGlassWall[]
   glassShards: GlassShard[]
@@ -234,13 +239,16 @@ export interface KineticShadowWorld {
     jumpBufferTimer: number
     onRailId: string | null
     railRemountCooldown: number
-    // Animation state timers for REFF45B007.png tracks
+    // Animation state timers & procedural smoothing (PlayerFluidAnimator)
     animClock: number
     lastRunFrame: number
+    smoothedSpeed: number
+    smoothedVelY: number
     fireAnimTimer: number
     slideTimer: number
     rollTimer: number
     wallKickTimer: number
+    massOverrideTimer: number
   }
   railStats: {
     mounts: number
@@ -295,11 +303,6 @@ export interface KineticShadowWorld {
 
 const GRAVITY = -28
 const MAX_MOVE_SPEED = 9.0
-const GROUND_ACCEL = 14.0
-const GROUND_DECEL = 18.0
-const AIR_ACCEL = 8.0
-const AIR_DECEL = 3.5
-const MAX_CONTROL_FORCE = 85.0
 const JUMP_IMPULSE = 13.5
 const WALL_JUMP_IMPULSE_X = 12.0
 const WALL_JUMP_IMPULSE_Y = 13.0
@@ -309,9 +312,9 @@ const AIRBORNE_FRICTION = 0.0
 const MOVING_GROUND_FRICTION = 0.15
 const STOPPING_GROUND_FRICTION = 2.5
 
-const HANDCANNON_SPEED = 32.0
-const HANDCANNON_MASS = 2.5
-const HANDCANNON_RECOIL = 19.5
+const HANDCANNON_SPEED = 30.0
+const HANDCANNON_MASS = 0.65
+const HANDCANNON_RECOIL = HANDCANNON_MASS * HANDCANNON_SPEED // Exact Conservation of Momentum: p = m * v = 19.5 N·s
 
 const GRAVRIFLE_SPEED = 24.0
 const GRAVRIFLE_MASS = 0.6
@@ -447,6 +450,11 @@ export function createKineticShadowWorld(biomeId: BiomeId = 'slums'): KineticSha
     worldWidth: 24,
     worldHeight: 12,
     biome: BIOMES[biomeId],
+    time: {
+      tacticalHeld: false,
+      timeScale: 1.0,
+      fixedDeltaTime: 0.02,
+    },
     blocks: [
       { id: 'ground_left', x: 5.8, y: 0.6, width: 11.6, height: 1.2 },
       { id: 'ground_right', x: 18.4, y: 0.6, width: 11.2, height: 1.2 },
@@ -498,10 +506,13 @@ export function createKineticShadowWorld(biomeId: BiomeId = 'slums'): KineticSha
       railRemountCooldown: 0,
       animClock: 0,
       lastRunFrame: -1,
+      smoothedSpeed: 0,
+      smoothedVelY: 0,
       fireAnimTimer: 0,
       slideTimer: 0,
       rollTimer: 0,
       wallKickTimer: 0,
+      massOverrideTimer: 0,
     },
     railStats: {
       mounts: 0,
@@ -774,6 +785,102 @@ export function requestJump(world: KineticShadowWorld): void {
 
 export function setBiomeLocation(world: KineticShadowWorld, biomeId: BiomeId): void {
   world.biome = BIOMES[biomeId]
+}
+
+export function setTacticalPauseHeld(world: KineticShadowWorld, held: boolean): void {
+  world.time.tacticalHeld = held
+}
+
+export function updateTimeController(world: KineticShadowWorld, unscaledDt: number): void {
+  const target = world.time.tacticalHeld ? 0.05 : 1.0
+  const rate = world.time.tacticalHeld ? 14.0 : 12.0
+  let next = world.time.timeScale + (target - world.time.timeScale) * Math.min(1, unscaledDt * rate)
+  if (Math.abs(next - target) <= 0.001) next = target
+  world.time.timeScale = Math.max(0.01, Math.min(1.0, next))
+  world.time.fixedDeltaTime = 0.02 * world.time.timeScale
+
+  // Procedural Animator Smoothing (unscaled so transitions stay silky even at 5% timeScale)
+  const p = world.player
+  p.smoothedSpeed += (Math.abs(p.vx) - p.smoothedSpeed) * Math.min(1, unscaledDt * 12.0)
+  p.smoothedVelY += (p.vy - p.smoothedVelY) * Math.min(1, unscaledDt * 16.0)
+}
+
+export function overridePlayerMass(world: KineticShadowWorld, newMass: number, duration: number): void {
+  world.player.mass = Math.max(0.05, newMass)
+  world.player.massOverrideTimer = duration
+}
+
+export interface DualTrajectoryPreview {
+  bulletPoints: Vec2[]
+  recoilPoints: Vec2[]
+}
+
+export function computeDualTrajectoryPreview(world: KineticShadowWorld): DualTrajectoryPreview {
+  const p = world.player
+  const dir = world.weapons.aimDir
+  const equipped = getEquippedWeapon(world)
+
+  const muzzle: Vec2 = { x: p.x + dir.x * 0.72, y: p.y + dir.y * 0.72 }
+  const bSpeed = equipped.kind === 'handcannon' ? HANDCANNON_SPEED : GRAVRIFLE_SPEED
+  const bMass = equipped.kind === 'handcannon' ? HANDCANNON_MASS : GRAVRIFLE_MASS
+  const bGravScale = equipped.kind === 'handcannon' ? 0.35 : 0.0
+  const gWorld = GRAVITY * world.biome.gravityModifier
+
+  // 1. Bullet trajectory
+  const bulletPoints = traceBallisticArc(
+    world,
+    muzzle,
+    { x: dir.x * bSpeed, y: dir.y * bSpeed },
+    gWorld * bGravScale,
+    26,
+    0.04,
+  )
+
+  // 2. Player Conservation-of-Momentum recoil trajectory
+  const recoilMag = equipped.kind === 'handcannon' ? bMass * bSpeed : GRAVRIFLE_RECOIL
+  let v0y = p.vy
+  if (-dir.y > 0.35 && v0y < 0) v0y = 0
+  const postVx = p.vx + (-dir.x * recoilMag) / p.mass
+  const postVy = v0y + (-dir.y * recoilMag) / p.mass
+
+  const recoilPoints = traceBallisticArc(
+    world,
+    { x: p.x, y: p.y },
+    { x: postVx, y: postVy },
+    gWorld * p.gravityScale,
+    26,
+    0.045,
+  )
+
+  return { bulletPoints, recoilPoints }
+}
+
+function traceBallisticArc(
+  world: KineticShadowWorld,
+  start: Vec2,
+  vel: Vec2,
+  gravityY: number,
+  steps: number,
+  stepDt: number,
+): Vec2[] {
+  const pts: Vec2[] = [{ ...start }]
+  for (let i = 1; i < steps; i++) {
+    const t = i * stepDt
+    const x = start.x + vel.x * t
+    const y = start.y + vel.y * t + 0.5 * gravityY * t * t
+    pts.push({ x, y })
+
+    // Stop cleanly on hitting a static wall/floor
+    let hit = false
+    for (const b of world.blocks) {
+      if (Math.abs(x - b.x) <= b.width * 0.5 && Math.abs(y - b.y) <= b.height * 0.5) {
+        hit = true
+        break
+      }
+    }
+    if (hit || x < 0 || x > world.worldWidth || y < 0 || y > world.worldHeight) break
+  }
+  return pts
 }
 
 export function setDensityAnchorHeld(world: KineticShadowWorld, held: boolean): void {
@@ -1096,33 +1203,35 @@ export function stepKineticShadow(world: KineticShadowWorld, dt: number): void {
     }
   }
 
-  // 4. Horizontal force-based control (preserves recoil & explosion pushback)
+  if (player.massOverrideTimer > 0) {
+    player.massOverrideTimer -= dt
+    if (player.massOverrideTimer <= 0 && !world.cyberware.isAnchored) {
+      player.mass = 1.0
+    }
+  }
+
+  // 4. Horizontal force-based control + counter-drag maxSpeed cap (PlayerKineticBody)
   if (!dash.isDashing && !player.onRailId && player.wallJumpLockTimer <= 0) {
     const moveX = world.input.moveX
     if (Math.abs(moveX) > 0.01) player.facing = moveX > 0 ? 1 : -1
 
-    const targetSpeed = moveX * MAX_MOVE_SPEED
-    const preserveExcess =
-      !player.isGrounded &&
-      Math.abs(moveX) > 0.01 &&
-      Math.sign(player.vx) === Math.sign(targetSpeed) &&
-      Math.abs(player.vx) > Math.abs(targetSpeed)
+    if (player.slideTimer <= 0 && Math.abs(moveX) > 0.01) {
+      const pushPastCap = Math.abs(player.vx) >= MAX_MOVE_SPEED && Math.sign(moveX) === Math.sign(player.vx)
+      if (!pushPastCap) {
+        const forceMag = player.isGrounded ? 68.0 : 28.0
+        player.vx += moveX * forceMag * dt
+      }
+    }
 
-    if (!preserveExcess) {
-      const speedDiff = targetSpeed - player.vx
-      const accelerating = Math.abs(targetSpeed) > 0.01
-      const rate = player.isGrounded
-        ? accelerating
-          ? GROUND_ACCEL
-          : GROUND_DECEL
-        : accelerating
-          ? AIR_ACCEL
-          : AIR_DECEL
-      const force = Math.max(
-        -MAX_CONTROL_FORCE,
-        Math.min(MAX_CONTROL_FORCE, speedDiff * rate * player.mass),
-      )
-      player.vx += (force / player.mass) * dt
+    // Counter-drag smoothly caps velocities above maxSpeed without clamping inertia
+    if (Math.abs(player.vx) > MAX_MOVE_SPEED) {
+      const excess = Math.abs(player.vx) - MAX_MOVE_SPEED
+      const dragCoeff = player.isGrounded && player.slideTimer <= 0 ? 8.5 : 1.4
+      player.vx -= Math.sign(player.vx) * excess * dragCoeff * dt
+    }
+
+    if (player.isGrounded && player.slideTimer <= 0 && Math.abs(moveX) < 0.05) {
+      player.vx -= player.vx * 10.0 * dt
     }
   }
 
