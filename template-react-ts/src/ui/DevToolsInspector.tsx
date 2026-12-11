@@ -1,5 +1,5 @@
-import { evaluateCurve } from '../core/animationCurve'
 import type { CurvePlatformState, GameWorldState } from '../core/physicsSim'
+import { CurveEditorPanel } from './CurveEditorPanel'
 
 interface DevToolsInspectorProps {
   snapshot: GameWorldState
@@ -7,6 +7,7 @@ interface DevToolsInspectorProps {
   onJumpButton: () => void
   onRespawnButton: () => void
   onSelectPlatformFromHierarchy: (id: string | null) => void
+  onMiddleKeyframeChange: (time: number, value: number) => void
 }
 
 export function DevToolsInspector({
@@ -15,6 +16,7 @@ export function DevToolsInspector({
   onJumpButton,
   onRespawnButton,
   onSelectPlatformFromHierarchy,
+  onMiddleKeyframeChange,
 }: DevToolsInspectorProps) {
   const selectedPlatform: CurvePlatformState | undefined = snapshot.platforms.find(
     (p) => p.id === snapshot.selectedPlatformId,
@@ -66,38 +68,41 @@ export function DevToolsInspector({
         </div>
       </section>
 
+      {/* Phase 3: Runtime AnimationCurve UI Editor (Visible ONLY when selectedPlatform != null) */}
+      <CurveEditorPanel
+        selectedPlatform={selectedPlatform}
+        onMiddleKeyframeChange={onMiddleKeyframeChange}
+      />
+
       {/* Selected CurvePlatform Telemetry */}
       <section className="inspector-section">
         <h3>CurvePlatform.cs (Phase 1)</h3>
         {selectedPlatform ? (
-          <>
-            <div className="kv-grid">
-              <span>Name</span>
-              <strong className="neon-green">{selectedPlatform.name}</strong>
-              <span>Curve Preset</span>
-              <strong>{selectedPlatform.movementCurve.name}</strong>
-              <span>currentTime / duration</span>
-              <strong>
-                {selectedPlatform.currentTime.toFixed(2)}s / {selectedPlatform.duration.toFixed(2)}s
-              </strong>
-              <span>Evaluated Value</span>
-              <strong>{selectedPlatform.evaluatedValue.toFixed(3)}</strong>
-              <span>Velocity (MovePos)</span>
-              <strong>
-                ({selectedPlatform.velocity.x.toFixed(2)}, {selectedPlatform.velocity.y.toFixed(2)})
-              </strong>
-              <span>Acceleration</span>
-              <strong>
-                ({selectedPlatform.acceleration.x.toFixed(1)},{' '}
-                {selectedPlatform.acceleration.y.toFixed(1)})
-              </strong>
-            </div>
-            <CurvePreviewSvg platform={selectedPlatform} />
-          </>
+          <div className="kv-grid">
+            <span>Name</span>
+            <strong className="neon-green">{selectedPlatform.name}</strong>
+            <span>Curve State</span>
+            <strong>{selectedPlatform.movementCurve.name}</strong>
+            <span>currentTime / duration</span>
+            <strong>
+              {selectedPlatform.currentTime.toFixed(2)}s / {selectedPlatform.duration.toFixed(2)}s
+            </strong>
+            <span>Evaluated Value</span>
+            <strong>{selectedPlatform.evaluatedValue.toFixed(3)}</strong>
+            <span>Velocity (MovePos)</span>
+            <strong>
+              ({selectedPlatform.velocity.x.toFixed(2)}, {selectedPlatform.velocity.y.toFixed(2)})
+            </strong>
+            <span>Acceleration</span>
+            <strong>
+              ({selectedPlatform.acceleration.x.toFixed(1)},{' '}
+              {selectedPlatform.acceleration.y.toFixed(1)})
+            </strong>
+          </div>
         ) : (
           <p className="hint-text">
             Hold <code>SPACE</code> (or click <strong>Tactical Pause</strong>) and click a moving
-            platform on the canvas to pick it via <code>Physics2D.GetRayIntersection</code>.
+            platform on the canvas to open <code>CurveEditorUI.cs</code>.
           </p>
         )}
 
@@ -136,35 +141,5 @@ export function DevToolsInspector({
         </div>
       </section>
     </aside>
-  )
-}
-
-function CurvePreviewSvg({ platform }: { platform: CurvePlatformState }) {
-  const w = 260
-  const h = 84
-  const pad = 8
-  const points: string[] = []
-  const samples = 40
-
-  for (let i = 0; i <= samples; i++) {
-    const t = i / samples
-    const val = evaluateCurve(platform.movementCurve, t)
-    const x = pad + t * (w - pad * 2)
-    const y = h - pad - Math.max(0, Math.min(1, val)) * (h - pad * 2)
-    points.push(`${x.toFixed(1)},${y.toFixed(1)}`)
-  }
-
-  const playX = pad + platform.normalizedTime * (w - pad * 2)
-  const playY = h - pad - Math.max(0, Math.min(1, platform.evaluatedValue)) * (h - pad * 2)
-
-  return (
-    <svg className="curve-svg" viewBox={`0 0 ${w} ${h}`}>
-      <rect x="0" y="0" width={w} height={h} fill="#05080D" stroke="#1E293B" />
-      <line x1={pad} y1={h - pad} x2={w - pad} y2={h - pad} stroke="#1E293B" />
-      <line x1={pad} y1={pad} x2={pad} y2={h - pad} stroke="#1E293B" />
-      <polyline fill="none" stroke="#39FF14" strokeWidth="2" points={points.join(' ')} />
-      <line x1={playX} y1={pad} x2={playX} y2={h - pad} stroke="rgba(57,255,20,0.4)" />
-      <circle cx={playX} cy={playY} r="4" fill="#39FF14" />
-    </svg>
   )
 }

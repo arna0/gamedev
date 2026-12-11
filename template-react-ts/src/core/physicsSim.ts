@@ -1,4 +1,11 @@
-import { CURVE_PRESETS, evaluateCurve, pingPong, type AnimationCurveData } from './animationCurve'
+import {
+  CURVE_PRESETS,
+  ensureThreeKeyframes,
+  evaluateCurve,
+  mutateMiddleKeyframe,
+  pingPong,
+  type AnimationCurveData,
+} from './animationCurve'
 
 export interface Vec2 {
   x: number
@@ -64,9 +71,8 @@ const DEFAULT_FIXED_DT = 0.02
 const TACTICAL_TIME_SCALE = 0.05
 const GRAVITY = -22
 
-function lerp(a: number, b: number, t: number): number {
-  const clamped = Math.max(0, Math.min(1, t))
-  return a + (b - a) * clamped
+function lerpUnclamped(a: number, b: number, t: number): number {
+  return a + (b - a) * t
 }
 
 export function createInitialWorld(): GameWorldState {
@@ -136,8 +142,8 @@ export function createInitialWorld(): GameWorldState {
     p.normalizedTime = pp / p.duration
     p.evaluatedValue = evaluateCurve(p.movementCurve, p.normalizedTime)
     p.position = {
-      x: lerp(p.startPoint.x, p.endPoint.x, p.evaluatedValue),
-      y: lerp(p.startPoint.y, p.endPoint.y, p.evaluatedValue),
+      x: lerpUnclamped(p.startPoint.x, p.endPoint.x, p.evaluatedValue),
+      y: lerpUnclamped(p.startPoint.y, p.endPoint.y, p.evaluatedValue),
     }
     p.previousPosition = { ...p.position }
   }
@@ -214,6 +220,7 @@ export function raycastPickPlatform(world: GameWorldState, worldPoint: Vec2): st
       worldPoint.y <= plat.position.y + halfH
     ) {
       world.selectedPlatformId = plat.id
+      plat.movementCurve = ensureThreeKeyframes(plat.movementCurve)
       world.lastRaycastHit = plat.name
       return plat.id
     }
@@ -222,6 +229,28 @@ export function raycastPickPlatform(world: GameWorldState, worldPoint: Vec2): st
   world.selectedPlatformId = null
   world.lastRaycastHit = 'EMPTY_SPACE (Deselected)'
   return null
+}
+
+export function selectPlatformById(world: GameWorldState, id: string | null): void {
+  const found = world.platforms.find((p) => p.id === id)
+  if (!found) {
+    world.selectedPlatformId = null
+    world.lastRaycastHit = 'EMPTY_SPACE (Deselected)'
+    return
+  }
+  found.movementCurve = ensureThreeKeyframes(found.movementCurve)
+  world.selectedPlatformId = found.id
+  world.lastRaycastHit = `${found.name} (Hierarchy)`
+}
+
+export function updateSelectedPlatformMiddleKeyframe(
+  world: GameWorldState,
+  time: number,
+  value: number,
+): void {
+  const plat = world.platforms.find((p) => p.id === world.selectedPlatformId)
+  if (!plat) return
+  plat.movementCurve = mutateMiddleKeyframe(plat.movementCurve, time, value)
 }
 
 /**
@@ -245,8 +274,8 @@ export function stepFixedPhysics(world: GameWorldState): void {
     plat.normalizedTime = pp / plat.duration
     plat.evaluatedValue = evaluateCurve(plat.movementCurve, plat.normalizedTime)
 
-    const targetX = lerp(plat.startPoint.x, plat.endPoint.x, plat.evaluatedValue)
-    const targetY = lerp(plat.startPoint.y, plat.endPoint.y, plat.evaluatedValue)
+    const targetX = lerpUnclamped(plat.startPoint.x, plat.endPoint.x, plat.evaluatedValue)
+    const targetY = lerpUnclamped(plat.startPoint.y, plat.endPoint.y, plat.evaluatedValue)
 
     const prevVx = plat.velocity.x
     const prevVy = plat.velocity.y

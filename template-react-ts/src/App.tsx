@@ -3,9 +3,11 @@ import {
   createInitialWorld,
   raycastPickPlatform,
   respawnPlayer,
+  selectPlatformById,
   setTacticalPause,
   stepFixedPhysics,
   triggerPlayerJump,
+  updateSelectedPlatformMiddleKeyframe,
   type GameWorldState,
   type Vec2,
 } from './core/physicsSim'
@@ -122,9 +124,13 @@ export function App() {
       pauseLatchRef.current = true
       setTacticalPause(world, true)
     }
-    const found = world.platforms.find((p) => p.id === id)
-    world.selectedPlatformId = found ? found.id : null
-    world.lastRaycastHit = found ? `${found.name} (Hierarchy)` : 'EMPTY_SPACE'
+    selectPlatformById(world, id)
+    setSnapshot(structuredClone(world))
+  }
+
+  const handleMiddleKeyframeChange = (time: number, value: number) => {
+    const world = worldRef.current
+    updateSelectedPlatformMiddleKeyframe(world, time, value)
     setSnapshot(structuredClone(world))
   }
 
@@ -133,7 +139,7 @@ export function App() {
       <header className="editor-topbar">
         <div className="brand">
           <span className="badge">URP 2D // CYBER-DEVTOOLS</span>
-          <h1>CURVE_KINETIC // PHASE 1 &amp; 2 LIVE SANDBOX</h1>
+          <h1>CURVE_KINETIC // PHASE 1–3 LIVE SANDBOX</h1>
         </div>
         <div className="controls-hint">
           <span>
@@ -156,7 +162,7 @@ export function App() {
           <div className="pane-tabbar">
             <span className="tab active"># Scene // 2D Physics Runtime</span>
             <span className="tab-meta">
-              Unity C# Mirror: PlayerController.cs + CurvePlatform.cs + GameManager.cs
+              Unity C# Mirror: PlayerController + CurvePlatform + GameManager + CurveEditorUI
             </span>
           </div>
           <CyberCanvas worldRef={worldRef} onCanvasClickWorld={handleCanvasClickWorld} />
@@ -168,6 +174,7 @@ export function App() {
           onJumpButton={handleJumpButton}
           onRespawnButton={handleRespawnButton}
           onSelectPlatformFromHierarchy={handleSelectFromHierarchy}
+          onMiddleKeyframeChange={handleMiddleKeyframeChange}
         />
       </main>
     </div>

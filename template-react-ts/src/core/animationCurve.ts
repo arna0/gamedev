@@ -49,6 +49,58 @@ export function pingPong(t: number, length: number): number {
   return length - Math.abs(mod - length)
 }
 
+export const MIN_MIDDLE_TIME = 0.1
+export const MAX_MIDDLE_TIME = 0.9
+export const MIN_MIDDLE_VALUE = -0.5
+export const MAX_MIDDLE_VALUE = 1.5
+
+export function ensureThreeKeyframes(curve: AnimationCurveData): AnimationCurveData {
+  if (curve.keys.length === 3) {
+    const k1Time = Math.max(MIN_MIDDLE_TIME, Math.min(MAX_MIDDLE_TIME, curve.keys[1].time))
+    const k1Val = Math.max(MIN_MIDDLE_VALUE, Math.min(MAX_MIDDLE_VALUE, curve.keys[1].value))
+    return {
+      name: curve.name,
+      keys: [
+        { ...curve.keys[0], time: 0, value: 0 },
+        { ...curve.keys[1], time: k1Time, value: k1Val },
+        { ...curve.keys[2], time: 1, value: 1 },
+      ],
+    }
+  }
+
+  const midTime = 0.5
+  const sampled = curve.keys.length > 0 ? evaluateCurve(curve, midTime) : 0.5
+  const midVal = Math.max(MIN_MIDDLE_VALUE, Math.min(MAX_MIDDLE_VALUE, sampled))
+
+  return {
+    name: `${curve.name} (3-Key)`,
+    keys: [
+      { time: 0, value: 0, inTangent: 0, outTangent: 0 },
+      { time: midTime, value: midVal, inTangent: 0, outTangent: 0 },
+      { time: 1, value: 1, inTangent: 0, outTangent: 0 },
+    ],
+  }
+}
+
+export function mutateMiddleKeyframe(
+  curve: AnimationCurveData,
+  time: number,
+  value: number,
+): AnimationCurveData {
+  const normalized = ensureThreeKeyframes(curve)
+  const clampedTime = Math.max(MIN_MIDDLE_TIME, Math.min(MAX_MIDDLE_TIME, time))
+  const clampedValue = Math.max(MIN_MIDDLE_VALUE, Math.min(MAX_MIDDLE_VALUE, value))
+
+  const nextKeys = normalized.keys.map((k) => ({ ...k }))
+  nextKeys[1].time = clampedTime
+  nextKeys[1].value = clampedValue
+
+  return {
+    name: 'RuntimeMutated',
+    keys: nextKeys,
+  }
+}
+
 export const CURVE_PRESETS: Record<string, AnimationCurveData> = {
   easeInOut: {
     name: 'EaseInOut',
