@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4b01d148b0fd9442af85c9e7dd6e4cb, type: 3}
+  m_Name: Sector03_UndergroundNexus
+  m_EditorClassIdentifier: Assembly-CSharp::KineticShadow.World.BiomeLocationData
+  sectorId: 2
+  displayName: 'SECTOR 03: UNDERGROUND NEXUS'
+  gravityModifier: 1.22
+  backgroundGradient:
+    serializedVersion: 2
+    key0: {r: 0.05, g: 0.03, b: 0.035, a: 1}
+    key1: {r: 0.11, g: 0.055, b: 0.06, a: 1}
+    key2: {r: 0.16, g: 0.075, b: 0.08, a: 0}
+    key3: {r: 0, g: 0, b: 0, a: 0}
+    key4: {r: 0, g: 0, b: 0, a: 0}
+    key5: {r: 0, g: 0, b: 0, a: 0}
+    key6: {r: 0, g: 0, b: 0, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 0
+    ctime1: 36044
+    ctime2: 65535
+    ctime3: 0
+    ctime4: 0
+    ctime5: 0
+    ctime6: 0
+    ctime7: 0
+    atime0: 0
+    atime1: 65535
+    atime2: 0
+    atime3: 0
+    atime4: 0
+    atime5: 0
+    atime6: 0
+    atime7: 0
+    m_Mode: 0
+    m_ColorSpace: -1
+    m_NumColorKeys: 3
+    m_NumAlphaKeys: 2
+  fogDensity: 0.068
+  fogColor: {r: 0.18, g: 0.08, b: 0.09, a: 1}
+  accentColor: {r: 1, g: 0.18, b: 0.25, a: 1}

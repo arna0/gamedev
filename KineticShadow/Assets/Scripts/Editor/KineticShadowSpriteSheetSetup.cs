@@ -1,6 +1,8 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEditor.U2D.Sprites;
@@ -9,16 +11,18 @@ using UnityEngine;
 namespace KineticShadow.EditorTools
 {
     /// <summary>
-    /// Standalone Editor setup utility for REFF45B007.png (1024x576):
+    /// Editor setup utility for REFF45B007.png (1024x576):
     /// 1. Configures TextureImporter (Sprite Multiple, PPU=100, FilterMode.Point, Uncompressed RGBA).
     /// 2. Slices all 5 animation tracks through ISpriteEditorDataProvider with capability checks
     ///    and ISpriteNameFileIdDataProvider registration.
-    /// 3. Builds the full AnimatorController asset with all required parameters, Blend Tree,
-    ///    and state transitions for KINETIC SHADOW.
+    /// 3. Generates frame-accurate sprite AnimationClips (.anim) from the sliced sub-assets.
+    /// 4. Builds PlayerRunner.controller and EnforcerChaser.controller with Blend Trees and states wired.
     /// </summary>
     public static class KineticShadowSpriteSheetSetup
     {
         private const int SheetHeight = 576;
+        private const string DefaultSheetPath = "Assets/Art/Sprites/REFF45B007.png";
+        private const string DefaultAnimDir = "Assets/Art/Animations";
 
         private readonly struct SliceSpec
         {
@@ -41,7 +45,6 @@ namespace KineticShadow.EditorTools
 
             public Rect ToUnityRect()
             {
-                // Convert image top-left Y into Unity's bottom-left Y coordinate space.
                 int unityY = SheetHeight - (YTop + Height);
                 return new Rect(X, unityY, Width, Height);
             }
@@ -136,10 +139,18 @@ namespace KineticShadow.EditorTools
             new SliceSpec("Rail", 728, 498, 148, 63, SpriteAlignment.Center)
         };
 
-        /// <summary>
-        /// Imports and slices REFF45B007.png using ISpriteEditorDataProvider with capability verification.
-        /// </summary>
-        public static void ConfigureAndSliceSpriteSheet(string assetPath = "Assets/Art/Sprites/REFF45B007.png")
+        [MenuItem("Kinetic Shadow/Setup/1. Slice Sprite Sheet & Build Animators")]
+        public static void RunFullAnimationSetup()
+        {
+            ConfigureAndSliceSpriteSheet(DefaultSheetPath);
+            CreatePlayerAnimatorController(DefaultSheetPath, DefaultAnimDir + "/PlayerRunner.controller");
+            CreateEnforcerAnimatorController(DefaultSheetPath, DefaultAnimDir + "/EnforcerChaser.controller");
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[KineticShadow] Sprite sheet sliced and AnimatorControllers generated.");
+        }
+
+        public static void ConfigureAndSliceSpriteSheet(string assetPath = DefaultSheetPath)
         {
             TextureImporter importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
             if (importer == null)
@@ -214,16 +225,101 @@ namespace KineticShadow.EditorTools
             importer.SaveAndReimport();
         }
 
-        /// <summary>
-        /// Generates the complete Hooded Runner AnimatorController with all required parameters,
-        /// Idle/Run Blend Tree, and kinetic/combat transitions.
-        /// </summary>
+        public static Dictionary<string, Sprite> LoadSpriteMap(string sheetPath = DefaultSheetPath)
+        {
+            return AssetDatabase.LoadAllAssetsAtPath(sheetPath)
+                .OfType<Sprite>()
+                .GroupBy(s => s.name)
+                .ToDictionary(g => g.Key, g => g.First());
+        }
+
+        private static AnimationClip CreateOrUpdateSpriteClip(
+            string clipPath,
+            Dictionary<string, Sprite> sprites,
+            string[] frameNames,
+            float frameRate,
+            bool loop)
+        {
+            EnsureFolder(Path.GetDirectoryName(clipPath));
+
+            AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(clipPath);
+            bool isNew = clip == null;
+            if (isNew)
+            {
+                clip = new AnimationClip();
+            }
+
+            clip.frameRate = frameRate;
+
+            List<ObjectReferenceKeyframe> keys = new List<ObjectReferenceKeyframe>();
+            float frameDuration = 1f / Mathf.Max(1f, frameRate);
+            int idx = 0;
+
+            for (int i = 0; i < frameNames.Length; i++)
+            {
+                if (sprites.TryGetValue(frameNames[i], out Sprite sprite) && sprite != null)
+                {
+                    keys.Add(new ObjectReferenceKeyframe
+                    {
+                        time = idx * frameDuration,
+                        value = sprite
+                    });
+                    idx++;
+                }
+            }
+
+            if (keys.Count > 0)
+            {
+                EditorCurveBinding binding = EditorCurveBinding.PPtrCurve(string.Empty, typeof(SpriteRenderer), "m_Sprite");
+                AnimationUtility.SetObjectReferenceCurve(clip, binding, keys.ToArray());
+            }
+
+            AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(clip);
+            settings.loopTime = loop;
+            AnimationUtility.SetAnimationClipSettings(clip, settings);
+
+            if (isNew)
+            {
+                AssetDatabase.CreateAsset(clip, clipPath);
+            }
+            else
+            {
+                EditorUtility.SetDirty(clip);
+            }
+
+            return clip;
+        }
+
         public static AnimatorController CreatePlayerAnimatorController(
+            string sheetPath = DefaultSheetPath,
             string controllerPath = "Assets/Art/Animations/PlayerRunner.controller")
         {
+            EnsureFolder(Path.GetDirectoryName(controllerPath));
+            Dictionary<string, Sprite> sprites = LoadSpriteMap(sheetPath);
+            string clipsDir = DefaultAnimDir + "/Player";
+            EnsureFolder(clipsDir);
+
+            AnimationClip idleClip = CreateOrUpdateSpriteClip(clipsDir + "/Runner_Idle.anim", sprites, new[] { "Idle" }, 6f, true);
+            AnimationClip runClip = CreateOrUpdateSpriteClip(clipsDir + "/Runner_Run.anim", sprites, new[] { "Run_01", "Run_02", "Run_03", "Run_04", "Run_05", "Run_06" }, 12f, true);
+            AnimationClip jumpClip = CreateOrUpdateSpriteClip(clipsDir + "/Runner_JumpFall.anim", sprites, new[] { "Jump_01", "Jump_02", "Jump_03" }, 10f, false);
+            AnimationClip vaultClip = CreateOrUpdateSpriteClip(clipsDir + "/Runner_Vault.anim", sprites, new[] { "Vault_01", "Vault_02", "Vault_03", "Vault_04" }, 14f, false);
+            AnimationClip slideClip = CreateOrUpdateSpriteClip(clipsDir + "/Runner_Slide.anim", sprites, new[] { "Slide_01", "Slide_02", "Slide_03" }, 10f, true);
+            AnimationClip rollClip = CreateOrUpdateSpriteClip(clipsDir + "/Runner_Roll.anim", sprites, new[] { "Roll_01", "Roll_02", "Roll_03", "Roll_04" }, 14f, false);
+            AnimationClip climbClip = CreateOrUpdateSpriteClip(clipsDir + "/Runner_LedgeClimb.anim", sprites, new[] { "LedgeClimb_01", "LedgeClimb_02", "LedgeClimb_03", "LedgeClimb_04" }, 10f, false);
+            AnimationClip wallSlideClip = CreateOrUpdateSpriteClip(clipsDir + "/Runner_WallSlide.anim", sprites, new[] { "WallKick_01" }, 8f, true);
+            AnimationClip wallKickClip = CreateOrUpdateSpriteClip(clipsDir + "/Runner_WallKick.anim", sprites, new[] { "WallKick_01", "WallKick_02" }, 12f, false);
+            AnimationClip grappleClip = CreateOrUpdateSpriteClip(clipsDir + "/Runner_GrappleSwing.anim", sprites, new[] { "GrappleSwing_01", "GrappleSwing_02", "GrappleSwing_03", "GrappleSwing_04" }, 10f, true);
+            AnimationClip densityDropClip = CreateOrUpdateSpriteClip(clipsDir + "/Runner_DensityDrop.anim", sprites, new[] { "DensityDrop_01", "DensityDrop_02", "DensityDrop_03" }, 12f, false);
+            AnimationClip fireClip = CreateOrUpdateSpriteClip(clipsDir + "/Runner_CombatFire.anim", sprites, new[] { "RecoilFire_01", "RecoilFire_02", "RecoilFire_03" }, 16f, false);
+            AnimationClip hurtClip = CreateOrUpdateSpriteClip(clipsDir + "/Runner_Hurt.anim", sprites, new[] { "Roll_01", "Roll_02" }, 12f, false);
+
+            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath) != null)
+            {
+                AssetDatabase.DeleteAsset(controllerPath);
+            }
+
             AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
 
-            // Parameters
             controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
             controller.AddParameter("VerticalVelocity", AnimatorControllerParameterType.Float);
             controller.AddParameter("IsGrounded", AnimatorControllerParameterType.Bool);
@@ -239,26 +335,41 @@ namespace KineticShadow.EditorTools
             controller.AddParameter("DensityDrop", AnimatorControllerParameterType.Trigger);
             controller.AddParameter("WallKick", AnimatorControllerParameterType.Trigger);
             controller.AddParameter("Hurt", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Recoil", AnimatorControllerParameterType.Trigger);
 
             AnimatorStateMachine sm = controller.layers[0].stateMachine;
 
-            // Base Locomotion BlendTree (Idle <-> Run driven by Speed)
             AnimatorState locomotionState = controller.CreateBlendTreeInController("Locomotion", out BlendTree blendTree, 0);
             blendTree.blendParameter = "Speed";
             blendTree.blendType = BlendTreeType.Simple1D;
+            blendTree.useAutomaticThresholds = false;
+            blendTree.AddChild(idleClip, 0f);
+            blendTree.AddChild(runClip, 0.35f);
+            blendTree.AddChild(runClip, 1f);
             sm.defaultState = locomotionState;
 
             AnimatorState jumpFallState = sm.AddState("JumpFall");
+            jumpFallState.motion = jumpClip;
             AnimatorState vaultState = sm.AddState("Vault");
+            vaultState.motion = vaultClip;
             AnimatorState slideState = sm.AddState("Slide");
+            slideState.motion = slideClip;
             AnimatorState rollState = sm.AddState("Roll");
+            rollState.motion = rollClip;
             AnimatorState climbState = sm.AddState("LedgeClimb");
+            climbState.motion = climbClip;
             AnimatorState wallSlideState = sm.AddState("WallSlide");
+            wallSlideState.motion = wallSlideClip;
             AnimatorState wallKickState = sm.AddState("WallKick");
+            wallKickState.motion = wallKickClip;
             AnimatorState grappleState = sm.AddState("GrappleSwing");
+            grappleState.motion = grappleClip;
             AnimatorState densityDropState = sm.AddState("DensityDrop");
+            densityDropState.motion = densityDropClip;
             AnimatorState fireState = sm.AddState("CombatFire");
+            fireState.motion = fireClip;
             AnimatorState hurtState = sm.AddState("Hurt");
+            hurtState.motion = hurtClip;
 
             // Grounded -> Jump/Fall
             AnimatorStateTransition toJump = locomotionState.AddTransition(jumpFallState);
@@ -327,6 +438,11 @@ namespace KineticShadow.EditorTools
             toWallSlide.duration = 0.04f;
             toWallSlide.AddCondition(AnimatorConditionMode.If, 0f, "IsWallSliding");
 
+            AnimatorStateTransition wallSlideExit = wallSlideState.AddTransition(jumpFallState);
+            wallSlideExit.hasExitTime = false;
+            wallSlideExit.duration = 0.04f;
+            wallSlideExit.AddCondition(AnimatorConditionMode.IfNot, 0f, "IsWallSliding");
+
             AnimatorStateTransition wallSlideToKick = wallSlideState.AddTransition(wallKickState);
             wallSlideToKick.hasExitTime = false;
             wallSlideToKick.duration = 0.02f;
@@ -380,9 +496,151 @@ namespace KineticShadow.EditorTools
             hurtDone.exitTime = 0.9f;
             hurtDone.duration = 0.06f;
 
+            // Upper-body Recoil layer for PlayerFluidAnimator
+            AnimatorStateMachine recoilSm = new AnimatorStateMachine { name = "Recoil" };
+            AssetDatabase.AddObjectToAsset(recoilSm, controller);
+            AnimatorState recoilEmpty = recoilSm.AddState("RecoilIdle");
+            AnimatorState recoilSnap = recoilSm.AddState("RecoilSnap");
+            recoilSnap.motion = fireClip;
+            recoilSm.defaultState = recoilEmpty;
+
+            AnimatorStateTransition toRecoil = recoilSm.AddAnyStateTransition(recoilSnap);
+            toRecoil.hasExitTime = false;
+            toRecoil.duration = 0.02f;
+            toRecoil.AddCondition(AnimatorConditionMode.If, 0f, "Recoil");
+
+            AnimatorStateTransition recoilDone = recoilSnap.AddTransition(recoilEmpty);
+            recoilDone.hasExitTime = true;
+            recoilDone.exitTime = 0.9f;
+            recoilDone.duration = 0.04f;
+
+            AnimatorControllerLayer recoilLayer = new AnimatorControllerLayer
+            {
+                name = "Recoil",
+                stateMachine = recoilSm,
+                defaultWeight = 0f,
+                blendingMode = AnimatorLayerBlendingMode.Override
+            };
+            controller.AddLayer(recoilLayer);
+
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssets();
             return controller;
+        }
+
+        public static AnimatorController CreateEnforcerAnimatorController(
+            string sheetPath = DefaultSheetPath,
+            string controllerPath = "Assets/Art/Animations/EnforcerChaser.controller")
+        {
+            EnsureFolder(Path.GetDirectoryName(controllerPath));
+            Dictionary<string, Sprite> sprites = LoadSpriteMap(sheetPath);
+            string clipsDir = DefaultAnimDir + "/Enforcer";
+            EnsureFolder(clipsDir);
+
+            AnimationClip patrolClip = CreateOrUpdateSpriteClip(clipsDir + "/Enforcer_Patrol.anim", sprites, new[] { "Patrol_Idle" }, 6f, true);
+            AnimationClip chaseClip = CreateOrUpdateSpriteClip(clipsDir + "/Enforcer_ChaseSprint.anim", sprites, new[] { "ChaseSprint_01", "ChaseSprint_02", "ChaseSprint_03", "ChaseSprint_04", "ChaseSprint_05" }, 11f, true);
+            AnimationClip shootClip = CreateOrUpdateSpriteClip(clipsDir + "/Enforcer_Shoot.anim", sprites, new[] { "Shoot_01", "Shoot_02", "Shoot_03" }, 12f, false);
+            AnimationClip batonClip = CreateOrUpdateSpriteClip(clipsDir + "/Enforcer_BatonStrike.anim", sprites, new[] { "BatonStrike_01", "BatonStrike_02", "BatonStrike_03", "BatonStrike_04" }, 13f, false);
+            AnimationClip knockbackClip = CreateOrUpdateSpriteClip(clipsDir + "/Enforcer_Knockback.anim", sprites, new[] { "Knockback_01", "Knockback_02" }, 10f, false);
+
+            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath) != null)
+            {
+                AssetDatabase.DeleteAsset(controllerPath);
+            }
+
+            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
+            controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
+            controller.AddParameter("IsChasing", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("Fire", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("BatonStrike", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Knockback", AnimatorControllerParameterType.Trigger);
+
+            AnimatorStateMachine sm = controller.layers[0].stateMachine;
+            AnimatorState patrolState = sm.AddState("Patrol_Idle");
+            patrolState.motion = patrolClip;
+            sm.defaultState = patrolState;
+
+            AnimatorState chaseState = sm.AddState("ChaseSprint");
+            chaseState.motion = chaseClip;
+
+            AnimatorState shootState = sm.AddState("Shoot");
+            shootState.motion = shootClip;
+
+            AnimatorState batonState = sm.AddState("BatonStrike");
+            batonState.motion = batonClip;
+
+            AnimatorState knockbackState = sm.AddState("Knockback");
+            knockbackState.motion = knockbackClip;
+
+            AnimatorStateTransition toChase = patrolState.AddTransition(chaseState);
+            toChase.hasExitTime = false;
+            toChase.duration = 0.05f;
+            toChase.AddCondition(AnimatorConditionMode.If, 0f, "IsChasing");
+
+            AnimatorStateTransition toPatrol = chaseState.AddTransition(patrolState);
+            toPatrol.hasExitTime = false;
+            toPatrol.duration = 0.08f;
+            toPatrol.AddCondition(AnimatorConditionMode.IfNot, 0f, "IsChasing");
+
+            AnimatorStateTransition anyToShoot = sm.AddAnyStateTransition(shootState);
+            anyToShoot.hasExitTime = false;
+            anyToShoot.duration = 0.03f;
+            anyToShoot.AddCondition(AnimatorConditionMode.If, 0f, "Fire");
+
+            AnimatorStateTransition shootDone = shootState.AddTransition(chaseState);
+            shootDone.hasExitTime = true;
+            shootDone.exitTime = 0.9f;
+            shootDone.duration = 0.05f;
+
+            AnimatorStateTransition anyToBaton = sm.AddAnyStateTransition(batonState);
+            anyToBaton.hasExitTime = false;
+            anyToBaton.duration = 0.03f;
+            anyToBaton.AddCondition(AnimatorConditionMode.If, 0f, "BatonStrike");
+
+            AnimatorStateTransition batonDone = batonState.AddTransition(chaseState);
+            batonDone.hasExitTime = true;
+            batonDone.exitTime = 0.9f;
+            batonDone.duration = 0.05f;
+
+            AnimatorStateTransition anyToKnockback = sm.AddAnyStateTransition(knockbackState);
+            anyToKnockback.hasExitTime = false;
+            anyToKnockback.duration = 0.02f;
+            anyToKnockback.AddCondition(AnimatorConditionMode.If, 0f, "Knockback");
+
+            AnimatorStateTransition knockbackDone = knockbackState.AddTransition(patrolState);
+            knockbackDone.hasExitTime = true;
+            knockbackDone.exitTime = 0.9f;
+            knockbackDone.duration = 0.06f;
+
+            EditorUtility.SetDirty(controller);
+            AssetDatabase.SaveAssets();
+            return controller;
+        }
+
+        private static void EnsureFolder(string assetDir)
+        {
+            if (string.IsNullOrEmpty(assetDir))
+            {
+                return;
+            }
+
+            string normalized = assetDir.Replace("\\", "/");
+            if (AssetDatabase.IsValidFolder(normalized))
+            {
+                return;
+            }
+
+            string[] parts = normalized.Split('/');
+            string current = parts[0];
+            for (int i = 1; i < parts.Length; i++)
+            {
+                string next = current + "/" + parts[i];
+                if (!AssetDatabase.IsValidFolder(next))
+                {
+                    AssetDatabase.CreateFolder(current, parts[i]);
+                }
+                current = next;
+            }
         }
     }
 }
