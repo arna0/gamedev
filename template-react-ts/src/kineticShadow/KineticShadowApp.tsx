@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { GameHUDOverlay } from './GameHUDOverlay'
 import { MainMenuOverlay, type LoadoutSelectionData } from './MainMenuOverlay'
 import {
-  absorbCapacitorEnergy,
   createKineticShadowWorld,
   equipWeapon,
   fireCurrentWeapon,
@@ -10,36 +9,36 @@ import {
   reloadCurrentWeapon,
   requestJump,
   respawnOperative,
+  setBiomeLocation,
   setDensityAnchorHeld,
   stepKineticShadow,
   toggleFrictionlessChassis,
   triggerDash,
-  triggerDensityAnchorSlamTest,
-  triggerGravBlackHoleTest,
-  triggerRecoilJumpTest,
   updateAimWorld,
+  type BiomeId,
   type KineticShadowWorld,
   type Vec2,
 } from './physics'
 import { SilhouetteCanvas } from './SilhouetteCanvas'
-import { TerminalHUD } from './TerminalHUD'
 
 export function KineticShadowApp() {
-  const worldRef = useRef<KineticShadowWorld>(createKineticShadowWorld())
-  const viewportRef = useRef<HTMLDivElement | null>(null)
+  const worldRef = useRef<KineticShadowWorld>(createKineticShadowWorld('slums'))
   const keysRef = useRef<{ left: boolean; right: boolean }>({ left: false, right: false })
 
-  const [snapshot, setSnapshot] = useState<KineticShadowWorld>(() =>
-    structuredClone(worldRef.current),
-  )
   const [inMenu, setInMenu] = useState(true)
-  const [showTerminal, setShowTerminal] = useState(true)
-  const [selectedLocation, setSelectedLocation] = useState('SECTOR_01 // RAIN SPIRE')
+  const [rainEnabled, setRainEnabled] = useState(true)
+  const [selectedBiomeId, setSelectedBiomeId] = useState<BiomeId>('slums')
   const [loadout, setLoadout] = useState<LoadoutSelectionData>({
     selectedWeapon: 'handcannon',
     selectedImplants: ['densityAnchor', 'momentumCapacitor'],
   })
   const [cursorPos, setCursorPos] = useState({ x: 320, y: 200, visible: false })
+  const [hudState, setHudState] = useState({
+    speed: 0,
+    weaponKind: 'handcannon' as 'handcannon' | 'gravrifle',
+    ammoText: '6 / 6',
+    biomeName: 'SECTOR 01: SLUMS',
+  })
 
   useEffect(() => {
     let rafId = 0
@@ -68,7 +67,13 @@ export function KineticShadowApp() {
       hudTimer += rawDt
       if (hudTimer >= 0.05) {
         hudTimer = 0
-        setSnapshot(structuredClone(world))
+        const w = getEquippedWeapon(world)
+        setHudState({
+          speed: Math.hypot(world.player.vx, world.player.vy),
+          weaponKind: w.kind,
+          ammoText: w.isReloading ? 'RELOAD' : `${w.ammo} / ${w.maxAmmo}`,
+          biomeName: world.biome.name,
+        })
       }
 
       rafId = requestAnimationFrame(loop)
@@ -95,27 +100,22 @@ export function KineticShadowApp() {
         setDensityAnchorHeld(world, true)
       } else if (e.code === 'KeyF') {
         toggleFrictionlessChassis(world)
-        setSnapshot(structuredClone(world))
       } else if (e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'Space') {
         e.preventDefault()
         requestJump(world)
       } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
         e.preventDefault()
-        if (!world.player.isGrounded && world.dash.cooldownTimer > 0) {
+        if (!world.player.isGrounded && (world.dash.cooldownTimer > 0 || world.player.onRailId)) {
           setDensityAnchorHeld(world, true)
         } else {
           triggerDash(world)
-          setSnapshot(structuredClone(world))
         }
       } else if (e.code === 'Digit1') {
         equipWeapon(world, 0)
-        setSnapshot(structuredClone(world))
       } else if (e.code === 'Digit2') {
         equipWeapon(world, 1)
-        setSnapshot(structuredClone(world))
       } else if (e.code === 'KeyR') {
         reloadCurrentWeapon(world)
-        setSnapshot(structuredClone(world))
       }
     }
 
@@ -141,14 +141,15 @@ export function KineticShadowApp() {
     }
   }, [inMenu])
 
-  const applyLoadoutToWorld = (next: LoadoutSelectionData, deployNow: boolean) => {
+  const handleSelectBiome = (id: BiomeId) => {
+    setSelectedBiomeId(id)
+    setBiomeLocation(worldRef.current, id)
+  }
+
+  const handleConfirmLoadout = (next: LoadoutSelectionData, deployNow: boolean) => {
     setLoadout(next)
-    const world = worldRef.current
-    equipWeapon(world, next.selectedWeapon === 'handcannon' ? 0 : 1)
-    setSnapshot(structuredClone(world))
-    if (deployNow) {
-      setInMenu(false)
-    }
+    equipWeapon(worldRef.current, next.selectedWeapon === 'handcannon' ? 0 : 1)
+    if (deployNow) setInMenu(false)
   }
 
   const handleMouseMoveWorld = (pt: Vec2) => {
@@ -160,151 +161,44 @@ export function KineticShadowApp() {
     if (inMenu) return
     updateAimWorld(worldRef.current, pt)
     fireCurrentWeapon(worldRef.current)
-    setSnapshot(structuredClone(worldRef.current))
   }
-
-  const handleViewportPointerMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = viewportRef.current?.getBoundingClientRect()
-    if (!rect) return
-    setCursorPos({
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-      visible: true,
-    })
-  }
-
-  const equipped = getEquippedWeapon(snapshot)
-  const playerSpeed = Math.hypot(snapshot.player.vx, snapshot.player.vy)
-  const implantsShort = loadout.selectedImplants
-    .map((i) =>
-      i === 'densityAnchor' ? 'ANCHOR' : i === 'momentumCapacitor' ? 'CAPACITOR' : 'FRICTIONLESS',
-    )
-    .join(' + ')
 
   return (
-    <div className="ks-shell">
-      <header className="ks-topbar">
-        <div className="ks-brand">
-          <span className="ks-badge">URP 2D // SILHOUETTE</span>
-          <h1>KINETIC SHADOW // PHASE 1–4 COMPLETE MVP</h1>
-        </div>
-        <div className="ks-keys">
-          <span>
-            <kbd>ESC</kbd> Menu
-          </span>
-          <span>
-            <kbd>A</kbd>/<kbd>D</kbd> Move
-          </span>
-          <span>
-            <kbd>W</kbd>/<kbd>SPACE</kbd> Jump
-          </span>
-          <span>
-            <kbd>SHIFT</kbd> Dash
-          </span>
-          <span>
-            <kbd>S</kbd> Anchor
-          </span>
-          <span>
-            <kbd>F</kbd> Chassis
-          </span>
-          <span>
-            <kbd>1</kbd>/<kbd>2</kbd> + <kbd>LMB</kbd> Fire
-          </span>
-        </div>
-      </header>
+    <div
+      className={`ks-fullscreen-root ${!inMenu ? 'ks-hide-cursor' : ''}`}
+      onMouseMove={(e) => {
+        setCursorPos({ x: e.clientX, y: e.clientY, visible: true })
+      }}
+      onMouseLeave={() => setCursorPos((prev) => ({ ...prev, visible: false }))}
+    >
+      <SilhouetteCanvas
+        worldRef={worldRef}
+        rainEnabled={rainEnabled}
+        onMouseMoveWorld={handleMouseMoveWorld}
+        onMouseDownFire={handleMouseDownFire}
+      />
 
-      <main className={`ks-workspace ${!showTerminal || inMenu ? 'ks-workspace-full' : ''}`}>
-        <div className="ks-viewport">
-          <div className="ks-tabbar">
-            <span># {selectedLocation}</span>
-            <span className="ks-meta">
-              MainMenuManager + LoadoutUI + GameHUD + Implants + Weapons + Physics
-            </span>
-          </div>
-
-          <div
-            ref={viewportRef}
-            className={`ks-stage ${!inMenu ? 'ks-hide-cursor' : ''}`}
-            onMouseMove={handleViewportPointerMove}
-            onMouseLeave={() => setCursorPos((prev) => ({ ...prev, visible: false }))}
-          >
-            <SilhouetteCanvas
-              worldRef={worldRef}
-              onMouseMoveWorld={handleMouseMoveWorld}
-              onMouseDownFire={handleMouseDownFire}
-            />
-
-            {inMenu ? (
-              <MainMenuOverlay
-                currentLoadout={loadout}
-                selectedLocation={selectedLocation}
-                showTerminalInGame={showTerminal}
-                onSelectLocation={setSelectedLocation}
-                onToggleShowTerminal={() => setShowTerminal((v) => !v)}
-                onConfirmLoadout={applyLoadoutToWorld}
-                onPlay={() => setInMenu(false)}
-              />
-            ) : (
-              <GameHUDOverlay
-                speedMetersPerSec={playerSpeed}
-                cursorPos={cursorPos}
-                weaponKind={equipped.kind}
-                ammoText={equipped.isReloading ? 'RELOAD' : `${equipped.ammo}/${equipped.maxAmmo}`}
-                activeImplantsLabel={implantsShort}
-                showTerminal={showTerminal}
-                onOpenMenu={() => setInMenu(true)}
-                onToggleTerminal={() => setShowTerminal((v) => !v)}
-              />
-            )}
-          </div>
-        </div>
-
-        {showTerminal && !inMenu && (
-          <TerminalHUD
-            snapshot={snapshot}
-            onEquipWeapon={(idx) => {
-              equipWeapon(worldRef.current, idx)
-              setSnapshot(structuredClone(worldRef.current))
-            }}
-            onReload={() => {
-              reloadCurrentWeapon(worldRef.current)
-              setSnapshot(structuredClone(worldRef.current))
-            }}
-            onRecoilJumpTest={() => {
-              triggerRecoilJumpTest(worldRef.current)
-              setSnapshot(structuredClone(worldRef.current))
-            }}
-            onGravBlackHoleTest={() => {
-              triggerGravBlackHoleTest(worldRef.current)
-              setSnapshot(structuredClone(worldRef.current))
-            }}
-            onAnchorSlamTest={() => {
-              triggerDensityAnchorSlamTest(worldRef.current)
-              setSnapshot(structuredClone(worldRef.current))
-            }}
-            onChargeCapacitorTest={() => {
-              absorbCapacitorEnergy(worldRef.current, 16.0, 'BLOCKED_SLUG')
-              setSnapshot(structuredClone(worldRef.current))
-            }}
-            onToggleFrictionless={() => {
-              toggleFrictionlessChassis(worldRef.current)
-              setSnapshot(structuredClone(worldRef.current))
-            }}
-            onJump={() => {
-              requestJump(worldRef.current)
-              setSnapshot(structuredClone(worldRef.current))
-            }}
-            onDash={() => {
-              triggerDash(worldRef.current)
-              setSnapshot(structuredClone(worldRef.current))
-            }}
-            onRespawn={() => {
-              respawnOperative(worldRef.current)
-              setSnapshot(structuredClone(worldRef.current))
-            }}
-          />
-        )}
-      </main>
+      {inMenu ? (
+        <MainMenuOverlay
+          currentLoadout={loadout}
+          selectedBiomeId={selectedBiomeId}
+          rainEnabled={rainEnabled}
+          onSelectBiome={handleSelectBiome}
+          onToggleRain={() => setRainEnabled((v) => !v)}
+          onResetWorld={() => respawnOperative(worldRef.current)}
+          onConfirmLoadout={handleConfirmLoadout}
+          onPlay={() => setInMenu(false)}
+        />
+      ) : (
+        <GameHUDOverlay
+          speedMetersPerSec={hudState.speed}
+          cursorPos={cursorPos}
+          weaponKind={hudState.weaponKind}
+          ammoText={hudState.ammoText}
+          biomeName={hudState.biomeName}
+          onOpenMenu={() => setInMenu(true)}
+        />
+      )}
     </div>
   )
 }

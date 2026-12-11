@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { BIOMES, type BiomeId } from './physics'
 
 export type MenuPanel = 'MAIN' | 'LOADOUT' | 'LOCATIONS' | 'SETTINGS' | 'QUIT'
 export type WeaponSelectionId = 'handcannon' | 'gravrifle'
@@ -11,37 +12,35 @@ export interface LoadoutSelectionData {
 
 interface MainMenuOverlayProps {
   currentLoadout: LoadoutSelectionData
-  selectedLocation: string
-  showTerminalInGame: boolean
-  onSelectLocation: (loc: string) => void
-  onToggleShowTerminal: () => void
+  selectedBiomeId: BiomeId
+  rainEnabled: boolean
+  onSelectBiome: (id: BiomeId) => void
+  onToggleRain: () => void
+  onResetWorld: () => void
   onConfirmLoadout: (data: LoadoutSelectionData, deployNow: boolean) => void
   onPlay: () => void
 }
 
-const WEAPON_OPTIONS: { id: WeaponSelectionId; label: string; spec: string }[] = [
-  { id: 'handcannon', label: 'KINETIC HANDCANNON', spec: 'MASS 2.5kg // RECOIL 19.5 N·s' },
-  { id: 'gravrifle', label: 'GRAV-TETHER RIFLE', spec: 'ZERO-G // SPRINGJOINT2D VORTEX' },
+const WEAPON_OPTIONS: { id: WeaponSelectionId; label: string }[] = [
+  { id: 'handcannon', label: 'KINETIC HANDCANNON' },
+  { id: 'gravrifle', label: 'GRAV-TETHER RIFLE' },
 ]
 
-const IMPLANT_OPTIONS: { id: ImplantSelectionId; label: string; spec: string }[] = [
-  { id: 'densityAnchor', label: 'DENSITY ANCHOR', spec: 'ACTIVE // MASS 10x, GRAV 5x SLAM' },
-  { id: 'momentumCapacitor', label: 'MOMENTUM CAPACITOR', spec: 'PASSIVE // STORE & DISCHARGE KE' },
-  { id: 'frictionlessChassis', label: 'FRICTIONLESS CHASSIS', spec: 'TOGGLE // FRICTION 0.0, BOUNCE 0.95' },
+const IMPLANT_OPTIONS: { id: ImplantSelectionId; label: string }[] = [
+  { id: 'densityAnchor', label: 'DENSITY ANCHOR' },
+  { id: 'momentumCapacitor', label: 'MOMENTUM CAPACITOR' },
+  { id: 'frictionlessChassis', label: 'FRICTIONLESS CHASSIS' },
 ]
 
-const LOCATIONS = [
-  'SECTOR_01 // RAIN SPIRE',
-  'SECTOR_02 // GRAV FOUNDRY',
-  'SECTOR_03 // MONOLITH SHAFT',
-]
+const BIOME_LIST: BiomeId[] = ['slums', 'spires', 'nexus']
 
 export function MainMenuOverlay({
   currentLoadout,
-  selectedLocation,
-  showTerminalInGame,
-  onSelectLocation,
-  onToggleShowTerminal,
+  selectedBiomeId,
+  rainEnabled,
+  onSelectBiome,
+  onToggleRain,
+  onResetWorld,
   onConfirmLoadout,
   onPlay,
 }: MainMenuOverlayProps) {
@@ -53,12 +52,8 @@ export function MainMenuOverlay({
 
   const toggleImplant = (id: ImplantSelectionId) => {
     setImplantsDraft((prev) => {
-      if (prev.includes(id)) {
-        return prev.filter((item) => item !== id)
-      }
-      if (prev.length >= 2) {
-        return [prev[1], id]
-      }
+      if (prev.includes(id)) return prev.filter((item) => item !== id)
+      if (prev.length >= 2) return [prev[1], id]
       return [...prev, id]
     })
   }
@@ -74,36 +69,26 @@ export function MainMenuOverlay({
       },
       deployNow,
     )
-    if (!deployNow) {
-      setActivePanel('MAIN')
-    }
+    if (!deployNow) setActivePanel('MAIN')
   }
 
   return (
     <div className="ks-menu-backdrop" data-testid="ks-main-menu-overlay">
       <div className="ks-menu-scrim" />
 
-      {/* Panel 1: Main Menu (Left-Aligned, Raw Monospace Text Only) */}
+      {/* Main Menu — Pure Left-Aligned Monospace Text */}
       <nav
         className={`ks-slide-panel ${activePanel === 'MAIN' ? 'visible' : 'hidden'}`}
         aria-label="Main Menu"
         data-testid="ks-panel-main"
       >
         <div className="ks-menu-title-block">
-          <div className="ks-menu-kicker">UNIT_09 // SILHOUETTE PROTOCOL</div>
-          <h2 className="ks-menu-title">KINETIC SHADOW</h2>
-          <div className="ks-menu-sub">
-            {selectedLocation} · {currentLoadout.selectedWeapon.toUpperCase()}
-          </div>
+          <h1 className="ks-menu-title">KINETIC SHADOW</h1>
+          <div className="ks-menu-sub">{BIOMES[selectedBiomeId].name}</div>
         </div>
 
         <div className="ks-raw-menu-list">
-          <button
-            type="button"
-            className="ks-raw-btn"
-            onClick={onPlay}
-            data-testid="ks-menu-play"
-          >
+          <button type="button" className="ks-raw-btn" onClick={onPlay} data-testid="ks-menu-play">
             PLAY
           </button>
           <button
@@ -141,16 +126,15 @@ export function MainMenuOverlay({
         </div>
       </nav>
 
-      {/* Panel 2: LoadoutUI (Select 1 Weapon + 2 Implants) */}
+      {/* Loadout — 1 Weapon + 2 Implants */}
       <section
         className={`ks-slide-panel ${activePanel === 'LOADOUT' ? 'visible' : 'hidden'}`}
         data-testid="ks-panel-loadout"
       >
-        <div className="ks-menu-kicker">LOADOUT_UI.CS // PRE-RUN CONFIGURATION</div>
         <h2 className="ks-panel-heading">LOADOUT</h2>
 
         <div className="ks-loadout-group">
-          <div className="ks-loadout-label">PRIMARY WEAPON [1/1]</div>
+          <div className="ks-loadout-label">WEAPON [1/1]</div>
           {WEAPON_OPTIONS.map((w) => {
             const selected = weaponDraft === w.id
             return (
@@ -161,17 +145,14 @@ export function MainMenuOverlay({
                 onClick={() => setWeaponDraft(w.id)}
                 data-testid={`ks-loadout-weapon-${w.id}`}
               >
-                <span>{selected ? `> [X] ${w.label}` : `  [ ] ${w.label}`}</span>
-                <small>{w.spec}</small>
+                {selected ? `> ${w.label}` : `  ${w.label}`}
               </button>
             )
           })}
         </div>
 
         <div className="ks-loadout-group">
-          <div className="ks-loadout-label">
-            CYBERWARE IMPLANTS [{implantsDraft.length}/2]
-          </div>
+          <div className="ks-loadout-label">IMPLANTS [{implantsDraft.length}/2]</div>
           {IMPLANT_OPTIONS.map((imp) => {
             const selected = implantsDraft.includes(imp.id)
             return (
@@ -182,8 +163,7 @@ export function MainMenuOverlay({
                 onClick={() => toggleImplant(imp.id)}
                 data-testid={`ks-loadout-implant-${imp.id}`}
               >
-                <span>{selected ? `> [X] ${imp.label}` : `  [ ] ${imp.label}`}</span>
-                <small>{imp.spec}</small>
+                {selected ? `> ${imp.label}` : `  ${imp.label}`}
               </button>
             )
           })}
@@ -191,8 +171,8 @@ export function MainMenuOverlay({
 
         <div className="ks-loadout-status" data-testid="ks-loadout-summary">
           {isLoadoutValid
-            ? `READY // ${weaponDraft.toUpperCase()} + ${implantsDraft.join(' + ')}`
-            : `SELECT EXACTLY 2 IMPLANTS (${implantsDraft.length}/2)`}
+            ? `${weaponDraft.toUpperCase()} / ${implantsDraft.join(' + ').toUpperCase()}`
+            : `SELECT 2 IMPLANTS (${implantsDraft.length}/2)`}
         </div>
 
         <div className="ks-raw-actions">
@@ -203,7 +183,7 @@ export function MainMenuOverlay({
             onClick={() => handleConfirm(true)}
             data-testid="ks-loadout-deploy"
           >
-            &gt; DEPLOY LOADOUT
+            DEPLOY
           </button>
           <button
             type="button"
@@ -211,60 +191,76 @@ export function MainMenuOverlay({
             onClick={() => setActivePanel('MAIN')}
             data-testid="ks-loadout-back"
           >
-            &lt; BACK
+            BACK
           </button>
         </div>
       </section>
 
-      {/* Panel 3: Locations */}
+      {/* Locations — 3 Biomes */}
       <section
         className={`ks-slide-panel ${activePanel === 'LOCATIONS' ? 'visible' : 'hidden'}`}
         data-testid="ks-panel-locations"
       >
-        <div className="ks-menu-kicker">SECTOR_SELECT // MONOCHROME ARCHIVE</div>
         <h2 className="ks-panel-heading">LOCATIONS</h2>
         <div className="ks-loadout-group">
-          {LOCATIONS.map((loc) => {
-            const selected = loc === selectedLocation
+          {BIOME_LIST.map((id) => {
+            const b = BIOMES[id]
+            const selected = id === selectedBiomeId
             return (
               <button
-                key={loc}
+                key={id}
                 type="button"
                 className={`ks-raw-btn ks-raw-option ${selected ? 'selected' : ''}`}
-                onClick={() => onSelectLocation(loc)}
+                onClick={() => onSelectBiome(id)}
+                data-testid={`ks-biome-${id}`}
               >
-                <span>{selected ? `> [X] ${loc}` : `  [ ] ${loc}`}</span>
+                <span>{selected ? `> ${b.name}` : `  ${b.name}`}</span>
+                <small>
+                  GRAVITY {b.gravityModifier.toFixed(2)}G · FOG {(b.fogDensity * 100).toFixed(1)}%
+                </small>
               </button>
             )
           })}
         </div>
-        <button
-          type="button"
-          className="ks-raw-btn ks-raw-btn-dim"
-          onClick={() => setActivePanel('MAIN')}
-        >
-          &lt; BACK
-        </button>
+        <div className="ks-raw-actions">
+          <button type="button" className="ks-raw-btn ks-raw-confirm" onClick={onPlay}>
+            ENTER SECTOR
+          </button>
+          <button
+            type="button"
+            className="ks-raw-btn ks-raw-btn-dim"
+            onClick={() => setActivePanel('MAIN')}
+          >
+            BACK
+          </button>
+        </div>
       </section>
 
-      {/* Panel 4: Settings */}
+      {/* Settings */}
       <section
         className={`ks-slide-panel ${activePanel === 'SETTINGS' ? 'visible' : 'hidden'}`}
         data-testid="ks-panel-settings"
       >
-        <div className="ks-menu-kicker">SYSTEM_CONFIG // RUNTIME OPTIONS</div>
         <h2 className="ks-panel-heading">SETTINGS</h2>
         <div className="ks-loadout-group">
           <button
             type="button"
-            className={`ks-raw-btn ks-raw-option ${showTerminalInGame ? 'selected' : ''}`}
-            onClick={onToggleShowTerminal}
+            className={`ks-raw-btn ks-raw-option ${rainEnabled ? 'selected' : ''}`}
+            onClick={onToggleRain}
+            data-testid="ks-toggle-rain"
           >
-            <span>
-              {showTerminalInGame
-                ? '> [X] IN-GAME DEV TERMINAL SIDEBAR'
-                : '  [ ] IN-GAME DEV TERMINAL SIDEBAR'}
-            </span>
+            {rainEnabled ? '> RAIN: ON' : '  RAIN: OFF'}
+          </button>
+          <button
+            type="button"
+            className="ks-raw-btn ks-raw-option"
+            onClick={() => {
+              onResetWorld()
+              onPlay()
+            }}
+            data-testid="ks-settings-reset"
+          >
+            {'  RESET SECTOR'}
           </button>
         </div>
         <button
@@ -272,24 +268,18 @@ export function MainMenuOverlay({
           className="ks-raw-btn ks-raw-btn-dim"
           onClick={() => setActivePanel('MAIN')}
         >
-          &lt; BACK
+          BACK
         </button>
       </section>
 
-      {/* Panel 5: Quit */}
+      {/* Quit */}
       <section
         className={`ks-slide-panel ${activePanel === 'QUIT' ? 'visible' : 'hidden'}`}
         data-testid="ks-panel-quit"
       >
-        <div className="ks-menu-kicker">TERMINAL_HALT</div>
-        <h2 className="ks-panel-heading">SESSION STANDBY</h2>
-        <p className="ks-menu-sub">Unity Application.Quit() hooked in MainMenuManager.cs.</p>
-        <button
-          type="button"
-          className="ks-raw-btn"
-          onClick={() => setActivePanel('MAIN')}
-        >
-          &lt; RECONNECT TO MENU
+        <h2 className="ks-panel-heading">DISCONNECTED</h2>
+        <button type="button" className="ks-raw-btn" onClick={() => setActivePanel('MAIN')}>
+          RECONNECT
         </button>
       </section>
     </div>

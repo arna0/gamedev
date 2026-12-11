@@ -1,5 +1,89 @@
-export type PlayerMovementState = 'GROUNDED' | 'AIRBORNE' | 'WALLSLIDING' | 'DASHING'
+export type PlayerMovementState = 'GROUNDED' | 'AIRBORNE' | 'WALLSLIDING' | 'DASHING' | 'RAIL'
 export type WeaponKind = 'handcannon' | 'gravrifle'
+export type BiomeId = 'slums' | 'spires' | 'nexus'
+
+export interface BiomeConfig {
+  id: BiomeId
+  name: string
+  gravityModifier: number
+  fogDensity: number
+  bgTop: string
+  bgMid: string
+  bgLow: string
+  bgBottom: string
+  accent: string
+  rainIntensity: number
+}
+
+export const BIOMES: Record<BiomeId, BiomeConfig> = {
+  slums: {
+    id: 'slums',
+    name: 'SECTOR 01: SLUMS',
+    gravityModifier: 1.0,
+    fogDensity: 0.055,
+    bgTop: '#D6D9DD',
+    bgMid: '#7D838A',
+    bgLow: '#2A2E34',
+    bgBottom: '#08090B',
+    accent: '#00F0FF',
+    rainIntensity: 1.0,
+  },
+  spires: {
+    id: 'spires',
+    name: 'SECTOR 02: CORPORATE SPIRES',
+    gravityModifier: 0.82,
+    fogDensity: 0.032,
+    bgTop: '#EDF2F7',
+    bgMid: '#94A3B8',
+    bgLow: '#334155',
+    bgBottom: '#090D14',
+    accent: '#FF2A3C',
+    rainIntensity: 1.35,
+  },
+  nexus: {
+    id: 'nexus',
+    name: 'SECTOR 03: UNDERGROUND NEXUS',
+    gravityModifier: 1.22,
+    fogDensity: 0.085,
+    bgTop: '#8C949E',
+    bgMid: '#3C434C',
+    bgLow: '#15191F',
+    bgBottom: '#040507',
+    accent: '#00F0FF',
+    rainIntensity: 0.45,
+  },
+}
+
+export interface BreakableGlassWall {
+  id: string
+  x: number
+  y: number
+  width: number
+  height: number
+  shatterThreshold: number
+  shattered: boolean
+}
+
+export interface GlassShard {
+  x: number
+  y: number
+  w: number
+  h: number
+  vx: number
+  vy: number
+  angle: number
+  angularVel: number
+  life: number
+  maxLife: number
+}
+
+export interface MagneticRailTrack {
+  id: string
+  xMin: number
+  xMax: number
+  y: number
+  direction: 1 | -1
+}
 
 export interface Vec2 {
   x: number
@@ -93,7 +177,11 @@ export interface WeaponSlotState {
 export interface KineticShadowWorld {
   worldWidth: number
   worldHeight: number
+  biome: BiomeConfig
   blocks: SolidBlock[]
+  glassWalls: BreakableGlassWall[]
+  glassShards: GlassShard[]
+  magneticRails: MagneticRailTrack[]
   dynamicTargets: DynamicTarget[]
   projectiles: ProjectileEntity[]
   singularities: GravSingularity[]
@@ -117,6 +205,13 @@ export interface KineticShadowWorld {
     materialFriction: number
     wallJumpLockTimer: number
     jumpBufferTimer: number
+    onRailId: string | null
+    railRemountCooldown: number
+  }
+  railStats: {
+    mounts: number
+    explosiveDerails: number
+    glassShatters: number
   }
   cyberware: {
     // Implant 1: Density Anchor
@@ -279,9 +374,32 @@ function createDefaultTargets(): DynamicTarget[] {
   ]
 }
 
-export function createKineticShadowWorld(): KineticShadowWorld {
+function createDefaultGlassWalls(): BreakableGlassWall[] {
+  return [
+    {
+      id: 'glass_rail_exit',
+      x: 14.3,
+      y: 5.5,
+      width: 0.28,
+      height: 3.1,
+      shatterThreshold: 140,
+      shattered: false,
+    },
+    {
+      id: 'glass_corridor',
+      x: 8.6,
+      y: 2.55,
+      width: 0.28,
+      height: 2.7,
+      shatterThreshold: 140,
+      shattered: false,
+    },
+  ]
+}
+
+export function createKineticShadowWorld(biomeId: BiomeId = 'slums'): KineticShadowWorld {
   const rain: RainDrop[] = []
-  for (let i = 0; i < 95; i++) {
+  for (let i = 0; i < 110; i++) {
     rain.push({
       x: Math.random() * 24,
       y: Math.random() * 12,
@@ -294,24 +412,33 @@ export function createKineticShadowWorld(): KineticShadowWorld {
   return {
     worldWidth: 24,
     worldHeight: 12,
+    biome: BIOMES[biomeId],
     blocks: [
-      { id: 'ground_left', x: 5.5, y: 0.6, width: 11.0, height: 1.2 },
-      { id: 'ground_right', x: 18.5, y: 0.6, width: 11.0, height: 1.2 },
-      { id: 'wall_outer_left', x: 0.3, y: 6.0, width: 0.6, height: 12.0 },
-      { id: 'wall_outer_right', x: 23.7, y: 6.0, width: 0.6, height: 12.0 },
-      { id: 'tower_left', x: 9.8, y: 5.5, width: 0.95, height: 5.8 },
-      { id: 'tower_right', x: 13.6, y: 6.2, width: 0.95, height: 5.8 },
-      { id: 'ledge_low_left', x: 4.2, y: 3.6, width: 3.2, height: 0.45 },
-      { id: 'ledge_high_right', x: 19.2, y: 5.6, width: 4.8, height: 0.5 },
-      { id: 'bridge_top', x: 11.7, y: 9.6, width: 4.0, height: 0.45 },
+      { id: 'ground_left', x: 5.8, y: 0.6, width: 11.6, height: 1.2 },
+      { id: 'ground_right', x: 18.4, y: 0.6, width: 11.2, height: 1.2 },
+      { id: 'wall_outer_left', x: 0.25, y: 6.0, width: 0.5, height: 12.0 },
+      { id: 'wall_outer_right', x: 23.75, y: 6.0, width: 0.5, height: 12.0 },
+      // Left step platform leading onto the Magnetic Rail
+      { id: 'ledge_low_left', x: 3.5, y: 3.3, width: 3.6, height: 0.42 },
+      // Wall-jump pillar on right
+      { id: 'pillar_right', x: 16.0, y: 8.2, width: 0.8, height: 4.2 },
+      // Elevated landing ledge past the Breakable Glass
+      { id: 'ledge_high_right', x: 18.8, y: 4.1, width: 6.4, height: 0.45 },
+      // Upper vantage ledge
+      { id: 'bridge_top', x: 10.6, y: 9.0, width: 4.8, height: 0.42 },
+    ],
+    glassWalls: createDefaultGlassWalls(),
+    glassShards: [],
+    magneticRails: [
+      { id: 'rail_central', xMin: 5.6, xMax: 13.4, y: 4.4, direction: 1 },
     ],
     dynamicTargets: createDefaultTargets(),
     projectiles: [],
     singularities: [],
     nextEntityId: 1,
     player: {
-      x: 3.4,
-      y: 2.2,
+      x: 2.6,
+      y: 2.1,
       width: 0.62,
       height: 1.18,
       vx: 0,
@@ -328,6 +455,13 @@ export function createKineticShadowWorld(): KineticShadowWorld {
       materialFriction: AIRBORNE_FRICTION,
       wallJumpLockTimer: 0,
       jumpBufferTimer: 0,
+      onRailId: null,
+      railRemountCooldown: 0,
+    },
+    railStats: {
+      mounts: 0,
+      explosiveDerails: 0,
+      glassShatters: 0,
     },
     cyberware: {
       anchorHeld: false,
@@ -571,8 +705,16 @@ export function requestJump(world: KineticShadowWorld): void {
   world.player.jumpBufferTimer = 0.12
 }
 
+export function setBiomeLocation(world: KineticShadowWorld, biomeId: BiomeId): void {
+  world.biome = BIOMES[biomeId]
+}
+
 export function setDensityAnchorHeld(world: KineticShadowWorld, held: boolean): void {
   world.cyberware.anchorHeld = held
+  if (held && world.player.onRailId) {
+    explosiveRailDerail(world)
+    return
+  }
   if (!held && world.cyberware.isAnchored) {
     deactivateDensityAnchor(world)
   }
@@ -729,8 +871,8 @@ export function triggerWallSlideTest(world: KineticShadowWorld): void {
 
 export function respawnOperative(world: KineticShadowWorld): void {
   const p = world.player
-  p.x = 3.4
-  p.y = 2.2
+  p.x = 2.6
+  p.y = 2.1
   p.vx = 0
   p.vy = 0
   p.facing = 1
@@ -738,12 +880,16 @@ export function respawnOperative(world: KineticShadowWorld): void {
   p.mass = 1.0
   p.restitution = 0.0
   p.state = 'AIRBORNE'
+  p.onRailId = null
+  p.railRemountCooldown = 0
   world.dash.isDashing = false
   world.dash.cooldownTimer = 0
   world.cyberware.anchorHeld = false
   world.cyberware.isAnchored = false
   world.cyberware.capacitorStored = 0
   world.cyberware.frictionlessActive = false
+  world.glassWalls = createDefaultGlassWalls()
+  world.glassShards = []
   world.dynamicTargets = createDefaultTargets()
   world.projectiles = []
   world.singularities = []
@@ -777,6 +923,28 @@ export function stepKineticShadow(world: KineticShadowWorld, dt: number): void {
   if (dash.cooldownTimer > 0) dash.cooldownTimer = Math.max(0, dash.cooldownTimer - dt)
   if (player.jumpBufferTimer > 0) player.jumpBufferTimer = Math.max(0, player.jumpBufferTimer - dt)
   if (player.wallJumpLockTimer > 0) player.wallJumpLockTimer = Math.max(0, player.wallJumpLockTimer - dt)
+  if (player.railRemountCooldown > 0) player.railRemountCooldown = Math.max(0, player.railRemountCooldown - dt)
+
+  // Phase 5: Magnetic Rail Mount & Riding Check
+  if (!player.onRailId && player.railRemountCooldown <= 0 && !dash.isDashing) {
+    for (const rail of world.magneticRails) {
+      const feetY = player.y - player.height * 0.5
+      if (
+        player.x >= rail.xMin &&
+        player.x <= rail.xMax &&
+        feetY >= rail.y - 0.35 &&
+        feetY <= rail.y + 0.25 &&
+        player.vy <= 2.5
+      ) {
+        player.onRailId = rail.id
+        player.y = rail.y + player.height * 0.5 + 0.04
+        player.vy = 0
+        player.facing = rail.direction
+        world.railStats.mounts += 1
+        break
+      }
+    }
+  }
 
   if (dash.isDashing) {
     dash.dashTimer -= dt
@@ -797,7 +965,8 @@ export function stepKineticShadow(world: KineticShadowWorld, dt: number): void {
 
   // 2. State Machine
   const prevState = player.state
-  if (dash.isDashing) player.state = 'DASHING'
+  if (player.onRailId) player.state = 'RAIL'
+  else if (dash.isDashing) player.state = 'DASHING'
   else if (player.isGrounded) player.state = 'GROUNDED'
   else if (player.isTouchingWall && player.vy < -0.05) player.state = 'WALLSLIDING'
   else player.state = 'AIRBORNE'
@@ -827,8 +996,41 @@ export function stepKineticShadow(world: KineticShadowWorld, dt: number): void {
     player.restitution = 0.0
   }
 
+  // 4.5 Magnetic Rail Riding Propulsion (zero gravity, locked Y velocity, extreme horizontal force)
+  if (player.onRailId) {
+    const rail = world.magneticRails.find((r) => r.id === player.onRailId)
+    if (!rail || player.x < rail.xMin - 0.15 || player.x > rail.xMax + 0.15) {
+      player.onRailId = null
+      player.railRemountCooldown = 0.25
+    } else if (world.cyberware.anchorHeld) {
+      explosiveRailDerail(world)
+    } else if (player.jumpBufferTimer > 0) {
+      player.onRailId = null
+      player.railRemountCooldown = 0.3
+      player.vy = JUMP_IMPULSE / player.mass
+      player.jumpBufferTimer = 0
+      dischargeCapacitor(world, { x: 0, y: 1 }, 0.85)
+    } else {
+      player.vy = 0
+      player.y = rail.y + player.height * 0.5 + 0.04
+      if (Math.abs(player.vx) < 24.5) {
+        player.vx += (rail.direction * 95.0 * dt) / player.mass
+      }
+      if (Math.random() < 0.65) {
+        world.sparks.push({
+          x: player.x - rail.direction * 0.25,
+          y: rail.y + 0.04,
+          vx: -rail.direction * (5 + Math.random() * 6),
+          vy: 1 + Math.random() * 3,
+          alpha: 0.95,
+          color: '#00F0FF',
+        })
+      }
+    }
+  }
+
   // 4. Horizontal force-based control (preserves recoil & explosion pushback)
-  if (!dash.isDashing && player.wallJumpLockTimer <= 0) {
+  if (!dash.isDashing && !player.onRailId && player.wallJumpLockTimer <= 0) {
     const moveX = world.input.moveX
     if (Math.abs(moveX) > 0.01) player.facing = moveX > 0 ? 1 : -1
 
@@ -880,19 +1082,28 @@ export function stepKineticShadow(world: KineticShadowWorld, dt: number): void {
     }
   }
 
-  // 6. Player gravity, drag & AABB collisions
-  player.vy += GRAVITY * player.gravityScale * dt
-  const dragFactor = Math.max(0, 1 - player.linearDrag * dt)
-  player.vx *= dragFactor
-  player.vy *= dragFactor
+  // 6. Player gravity (scaled by Biome gravityModifier), drag & collisions
+  const effectiveGravity = GRAVITY * world.biome.gravityModifier
+  if (!player.onRailId) {
+    player.vy += effectiveGravity * player.gravityScale * dt
+    const dragFactor = Math.max(0, 1 - player.linearDrag * dt)
+    player.vx *= dragFactor
+    player.vy *= dragFactor
+  }
 
   if (player.state === 'GROUNDED' && !world.cyberware.frictionlessActive && Math.abs(world.input.moveX) <= 0.01) {
     player.vx *= Math.max(0, 1 - player.materialFriction * 3.5 * dt)
   }
 
   const preFallSpeed = -player.vy
+  const preImpactVx = player.vx
+  const preImpactVy = player.vy
   player.x += player.vx * dt
   player.y += player.vy * dt
+
+  // Phase 5: BreakableGlass collision check (kinetic energy = mass * v^2, preserves momentum!)
+  resolveBodyAgainstGlass(world, player, preImpactVx, preImpactVy, true)
+
   const playerHit = resolveBodyAgainstBlocks(player, world.blocks, false, player.restitution)
 
   if (playerHit.bounced && world.cyberware.frictionlessActive) {
@@ -955,8 +1166,9 @@ export function stepKineticShadow(world: KineticShadowWorld, dt: number): void {
   // 8. Step SpringJoint2D Singularities (aggressive pull toward impact anchor)
   stepSingularities(world, dt)
 
-  // 9. Step Dynamic Silhouette Targets (Sentinels & Crates)
+  // 9. Step Dynamic Silhouette Targets & Glass Shards
   stepDynamicTargets(world, dt)
+  stepGlassShards(world, dt)
 
   // 10. Rain & visual effects
   for (const drop of world.rain) {
@@ -1019,6 +1231,26 @@ function stepProjectiles(world: KineticShadowWorld, dt: number): void {
           impacted = true
           impactPoint = { x: proj.x, y: proj.y }
           hitTarget = tgt
+          break
+        }
+      }
+      if (impacted) break
+
+      // Check Breakable Glass Walls for Projectile shatter
+      for (const gw of world.glassWalls) {
+        if (gw.shattered) continue
+        if (
+          Math.abs(proj.x - gw.x) <= gw.width * 0.5 + 0.14 &&
+          Math.abs(proj.y - gw.y) <= gw.height * 0.5 + 0.14
+        ) {
+          const ke = proj.mass * (preVx * preVx + preVy * preVy)
+          if (ke >= gw.shatterThreshold) {
+            shatterGlassWall(world, gw, preVx, preVy)
+            // Projectile bursts right through without losing momentum!
+          } else {
+            impacted = true
+            impactPoint = { x: proj.x, y: proj.y }
+          }
           break
         }
       }
@@ -1151,7 +1383,7 @@ function stepSingularities(world: KineticShadowWorld, dt: number): void {
 
 function stepDynamicTargets(world: KineticShadowWorld, dt: number): void {
   for (const tgt of world.dynamicTargets) {
-    tgt.vy += GRAVITY * 0.85 * dt
+    tgt.vy += GRAVITY * world.biome.gravityModifier * 0.85 * dt
     tgt.vx *= Math.max(0, 1 - 0.55 * dt)
     tgt.vy *= Math.max(0, 1 - 0.35 * dt)
     tgt.angularVel *= Math.max(0, 1 - 2.4 * dt)
@@ -1199,6 +1431,151 @@ function stepDynamicTargets(world: KineticShadowWorld, dt: number): void {
       }
     }
   }
+}
+
+function explosiveRailDerail(world: KineticShadowWorld): void {
+  const p = world.player
+  const rail = world.magneticRails.find((r) => r.id === p.onRailId)
+  const dir = rail ? rail.direction : p.facing
+  p.onRailId = null
+  p.railRemountCooldown = 0.45
+  world.cyberware.anchorHeld = false
+  deactivateDensityAnchor(world)
+
+  p.vx += dir * 8.5
+  p.vy = -22.0
+  world.railStats.explosiveDerails += 1
+  world.blastRing = { x: p.x, y: p.y, radius: 0.4, alpha: 1, color: '#FFB800' }
+
+  const radius = 6.5
+  for (const tgt of world.dynamicTargets) {
+    const dx = tgt.x - p.x
+    const dy = tgt.y - p.y
+    const dist = Math.hypot(dx, dy)
+    if (dist <= radius) {
+      const falloff = 1 - Math.min(1, dist / radius) * 0.5
+      const len = Math.max(0.2, dist)
+      tgt.vx += ((dx / len) * 20 * falloff) / tgt.mass
+      tgt.vy += ((dy / len + 0.6) * 20 * falloff) / tgt.mass
+      tgt.angularVel += (dx >= 0 ? -1 : 1) * 10
+    }
+  }
+
+  for (let i = 0; i < 22; i++) {
+    const a = Math.random() * Math.PI * 2
+    const spd = 5 + Math.random() * 11
+    world.sparks.push({
+      x: p.x,
+      y: p.y,
+      vx: Math.cos(a) * spd,
+      vy: Math.sin(a) * spd,
+      alpha: 1,
+      color: i % 2 === 0 ? '#FFB800' : '#00F0FF',
+    })
+  }
+}
+
+function shatterGlassWall(
+  world: KineticShadowWorld,
+  wall: BreakableGlassWall,
+  inVx: number,
+  inVy: number,
+): void {
+  if (wall.shattered) return
+  wall.shattered = true
+  world.railStats.glassShatters += 1
+
+  const speed = Math.hypot(inVx, inVy)
+  const dirX = speed > 0.1 ? inVx / speed : 1
+  const dirY = speed > 0.1 ? inVy / speed : 0
+
+  for (let i = 0; i < 16; i++) {
+    const sy = wall.y - wall.height * 0.5 + (wall.height * (i + 0.5)) / 16
+    const burst = 6 + speed * 0.45 + Math.random() * 6
+    world.glassShards.push({
+      x: wall.x + (Math.random() - 0.5) * 0.2,
+      y: sy,
+      w: 0.14 + Math.random() * 0.22,
+      h: 0.18 + Math.random() * 0.3,
+      vx: dirX * burst + (Math.random() - 0.5) * 4,
+      vy: dirY * burst + (Math.random() - 0.2) * 6,
+      angle: Math.random() * Math.PI * 2,
+      angularVel: (Math.random() - 0.5) * 18,
+      life: 2.8,
+      maxLife: 2.8,
+    })
+  }
+
+  for (let i = 0; i < 14; i++) {
+    world.sparks.push({
+      x: wall.x,
+      y: wall.y + (Math.random() - 0.5) * wall.height,
+      vx: dirX * (5 + Math.random() * 9),
+      vy: (Math.random() - 0.5) * 7,
+      alpha: 0.95,
+      color: '#E0F7FF',
+    })
+  }
+}
+
+function resolveBodyAgainstGlass(
+  world: KineticShadowWorld,
+  body: { x: number; y: number; width: number; height: number; vx: number; vy: number; mass: number },
+  preVx: number,
+  preVy: number,
+  canShatter: boolean,
+): void {
+  const hw = body.width * 0.5
+  const hh = body.height * 0.5
+  for (const gw of world.glassWalls) {
+    if (gw.shattered) continue
+    const bhw = gw.width * 0.5
+    const bhh = gw.height * 0.5
+    const dx = body.x - gw.x
+    const dy = body.y - gw.y
+    const ox = hw + bhw - Math.abs(dx)
+    const oy = hh + bhh - Math.abs(dy)
+    if (ox > 0 && oy > 0) {
+      const ke = body.mass * (preVx * preVx + preVy * preVy)
+      if (canShatter && ke >= gw.shatterThreshold) {
+        shatterGlassWall(world, gw, preVx, preVy)
+        // Preserve 100% of player momentum!
+        body.vx = preVx
+        body.vy = preVy
+        continue
+      }
+      // Below shatter threshold: solid barrier
+      if (ox < oy) {
+        body.x = dx >= 0 ? gw.x + bhw + hw : gw.x - bhw - hw
+        body.vx = 0
+      } else {
+        body.y = dy >= 0 ? gw.y + bhh + hh : gw.y - bhh - hh
+        body.vy = 0
+      }
+    }
+  }
+}
+
+function stepGlassShards(world: KineticShadowWorld, dt: number): void {
+  const g = GRAVITY * world.biome.gravityModifier * 1.1
+  const alive: GlassShard[] = []
+  for (const s of world.glassShards) {
+    s.life -= dt
+    if (s.life <= 0) continue
+    s.vy += g * dt
+    s.x += s.vx * dt
+    s.y += s.vy * dt
+    s.angle += s.angularVel * dt
+    // Simple floor bounce for shards
+    if (s.y < 1.3 && (s.x < 11.6 || s.x > 12.8)) {
+      s.y = 1.3
+      s.vy = -s.vy * 0.35
+      s.vx *= 0.72
+      s.angularVel *= 0.7
+    }
+    alive.push(s)
+  }
+  world.glassShards = alive
 }
 
 function executeDensityAnchorSlam(world: KineticShadowWorld, origin: Vec2): void {

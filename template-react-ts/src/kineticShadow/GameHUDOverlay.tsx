@@ -3,65 +3,56 @@ interface GameHUDOverlayProps {
   cursorPos: { x: number; y: number; visible: boolean }
   weaponKind: 'handcannon' | 'gravrifle'
   ammoText: string
-  activeImplantsLabel: string
-  showTerminal: boolean
+  biomeName: string
   onOpenMenu: () => void
-  onToggleTerminal: () => void
 }
 
 /**
- * Mirrors Unity's GameHUD.cs (Phase 4):
- * - Minimalist mouse-following crosshair overlay.
- * - Dynamic bottom-left velocity readout: "VEL: 14.2 m/s".
+ * Pure ultra-minimalist in-game HUD matching the silhouette aesthetic:
+ * - Mouse-following crosshair
+ * - Bottom-left dynamic velocity meter ("VEL: 14.2 m/s")
+ * - Subtle top-left ESC/MENU whisper
  */
 export function GameHUDOverlay({
   speedMetersPerSec,
   cursorPos,
   weaponKind,
   ammoText,
-  activeImplantsLabel,
-  showTerminal,
+  biomeName,
   onOpenMenu,
-  onToggleTerminal,
 }: GameHUDOverlayProps) {
   const accentColor = weaponKind === 'handcannon' ? '#FF2A3C' : '#00F0FF'
   const velClass =
-    speedMetersPerSec >= 12
+    speedMetersPerSec >= 14
       ? 'ks-vel-hot'
-      : speedMetersPerSec >= 5.5
+      : speedMetersPerSec >= 6
         ? 'ks-vel-cyan'
         : 'ks-vel-idle'
 
   return (
     <div className="ks-hud-layer" data-testid="ks-game-hud">
-      {/* Minimalist Top-Right Controls */}
-      <div className="ks-hud-top-right">
+      {/* Faint top-left MENU trigger (no box) */}
+      <div className="ks-hud-top-left">
         <button
           type="button"
-          className="ks-hud-raw-btn"
-          onClick={onToggleTerminal}
-          data-testid="ks-hud-toggle-terminal"
-        >
-          {showTerminal ? '[HIDE TERMINAL]' : '[DEV TERMINAL]'}
-        </button>
-        <button
-          type="button"
-          className="ks-hud-raw-btn"
+          className="ks-hud-whisper-btn"
           onClick={onOpenMenu}
           data-testid="ks-hud-open-menu"
         >
-          [ESC // MENU]
+          MENU
         </button>
+        <span className="ks-hud-biome" data-testid="ks-hud-biome">
+          {biomeName}
+        </span>
       </div>
 
-      {/* Bottom-Left Dynamic Velocity Meter ("VEL: 14.2 m/s") */}
+      {/* Bottom-Left Dynamic Velocity Meter */}
       <div className="ks-hud-bottom-left">
         <div className={`ks-vel-readout ${velClass}`} data-testid="ks-vel-meter">
           VEL: {speedMetersPerSec.toFixed(1)} m/s
         </div>
-        <div className="ks-hud-subline" data-testid="ks-hud-loadout-line">
-          {weaponKind === 'handcannon' ? 'HANDCANNON' : 'GRAV-RIFLE'} [{ammoText}] ·{' '}
-          {activeImplantsLabel}
+        <div className="ks-hud-subline" data-testid="ks-hud-ammo">
+          {weaponKind === 'handcannon' ? 'HANDCANNON' : 'GRAV-TETHER'} · {ammoText}
         </div>
       </div>
 
