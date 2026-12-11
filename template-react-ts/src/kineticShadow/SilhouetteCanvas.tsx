@@ -1,53 +1,71 @@
 import { useEffect, useRef } from 'react'
 import { getEquippedWeapon, type KineticShadowWorld, type Vec2 } from './physics'
+import { REFF_SPRITES, type SpriteRect } from './spriteAtlas'
 
 interface SilhouetteCanvasProps {
   worldRef: React.RefObject<KineticShadowWorld>
   rainEnabled: boolean
+  inMenu: boolean
   onMouseMoveWorld: (worldPoint: Vec2) => void
   onMouseDownFire: (worldPoint: Vec2) => void
 }
 
+const LOGICAL_WIDTH = 1920
+const LOGICAL_HEIGHT = 1080
+
 export function SilhouetteCanvas({
   worldRef,
   rainEnabled,
+  inMenu,
   onMouseMoveWorld,
   onMouseDownFire,
 }: SilhouetteCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const spriteImgRef = useRef<HTMLImageElement | null>(null)
+  const menuBgImgRef = useRef<HTMLImageElement | null>(null)
   const rainEnabledRef = useRef(rainEnabled)
+  const inMenuRef = useRef(inMenu)
+
   rainEnabledRef.current = rainEnabled
+  inMenuRef.current = inMenu
 
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr))
-      canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr))
+    const sheet = new Image()
+    sheet.src = '/assets/REFF45B007.png'
+    sheet.onload = () => {
+      spriteImgRef.current = sheet
     }
 
-    resize()
-    window.addEventListener('resize', resize)
+    const menuBg = new Image()
+    menuBg.src = '/assets/main-menu-bg.jpg'
+    menuBg.onload = () => {
+      menuBgImgRef.current = menuBg
+    }
 
     let rafId = 0
     const render = () => {
+      const canvas = canvasRef.current
       const world = worldRef.current
-      if (world) {
+      if (canvas && world) {
         const ctx = canvas.getContext('2d')
         if (ctx) {
-          drawFullscreenGame(ctx, canvas.width, canvas.height, world, rainEnabledRef.current)
+          draw1080pFrame(
+            ctx,
+            LOGICAL_WIDTH,
+            LOGICAL_HEIGHT,
+            world,
+            spriteImgRef.current,
+            menuBgImgRef.current,
+            rainEnabledRef.current,
+            inMenuRef.current,
+          )
         }
       }
       rafId = requestAnimationFrame(render)
     }
 
     rafId = requestAnimationFrame(render)
-    return () => {
-      cancelAnimationFrame(rafId)
-      window.removeEventListener('resize', resize)
-    }
+    return () => cancelAnimationFrame(rafId)
   }, [worldRef])
 
   const eventToWorld = (e: React.MouseEvent<HTMLCanvasElement>): Vec2 | null => {
@@ -66,7 +84,9 @@ export function SilhouetteCanvas({
   return (
     <canvas
       ref={canvasRef}
-      className="ks-fullscreen-canvas"
+      width={LOGICAL_WIDTH}
+      height={LOGICAL_HEIGHT}
+      className="ks-1080p-canvas"
       data-testid="ks-scene-canvas"
       onMouseMove={(e) => {
         const pt = eventToWorld(e)
@@ -81,12 +101,38 @@ export function SilhouetteCanvas({
   )
 }
 
-function drawFullscreenGame(
+function drawSpriteFrame(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  rect: SpriteRect,
+  cx: number,
+  bottomY: number,
+  targetHeight: number,
+  flipX: boolean,
+  rotationRad = 0,
+) {
+  const aspect = rect.w / rect.h
+  const drawW = targetHeight * aspect
+  const drawH = targetHeight
+
+  ctx.save()
+  ctx.translate(cx, bottomY - drawH * 0.5)
+  if (rotationRad !== 0) ctx.rotate(rotationRad)
+  if (flipX) ctx.scale(-1, 1)
+  ctx.imageSmoothingEnabled = false
+  ctx.drawImage(img, rect.x, rect.y, rect.w, rect.h, -drawW * 0.5, -drawH * 0.5, drawW, drawH)
+  ctx.restore()
+}
+
+function draw1080pFrame(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
   world: KineticShadowWorld,
+  sheet: HTMLImageElement | null,
+  menuBg: HTMLImageElement | null,
   rainEnabled: boolean,
+  inMenu: boolean,
 ) {
   const { biome } = world
   const toScreen = (wx: number, wy: number) => ({
@@ -96,10 +142,35 @@ function drawFullscreenGame(
   const sx = w / world.worldWidth
   const sy = h / world.worldHeight
 
-  // 1. Biome Monochromatic Atmospheric Sky & Volumetric Light
+  // In Main Menu: render the user's atmospheric rooftop key art + live falling rain!
+  if (inMenu && menuBg) {
+    ctx.drawImage(menuBg, 0, 0, w, h)
+    // Subtle dark gradient on left & bottom so interactive menu typography is razor sharp
+    const leftFade = ctx.createLinearGradient(0, 0, w * 0.42, 0)
+    leftFade.addColorStop(0, 'rgba(6, 8, 11, 0.94)')
+    leftFade.addColorStop(0.55, 'rgba(6, 8, 11, 0.78)')
+    leftFade.addColorStop(1, 'rgba(6, 8, 11, 0)')
+    ctx.fillStyle = leftFade
+    ctx.fillRect(0, 0, w * 0.45, h)
+
+    // Cover baked static bottom cards slightly so our interactive cards sit cleanly over them
+    const botFade = ctx.createLinearGradient(0, h * 0.78, 0, h)
+    botFade.addColorStop(0, 'rgba(5, 7, 10, 0)')
+    botFade.addColorStop(0.45, 'rgba(5, 7, 10, 0.85)')
+    botFade.addColorStop(1, 'rgba(5, 7, 10, 0.98)')
+    ctx.fillStyle = botFade
+    ctx.fillRect(0, h * 0.78, w, h * 0.22)
+
+    if (rainEnabled) {
+      drawRain(ctx, w, h, world, toScreen)
+    }
+    return
+  }
+
+  // 1. Biome Monochromatic Atmospheric Sky
   const lightX = biome.id === 'spires' ? w * 0.52 : biome.id === 'nexus' ? w * 0.34 : w * 0.25
   const lightY = biome.id === 'nexus' ? h * 0.08 : h * 0.14
-  const bgGrad = ctx.createRadialGradient(lightX, lightY, 20, w * 0.45, h * 0.52, w * 0.92)
+  const bgGrad = ctx.createRadialGradient(lightX, lightY, 30, w * 0.45, h * 0.52, w * 0.92)
   bgGrad.addColorStop(0, biome.bgTop)
   bgGrad.addColorStop(0.32, biome.bgMid)
   bgGrad.addColorStop(0.68, biome.bgLow)
@@ -107,10 +178,9 @@ function drawFullscreenGame(
   ctx.fillStyle = bgGrad
   ctx.fillRect(0, 0, w, h)
 
-  // 2. Biome-Specific Silhouette Backdrop Architecture
   drawBiomeArchitecture(ctx, w, h, biome.id)
 
-  // Volumetric diagonal light beam (Limbo atmospheric signature)
+  // Volumetric light shaft
   ctx.save()
   const beamGrad = ctx.createLinearGradient(lightX, 0, lightX + w * 0.3, h)
   beamGrad.addColorStop(0, biome.id === 'nexus' ? 'rgba(210, 225, 240, 0.16)' : 'rgba(255, 255, 255, 0.20)')
@@ -125,24 +195,11 @@ function drawFullscreenGame(
   ctx.fill()
   ctx.restore()
 
-  // 3. Monochromatic Rain
   if (rainEnabled) {
-    ctx.strokeStyle = 'rgba(226, 232, 240, 0.22)'
-    ctx.lineWidth = Math.max(1, w / 1280)
-    const count = Math.floor(world.rain.length * Math.min(1, biome.rainIntensity))
-    for (let i = 0; i < count; i++) {
-      const drop = world.rain[i]
-      const p = toScreen(drop.x, drop.y)
-      ctx.globalAlpha = drop.alpha
-      ctx.beginPath()
-      ctx.moveTo(p.x, p.y)
-      ctx.lineTo(p.x - drop.len * 11, p.y + drop.len * 40)
-      ctx.stroke()
-    }
-    ctx.globalAlpha = 1
+    drawRain(ctx, w, h, world, toScreen)
   }
 
-  // 4. Phase 5: Magnetic Rail (Electromagnetic Track + Traveling Cyan Field Pulse)
+  // 2. Magnetic Rail (Real Grab Rail sprite tiled + glowing cyan field)
   const nowSec = performance.now() * 0.001
   for (const rail of world.magneticRails) {
     const rLeft = toScreen(rail.xMin, rail.y)
@@ -150,36 +207,77 @@ function drawFullscreenGame(
     const railWidth = rRight.x - rLeft.x
     const isActiveRider = world.player.onRailId === rail.id
 
-    // Rail support struts
     ctx.fillStyle = '#000000'
-    ctx.fillRect(rLeft.x, rLeft.y, railWidth, 7)
-    ctx.fillRect(rLeft.x + 8, rLeft.y + 7, 5, 26)
-    ctx.fillRect(rRight.x - 13, rRight.y + 7, 5, 26)
+    ctx.fillRect(rLeft.x, rLeft.y, railWidth, 12)
+    ctx.fillRect(rLeft.x + 14, rLeft.y + 12, 8, 42)
+    ctx.fillRect(rRight.x - 22, rRight.y + 12, 8, 42)
 
-    // Glowing cyan magnetic field line floating slightly above the rail
+    if (sheet) {
+      const segCount = 3
+      const segW = railWidth / segCount
+      for (let i = 0; i < segCount; i++) {
+        ctx.drawImage(
+          sheet,
+          REFF_SPRITES.rail.x,
+          REFF_SPRITES.rail.y,
+          REFF_SPRITES.rail.w,
+          REFF_SPRITES.rail.h,
+          rLeft.x + i * segW,
+          rLeft.y - 18,
+          segW,
+          72,
+        )
+      }
+    }
+
     ctx.save()
     ctx.strokeStyle = '#00F0FF'
     ctx.shadowColor = '#00F0FF'
-    ctx.shadowBlur = isActiveRider ? 18 : 8
-    ctx.lineWidth = isActiveRider ? 2.5 : 1.5
+    ctx.shadowBlur = isActiveRider ? 24 : 10
+    ctx.lineWidth = isActiveRider ? 4 : 2.2
     ctx.beginPath()
-    ctx.moveTo(rLeft.x, rLeft.y - 3)
-    ctx.lineTo(rRight.x, rRight.y - 3)
+    ctx.moveTo(rLeft.x, rLeft.y - 4)
+    ctx.lineTo(rRight.x, rRight.y - 4)
     ctx.stroke()
 
-    // Traveling pulse chevrons indicating direction
-    const pulseCount = 4
-    for (let i = 0; i < pulseCount; i++) {
-      const u = ((nowSec * 0.85 + i / pulseCount) % 1)
+    for (let i = 0; i < 4; i++) {
+      const u = (nowSec * 0.85 + i / 4) % 1
       const px = rLeft.x + u * railWidth
       ctx.globalAlpha = Math.sin(u * Math.PI) * 0.85
       ctx.fillStyle = '#00F0FF'
-      ctx.fillRect(px - 8, rLeft.y - 4.5, 16, 3)
+      ctx.fillRect(px - 14, rLeft.y - 7, 28, 5)
     }
     ctx.restore()
   }
 
-  // 5. Phase 5: Breakable Glass Walls (Translucent Pane + Crisp Specular Cracks)
+  // 3. Kinetic Lift & Kinetic Catapult (Real Row 5 Sprites!)
+  for (const pad of world.kineticPads) {
+    const pc = toScreen(pad.x, pad.y - pad.height * 0.5)
+    if (sheet) {
+      let rect: SpriteRect
+      if (pad.kind === 'lift') {
+        rect =
+          pad.activeTimer > 0.5
+            ? REFF_SPRITES.liftUp
+            : pad.activeTimer > 0.1
+              ? REFF_SPRITES.liftMid
+              : REFF_SPRITES.liftIdle
+      } else {
+        rect =
+          pad.activeTimer > 0.5
+            ? REFF_SPRITES.catapultLaunch
+            : pad.activeTimer > 0.1
+              ? REFF_SPRITES.catapultMid
+              : REFF_SPRITES.catapultReset
+      }
+      drawSpriteFrame(ctx, sheet, rect, pc.x, pc.y + 8, pad.activeTimer > 0.5 ? 112 : 76, false)
+    } else {
+      ctx.fillStyle = '#000000'
+      ctx.fillRect(pc.x - 40, pc.y - 20, 80, 20)
+    }
+  }
+
+  // 4. Breakable Glass Walls (Intact sprite + translucent glint)
   for (const gw of world.glassWalls) {
     if (gw.shattered) continue
     const gc = toScreen(gw.x, gw.y)
@@ -187,25 +285,15 @@ function drawFullscreenGame(
     const gH = gw.height * sy
 
     ctx.save()
-    ctx.fillStyle = 'rgba(200, 238, 255, 0.22)'
-    ctx.strokeStyle = 'rgba(224, 247, 255, 0.78)'
-    ctx.lineWidth = 1.5
+    ctx.fillStyle = 'rgba(200, 238, 255, 0.24)'
+    ctx.strokeStyle = 'rgba(224, 247, 255, 0.82)'
+    ctx.lineWidth = 2.5
     ctx.fillRect(gc.x - gW / 2, gc.y - gH / 2, gW, gH)
     ctx.strokeRect(gc.x - gW / 2, gc.y - gH / 2, gW, gH)
-
-    // Subtle glass specular diagonal glint
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)'
-    ctx.lineWidth = 1
-    ctx.beginPath()
-    ctx.moveTo(gc.x - gW * 0.3, gc.y - gH * 0.35)
-    ctx.lineTo(gc.x + gW * 0.3, gc.y - gH * 0.15)
-    ctx.moveTo(gc.x - gW * 0.25, gc.y + gH * 0.1)
-    ctx.lineTo(gc.x + gW * 0.25, gc.y + gH * 0.32)
-    ctx.stroke()
     ctx.restore()
   }
 
-  // 6. Phase 5: Dynamic Physical Glass Shards
+  // 5. Glass Shards
   for (const sh of world.glassShards) {
     const sc = toScreen(sh.x, sh.y)
     const sw = sh.w * sx
@@ -214,9 +302,9 @@ function drawFullscreenGame(
     ctx.globalAlpha = Math.max(0, Math.min(1, sh.life / sh.maxLife))
     ctx.translate(sc.x, sc.y)
     ctx.rotate(-sh.angle)
-    ctx.fillStyle = 'rgba(215, 245, 255, 0.75)'
+    ctx.fillStyle = 'rgba(215, 245, 255, 0.8)'
     ctx.strokeStyle = '#FFFFFF'
-    ctx.lineWidth = 1
+    ctx.lineWidth = 1.5
     ctx.beginPath()
     ctx.moveTo(-sw * 0.5, -shH * 0.4)
     ctx.lineTo(sw * 0.5, -shH * 0.1)
@@ -227,7 +315,19 @@ function drawFullscreenGame(
     ctx.restore()
   }
 
-  // 7. Grav-Tether Singularities (Neon Cyan Vortex & Spring Tethers)
+  // 6. Footstep Dust Silhouette Puffs (Run frames 2 & 5)
+  for (const d of world.dustPuffs) {
+    const dp = toScreen(d.x, d.y)
+    ctx.save()
+    ctx.globalAlpha = d.alpha * 0.65
+    ctx.fillStyle = '#0B0D10'
+    ctx.beginPath()
+    ctx.arc(dp.x, dp.y, d.radius * sx, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+  }
+
+  // 7. Grav-Tether Singularities
   for (const sing of world.singularities) {
     const sc = toScreen(sing.x, sing.y)
     const radPx = sing.radius * sx
@@ -235,20 +335,20 @@ function drawFullscreenGame(
     const fade = Math.min(1, sing.remaining / 0.5)
 
     ctx.save()
-    ctx.globalAlpha = fade * 0.32
+    ctx.globalAlpha = fade * 0.35
     ctx.strokeStyle = '#00F0FF'
-    ctx.setLineDash([6, 6])
-    ctx.lineWidth = 1.5
+    ctx.setLineDash([10, 10])
+    ctx.lineWidth = 2.2
     ctx.beginPath()
     ctx.arc(sc.x, sc.y, radPx, 0, Math.PI * 2)
     ctx.stroke()
     ctx.setLineDash([])
 
-    ctx.globalAlpha = fade * 0.85
+    ctx.globalAlpha = fade * 0.88
     ctx.strokeStyle = '#00F0FF'
     ctx.shadowColor = '#00F0FF'
-    ctx.shadowBlur = 12
-    ctx.lineWidth = 2
+    ctx.shadowBlur = 18
+    ctx.lineWidth = 3
     for (const tid of sing.tetheredIds) {
       const tgt = world.dynamicTargets.find((t) => t.id === tid)
       if (!tgt) continue
@@ -262,63 +362,61 @@ function drawFullscreenGame(
     ctx.globalAlpha = fade
     ctx.fillStyle = '#000000'
     ctx.strokeStyle = '#00F0FF'
-    ctx.lineWidth = 2.5
+    ctx.lineWidth = 3.5
     ctx.beginPath()
-    ctx.arc(sc.x, sc.y, 14 * pulse, 0, Math.PI * 2)
+    ctx.arc(sc.x, sc.y, 22 * pulse, 0, Math.PI * 2)
     ctx.fill()
     ctx.stroke()
     ctx.restore()
   }
 
-  // 8. Dash Afterimages
+  // 8. Dash Afterimages (Cyan tinted runner sprite)
   for (const img of world.afterimages) {
-    const pos = toScreen(img.x, img.y)
-    const pw = world.player.width * sx
-    const ph = world.player.height * sy
+    const pos = toScreen(img.x, img.y - world.player.height * 0.5)
     ctx.save()
-    ctx.globalAlpha = img.alpha * 0.62
-    ctx.fillStyle = '#00F0FF'
+    ctx.globalAlpha = img.alpha * 0.55
     ctx.shadowColor = '#00F0FF'
-    ctx.shadowBlur = 14
-    drawOperativeSilhouette(ctx, pos.x, pos.y, pw, ph, img.facing, true)
+    ctx.shadowBlur = 20
+    if (sheet) {
+      drawSpriteFrame(ctx, sheet, REFF_SPRITES.run[3], pos.x, pos.y + 4, world.player.height * sy * 1.15, img.facing < 0)
+    }
     ctx.restore()
   }
 
-  // 9. Blast / Slam / Derail Ring
+  // 9. Blast / Slam / Derail Ring & Sparks
   if (world.blastRing) {
     const bc = toScreen(world.blastRing.x, world.blastRing.y)
     ctx.save()
     ctx.globalAlpha = world.blastRing.alpha
     ctx.strokeStyle = world.blastRing.color
     ctx.shadowColor = world.blastRing.color
-    ctx.shadowBlur = 16
-    ctx.lineWidth = 2.5
+    ctx.shadowBlur = 22
+    ctx.lineWidth = 4
     ctx.beginPath()
     ctx.arc(bc.x, bc.y, world.blastRing.radius * sx, 0, Math.PI * 2)
     ctx.stroke()
     ctx.restore()
   }
 
-  // 10. Sparks
   for (const sp of world.sparks) {
     const p = toScreen(sp.x, sp.y)
     ctx.save()
     ctx.globalAlpha = sp.alpha
     ctx.fillStyle = sp.color
     ctx.shadowColor = sp.color
-    ctx.shadowBlur = 8
-    ctx.fillRect(p.x - 1.8, p.y - 1.8, 3.6, 3.6)
+    ctx.shadowBlur = 12
+    ctx.fillRect(p.x - 2.5, p.y - 2.5, 5, 5)
     ctx.restore()
   }
 
-  // 11. Projectiles & Glowing Neon Trails
+  // 10. Projectiles & Neon Bullet Trails
   for (const proj of world.projectiles) {
     const color = proj.weapon === 'handcannon' ? '#FF2A3C' : '#00F0FF'
     ctx.save()
     ctx.strokeStyle = color
     ctx.shadowColor = color
-    ctx.shadowBlur = 18
-    ctx.lineWidth = proj.weapon === 'handcannon' ? 4.5 : 3.2
+    ctx.shadowBlur = 24
+    ctx.lineWidth = proj.weapon === 'handcannon' ? 6 : 4.5
     ctx.lineCap = 'round'
     if (proj.trail.length > 1) {
       ctx.beginPath()
@@ -332,12 +430,12 @@ function drawFullscreenGame(
     const head = toScreen(proj.x, proj.y)
     ctx.fillStyle = '#FFFFFF'
     ctx.beginPath()
-    ctx.arc(head.x, head.y, proj.weapon === 'handcannon' ? 4.2 : 3.5, 0, Math.PI * 2)
+    ctx.arc(head.x, head.y, proj.weapon === 'handcannon' ? 6 : 5, 0, Math.PI * 2)
     ctx.fill()
     ctx.restore()
   }
 
-  // 12. PURE SOLID BLACK (#000000) Foreground Level Silhouettes
+  // 11. Solid Black Foreground Geometry
   ctx.fillStyle = '#000000'
   for (const b of world.blocks) {
     const c = toScreen(b.x, b.y)
@@ -346,68 +444,68 @@ function drawFullscreenGame(
     ctx.fillRect(c.x - bw / 2, c.y - bh / 2, bw, bh)
   }
 
-  // 13. PURE SOLID BLACK (#000000) Dynamic Silhouettes (Sentinels & Crates)
+  // 12. Dynamic Targets: Real Row 3 Enforcer Sprites + Solid Black Crates
   for (const tgt of world.dynamicTargets) {
     const tc = toScreen(tgt.x, tgt.y)
     const tw = tgt.width * sx
     const th = tgt.height * sy
-    ctx.save()
-    ctx.translate(tc.x, tc.y)
-    ctx.rotate(-tgt.angle)
-    ctx.fillStyle = '#000000'
 
     if (tgt.kind === 'crate') {
+      ctx.save()
+      ctx.translate(tc.x, tc.y)
+      ctx.rotate(-tgt.angle)
+      ctx.fillStyle = '#000000'
       ctx.fillRect(-tw / 2, -th / 2, tw, th)
       ctx.strokeStyle = 'rgba(203, 213, 225, 0.16)'
-      ctx.lineWidth = 1
-      ctx.strokeRect(-tw / 2 + 2, -th / 2 + 2, tw - 4, th - 4)
-    } else {
-      ctx.beginPath()
-      ctx.arc(0, -th * 0.34, tw * 0.34, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.fillRect(-tw * 0.36, -th * 0.16, tw * 0.72, th * 0.44)
-      ctx.fillRect(-tw * 0.3, th * 0.24, tw * 0.2, th * 0.26)
-      ctx.fillRect(tw * 0.1, th * 0.24, tw * 0.2, th * 0.26)
+      ctx.lineWidth = 1.5
+      ctx.strokeRect(-tw / 2 + 3, -th / 2 + 3, tw - 6, th - 6)
+      ctx.restore()
+    } else if (sheet) {
+      const clock = tgt.animClock ?? 0
+      let frames: readonly SpriteRect[] = REFF_SPRITES.enforcerPatrol
+      if (tgt.aiState === 'knockback') frames = REFF_SPRITES.enforcerKnockback
+      else if (tgt.aiState === 'baton') frames = REFF_SPRITES.enforcerBaton
+      else if (tgt.aiState === 'shoot') frames = REFF_SPRITES.enforcerShoot
+      else if (tgt.aiState === 'chase') frames = REFF_SPRITES.enforcerChase
 
-      ctx.fillStyle = '#FF2A3C'
-      ctx.shadowColor = '#FF2A3C'
-      ctx.shadowBlur = 10
-      ctx.fillRect(-tw * 0.2, -th * 0.36, 5, 2.5)
+      const fIdx = Math.floor(clock * 8) % frames.length
+      const footY = toScreen(tgt.x, tgt.y - tgt.height * 0.5).y
+      drawSpriteFrame(ctx, sheet, frames[fIdx], tc.x, footY + 4, th * 1.12, (tgt.facing ?? -1) < 0, -tgt.angle)
     }
-    ctx.restore()
   }
 
-  // 14. Subtle Aim Laser Sightline
+  // 13. Subtle Laser Sightline
   const p = world.player
   const pc = toScreen(p.x, p.y)
   const equipped = getEquippedWeapon(world)
   const laserColor = equipped.kind === 'handcannon' ? 'rgba(255, 42, 60, 0.35)' : 'rgba(0, 240, 255, 0.38)'
-  const aimEnd = toScreen(p.x + world.weapons.aimDir.x * 5.0, p.y + world.weapons.aimDir.y * 5.0)
+  const aimEnd = toScreen(p.x + world.weapons.aimDir.x * 5.4, p.y + world.weapons.aimDir.y * 5.4)
   ctx.save()
   ctx.strokeStyle = laserColor
-  ctx.setLineDash([4, 5])
-  ctx.lineWidth = 1.2
+  ctx.setLineDash([6, 8])
+  ctx.lineWidth = 1.8
   ctx.beginPath()
-  ctx.moveTo(pc.x, pc.y - 4)
+  ctx.moveTo(pc.x, pc.y - 8)
   ctx.lineTo(aimEnd.x, aimEnd.y)
   ctx.stroke()
   ctx.restore()
 
-  // 15. PURE SOLID BLACK (#000000) Operative Silhouette + Subtle Kinetic Auras
-  const pw = p.width * sx
-  const ph = p.height * sy
-  ctx.save()
+  // 14. Hooded Runner — REAL Animated Sprites from REFF45B007.png!
+  const pFootY = toScreen(p.x, p.y - p.height * 0.5).y
+  const targetH = p.height * sy * 1.18
+  const flipX = world.weapons.aimDir.x < 0
 
+  // Implant Auras
   if (world.cyberware.isAnchored) {
     ctx.save()
     ctx.strokeStyle = '#FFB800'
     ctx.shadowColor = '#FFB800'
-    ctx.shadowBlur = 18
-    ctx.lineWidth = 2.5
+    ctx.shadowBlur = 24
+    ctx.lineWidth = 3.5
     ctx.beginPath()
-    ctx.moveTo(pc.x - pw * 0.9, pc.y - ph * 0.65)
-    ctx.lineTo(pc.x, pc.y + ph * 0.85)
-    ctx.lineTo(pc.x + pw * 0.9, pc.y - ph * 0.65)
+    ctx.moveTo(pc.x - 45, pc.y - 55)
+    ctx.lineTo(pc.x, pc.y + 72)
+    ctx.lineTo(pc.x + 45, pc.y - 55)
     ctx.stroke()
     ctx.restore()
   }
@@ -417,10 +515,10 @@ function drawFullscreenGame(
     ctx.save()
     ctx.strokeStyle = '#C084FC'
     ctx.shadowColor = '#C084FC'
-    ctx.shadowBlur = 14
-    ctx.lineWidth = 2
+    ctx.shadowBlur = 18
+    ctx.lineWidth = 3
     ctx.beginPath()
-    ctx.arc(pc.x, pc.y, Math.max(pw, ph) * 0.62, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct)
+    ctx.arc(pc.x, pc.y, 58, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct)
     ctx.stroke()
     ctx.restore()
   }
@@ -429,41 +527,19 @@ function drawFullscreenGame(
     ctx.save()
     ctx.strokeStyle = '#00F0FF'
     ctx.shadowColor = '#00F0FF'
-    ctx.shadowBlur = 16
-    ctx.lineWidth = 2
-    ctx.strokeRect(pc.x - pw * 0.58, pc.y - ph * 0.56, pw * 1.16, ph * 1.12)
+    ctx.shadowBlur = 20
+    ctx.lineWidth = 2.5
+    ctx.strokeRect(pc.x - 36, pFootY - targetH, 72, targetH)
     ctx.restore()
   }
 
-  ctx.fillStyle = '#000000'
-  drawOperativeSilhouette(ctx, pc.x, pc.y, pw, ph, p.facing, p.state === 'DASHING' || p.state === 'RAIL')
+  if (sheet) {
+    const spriteFrame = selectPlayerSpriteFrame(world)
+    const drawHeight = p.slideTimer > 0 ? targetH * 0.68 : targetH
+    drawSpriteFrame(ctx, sheet, spriteFrame, pc.x, pFootY + 5, drawHeight, flipX)
+  }
 
-  // Weapon silhouette
-  ctx.save()
-  ctx.translate(pc.x, pc.y - 4)
-  ctx.rotate(Math.atan2(-world.weapons.aimDir.y, world.weapons.aimDir.x))
-  ctx.fillStyle = '#000000'
-  ctx.fillRect(2, -3, equipped.kind === 'handcannon' ? 20 : 26, 5)
-  ctx.fillStyle = equipped.kind === 'handcannon' ? '#FF2A3C' : '#00F0FF'
-  ctx.shadowColor = ctx.fillStyle
-  ctx.shadowBlur = 9
-  ctx.fillRect(equipped.kind === 'handcannon' ? 18 : 22, -2, 4, 3)
-  ctx.restore()
-
-  // Glowing Visor Eye
-  const eyeX = pc.x + p.facing * (pw * 0.16)
-  const eyeY = pc.y - ph * 0.3
-  ctx.fillStyle = world.cyberware.isAnchored
-    ? '#FFB800'
-    : p.state === 'DASHING'
-      ? '#FF2A3C'
-      : '#00F0FF'
-  ctx.shadowColor = ctx.fillStyle
-  ctx.shadowBlur = 10
-  ctx.fillRect(eyeX - 3, eyeY - 1.5, 6, 2.5)
-  ctx.restore()
-
-  // 16. Biome Fog Vignette Layer (Scaled by biome.fogDensity)
+  // 15. Biome Fog Vignette
   const fogAlpha = Math.min(0.68, biome.fogDensity * 6.2)
   const mistGrad = ctx.createLinearGradient(0, h * 0.62, 0, h)
   mistGrad.addColorStop(0, 'rgba(0, 0, 0, 0)')
@@ -471,6 +547,65 @@ function drawFullscreenGame(
   mistGrad.addColorStop(1, `rgba(0, 0, 0, ${fogAlpha.toFixed(2)})`)
   ctx.fillStyle = mistGrad
   ctx.fillRect(0, h * 0.62, w, h * 0.38)
+}
+
+function selectPlayerSpriteFrame(world: KineticShadowWorld): SpriteRect {
+  const p = world.player
+  const speed = Math.abs(p.vx)
+
+  if (world.cyberware.isAnchored) {
+    const idx = Math.floor(p.animClock * 10) % REFF_SPRITES.densityDrop.length
+    return REFF_SPRITES.densityDrop[idx]
+  }
+  if (p.wallKickTimer > 0 || p.state === 'WALLSLIDING') {
+    return p.wallKickTimer > 0 ? REFF_SPRITES.wallKick[1] : REFF_SPRITES.wallKick[0]
+  }
+  if (p.rollTimer > 0) {
+    const idx = Math.floor((1 - p.rollTimer / 0.42) * REFF_SPRITES.roll.length)
+    return REFF_SPRITES.roll[Math.min(REFF_SPRITES.roll.length - 1, Math.max(0, idx))]
+  }
+  if (p.slideTimer > 0) {
+    return p.slideTimer > 0.2 ? REFF_SPRITES.slide[0] : REFF_SPRITES.slide[1]
+  }
+  if (p.fireAnimTimer > 0) {
+    const track = speed > 2.0 ? REFF_SPRITES.runShoot : REFF_SPRITES.recoilFire
+    const idx = Math.floor((1 - p.fireAnimTimer / 0.28) * track.length)
+    return track[Math.min(track.length - 1, Math.max(0, idx))]
+  }
+  if (!p.isGrounded && p.state !== 'RAIL') {
+    if (p.vy > 4) return REFF_SPRITES.jump[0]
+    if (p.vy > -2) return REFF_SPRITES.jump[1]
+    return REFF_SPRITES.jump[2]
+  }
+  if (speed > 0.8 || p.state === 'RAIL') {
+    const idx = Math.floor(p.animClock * 11 * Math.max(0.7, speed / 7)) % REFF_SPRITES.run.length
+    return REFF_SPRITES.run[idx]
+  }
+  return REFF_SPRITES.idle[0]
+}
+
+function drawRain(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  world: KineticShadowWorld,
+  toScreen: (wx: number, wy: number) => { x: number; y: number },
+) {
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.24)'
+  ctx.lineWidth = 1.5
+  const count = Math.floor(world.rain.length * Math.min(1, world.biome.rainIntensity))
+  for (let i = 0; i < count; i++) {
+    const drop = world.rain[i]
+    const p = toScreen(drop.x, drop.y)
+    ctx.globalAlpha = drop.alpha
+    ctx.beginPath()
+    ctx.moveTo(p.x, p.y)
+    ctx.lineTo(p.x - drop.len * 18, p.y + drop.len * 64)
+    ctx.stroke()
+  }
+  ctx.globalAlpha = 1
+  void w
+  void h
 }
 
 function drawBiomeArchitecture(
@@ -491,8 +626,7 @@ function drawBiomeArchitecture(
     ctx.fillStyle = 'rgba(14, 16, 20, 0.36)'
     for (const b of blocks) {
       ctx.fillRect(b.x * w, h - b.h * h, b.w * w, b.h * h)
-      // Slum rooftop water tank / antenna
-      ctx.fillRect(b.x * w + b.w * w * 0.25, h - b.h * h - 18, 16, 14)
+      ctx.fillRect(b.x * w + b.w * w * 0.25, h - b.h * h - 26, 24, 22)
     }
   } else if (biomeId === 'spires') {
     const spires = [
@@ -505,18 +639,16 @@ function drawBiomeArchitecture(
     ]
     ctx.fillStyle = 'rgba(15, 21, 30, 0.34)'
     for (const s of spires) {
-      const sx = s.x * w
-      const sw = s.w * w
-      const sh = s.h * h
-      ctx.fillRect(sx, h - sh, sw, sh)
-      ctx.fillRect(sx + sw * 0.47, h - sh - 38, 2, 38)
-      // Red warning beacon
+      const sX = s.x * w
+      const sW = s.w * w
+      const sH = s.h * h
+      ctx.fillRect(sX, h - sH, sW, sH)
+      ctx.fillRect(sX + sW * 0.47, h - sH - 54, 3, 54)
       ctx.fillStyle = 'rgba(255, 42, 60, 0.85)'
-      ctx.fillRect(sx + sw * 0.47 - 1, h - sh - 40, 4, 4)
+      ctx.fillRect(sX + sW * 0.47 - 2, h - sH - 58, 6, 6)
       ctx.fillStyle = 'rgba(15, 21, 30, 0.34)'
     }
   } else {
-    // Underground Nexus: massive subterranean pillars & overhead conduit beams
     ctx.fillStyle = 'rgba(6, 8, 11, 0.52)'
     for (let i = 0; i < 6; i++) {
       const px = (0.07 + i * 0.17) * w
@@ -526,33 +658,7 @@ function drawBiomeArchitecture(
     ctx.fillStyle = 'rgba(0, 240, 255, 0.28)'
     for (let i = 0; i < 6; i++) {
       const px = (0.07 + i * 0.17) * w + w * 0.02
-      ctx.fillRect(px, h * 0.18, 2, h * 0.35)
+      ctx.fillRect(px, h * 0.18, 3, h * 0.35)
     }
   }
-}
-
-function drawOperativeSilhouette(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  w: number,
-  h: number,
-  facing: number,
-  highSpeedLean: boolean,
-) {
-  const lean = highSpeedLean ? facing * 7 : 0
-  ctx.beginPath()
-  ctx.arc(cx + lean * 0.6, cy - h * 0.32, w * 0.34, 0, Math.PI * 2)
-  ctx.fill()
-
-  ctx.beginPath()
-  ctx.moveTo(cx - w * 0.34 + lean * 0.3, cy - h * 0.14)
-  ctx.lineTo(cx + w * 0.34 + lean * 0.5, cy - h * 0.14)
-  ctx.lineTo(cx + w * 0.44 - lean * 0.3, cy + h * 0.24)
-  ctx.lineTo(cx - w * 0.44 - lean * 0.5, cy + h * 0.24)
-  ctx.closePath()
-  ctx.fill()
-
-  ctx.fillRect(cx - w * 0.28 - lean * 0.2, cy + h * 0.2, w * 0.2, h * 0.3)
-  ctx.fillRect(cx + w * 0.08 + lean * 0.2, cy + h * 0.2, w * 0.2, h * 0.3)
 }

@@ -22,7 +22,7 @@ interface MainMenuOverlayProps {
 }
 
 const WEAPON_OPTIONS: { id: WeaponSelectionId; label: string }[] = [
-  { id: 'handcannon', label: 'KINETIC HANDCANNON' },
+  { id: 'handcannon', label: 'HEAVY KINETIC HANDCANNON' },
   { id: 'gravrifle', label: 'GRAV-TETHER RIFLE' },
 ]
 
@@ -74,30 +74,30 @@ export function MainMenuOverlay({
 
   return (
     <div className="ks-menu-backdrop" data-testid="ks-main-menu-overlay">
-      <div className="ks-menu-scrim" />
+      {/* Top-Right Minimal Status Whisper matching design reference */}
+      <div className="ks-menu-top-right">
+        BUILD 1.0.4 // REGION: {BIOMES[selectedBiomeId].name} // 60 FPS
+      </div>
 
-      {/* Main Menu — Pure Left-Aligned Monospace Text */}
+      {/* Main Menu — Matches Uploaded Main Menu Design */}
       <nav
         className={`ks-slide-panel ${activePanel === 'MAIN' ? 'visible' : 'hidden'}`}
         aria-label="Main Menu"
         data-testid="ks-panel-main"
       >
         <div className="ks-menu-title-block">
-          <h1 className="ks-menu-title">KINETIC SHADOW</h1>
-          <div className="ks-menu-sub">{BIOMES[selectedBiomeId].name}</div>
+          <h1 className="ks-menu-title">KINETIC</h1>
+          <div className="ks-menu-sub">// PARKOUR ACTION</div>
         </div>
 
         <div className="ks-raw-menu-list">
-          <button type="button" className="ks-raw-btn" onClick={onPlay} data-testid="ks-menu-play">
-            PLAY
-          </button>
           <button
             type="button"
-            className="ks-raw-btn"
-            onClick={() => setActivePanel('LOADOUT')}
-            data-testid="ks-menu-loadout"
+            className="ks-raw-btn ks-raw-primary"
+            onClick={onPlay}
+            data-testid="ks-menu-play"
           >
-            LOADOUT
+            • START RUN
           </button>
           <button
             type="button"
@@ -105,7 +105,23 @@ export function MainMenuOverlay({
             onClick={() => setActivePanel('LOCATIONS')}
             data-testid="ks-menu-locations"
           >
-            LOCATIONS
+            • SECTORS &amp; LOCATIONS
+          </button>
+          <button
+            type="button"
+            className="ks-raw-btn"
+            onClick={() => setActivePanel('LOADOUT')}
+            data-testid="ks-menu-loadout"
+          >
+            • NEURAL IMPLANTS
+          </button>
+          <button
+            type="button"
+            className="ks-raw-btn"
+            onClick={() => setActivePanel('LOADOUT')}
+            data-testid="ks-menu-arsenal"
+          >
+            • ARSENAL
           </button>
           <button
             type="button"
@@ -113,7 +129,7 @@ export function MainMenuOverlay({
             onClick={() => setActivePanel('SETTINGS')}
             data-testid="ks-menu-settings"
           >
-            SETTINGS
+            • SETTINGS
           </button>
           <button
             type="button"
@@ -121,17 +137,17 @@ export function MainMenuOverlay({
             onClick={() => setActivePanel('QUIT')}
             data-testid="ks-menu-quit"
           >
-            QUIT
+            • QUIT
           </button>
         </div>
       </nav>
 
-      {/* Loadout — 1 Weapon + 2 Implants */}
+      {/* Loadout / Arsenal & Neural Implants */}
       <section
         className={`ks-slide-panel ${activePanel === 'LOADOUT' ? 'visible' : 'hidden'}`}
         data-testid="ks-panel-loadout"
       >
-        <h2 className="ks-panel-heading">LOADOUT</h2>
+        <h2 className="ks-panel-heading">ARSENAL &amp; IMPLANTS</h2>
 
         <div className="ks-loadout-group">
           <div className="ks-loadout-label">WEAPON [1/1]</div>
@@ -145,14 +161,14 @@ export function MainMenuOverlay({
                 onClick={() => setWeaponDraft(w.id)}
                 data-testid={`ks-loadout-weapon-${w.id}`}
               >
-                {selected ? `> ${w.label}` : `  ${w.label}`}
+                {selected ? `• ${w.label}` : `  ${w.label}`}
               </button>
             )
           })}
         </div>
 
         <div className="ks-loadout-group">
-          <div className="ks-loadout-label">IMPLANTS [{implantsDraft.length}/2]</div>
+          <div className="ks-loadout-label">NEURAL IMPLANTS [{implantsDraft.length}/2]</div>
           {IMPLANT_OPTIONS.map((imp) => {
             const selected = implantsDraft.includes(imp.id)
             return (
@@ -163,7 +179,7 @@ export function MainMenuOverlay({
                 onClick={() => toggleImplant(imp.id)}
                 data-testid={`ks-loadout-implant-${imp.id}`}
               >
-                {selected ? `> ${imp.label}` : `  ${imp.label}`}
+                {selected ? `• ${imp.label}` : `  ${imp.label}`}
               </button>
             )
           })}
@@ -183,7 +199,7 @@ export function MainMenuOverlay({
             onClick={() => handleConfirm(true)}
             data-testid="ks-loadout-deploy"
           >
-            DEPLOY
+            START RUN
           </button>
           <button
             type="button"
@@ -196,12 +212,12 @@ export function MainMenuOverlay({
         </div>
       </section>
 
-      {/* Locations — 3 Biomes */}
+      {/* Sectors & Locations */}
       <section
         className={`ks-slide-panel ${activePanel === 'LOCATIONS' ? 'visible' : 'hidden'}`}
         data-testid="ks-panel-locations"
       >
-        <h2 className="ks-panel-heading">LOCATIONS</h2>
+        <h2 className="ks-panel-heading">SECTORS &amp; LOCATIONS</h2>
         <div className="ks-loadout-group">
           {BIOME_LIST.map((id) => {
             const b = BIOMES[id]
@@ -214,7 +230,7 @@ export function MainMenuOverlay({
                 onClick={() => onSelectBiome(id)}
                 data-testid={`ks-biome-${id}`}
               >
-                <span>{selected ? `> ${b.name}` : `  ${b.name}`}</span>
+                <span>{selected ? `• ${b.name}` : `  ${b.name}`}</span>
                 <small>
                   GRAVITY {b.gravityModifier.toFixed(2)}G · FOG {(b.fogDensity * 100).toFixed(1)}%
                 </small>
@@ -249,7 +265,7 @@ export function MainMenuOverlay({
             onClick={onToggleRain}
             data-testid="ks-toggle-rain"
           >
-            {rainEnabled ? '> RAIN: ON' : '  RAIN: OFF'}
+            {rainEnabled ? '• RAIN: ON' : '  RAIN: OFF'}
           </button>
           <button
             type="button"
@@ -282,6 +298,48 @@ export function MainMenuOverlay({
           RECONNECT
         </button>
       </section>
+
+      {/* Bottom 4 Overview Cards matching uploaded Main Menu Reference */}
+      {activePanel === 'MAIN' && (
+        <div className="ks-menu-bottom-bar">
+          <button
+            type="button"
+            className="ks-info-card"
+            onClick={() => setActivePanel('LOCATIONS')}
+          >
+            <div className="ks-card-title">LOCATIONS //</div>
+            <div className="ks-card-body">
+              SECTOR 01: SLUMS • SECTOR 02: CORPORATE SPIRES • SECTOR 03: UNDERGROUND NEXUS
+            </div>
+          </button>
+          <button
+            type="button"
+            className="ks-info-card"
+            onClick={() => setActivePanel('LOADOUT')}
+          >
+            <div className="ks-card-title">IMPLANTS //</div>
+            <div className="ks-card-body">
+              DENSITY ANCHOR • MOMENTUM CAPACITOR • FRICTIONLESS CHASSIS
+            </div>
+          </button>
+          <button
+            type="button"
+            className="ks-info-card"
+            onClick={() => setActivePanel('LOADOUT')}
+          >
+            <div className="ks-card-title">WEAPONS //</div>
+            <div className="ks-card-body">
+              HEAVY KINETIC HANDCANNON • GRAV-TETHER RIFLE • SHOCK BATON
+            </div>
+          </button>
+          <button type="button" className="ks-info-card" onClick={onPlay}>
+            <div className="ks-card-title">ABILITIES //</div>
+            <div className="ks-card-body">
+              WALL-KICK • SLIDE [C] • DASH [SHIFT] • RECOIL LAUNCH • RAIL GRIND
+            </div>
+          </button>
+        </div>
+      )}
     </div>
   )
 }

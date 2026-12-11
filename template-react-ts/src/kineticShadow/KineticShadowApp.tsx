@@ -14,6 +14,7 @@ import {
   stepKineticShadow,
   toggleFrictionlessChassis,
   triggerDash,
+  triggerSlide,
   updateAimWorld,
   type BiomeId,
   type KineticShadowWorld,
@@ -32,7 +33,7 @@ export function KineticShadowApp() {
     selectedWeapon: 'handcannon',
     selectedImplants: ['densityAnchor', 'momentumCapacitor'],
   })
-  const [cursorPos, setCursorPos] = useState({ x: 320, y: 200, visible: false })
+  const [cursorPos, setCursorPos] = useState({ x: 960, y: 540, visible: false })
   const [hudState, setHudState] = useState({
     speed: 0,
     weaponKind: 'handcannon' as 'handcannon' | 'gravrifle',
@@ -96,6 +97,8 @@ export function KineticShadowApp() {
         keysRef.current.left = true
       } else if (e.code === 'KeyD' || e.code === 'ArrowRight') {
         keysRef.current.right = true
+      } else if (e.code === 'KeyC' || e.code === 'ControlLeft') {
+        triggerSlide(world)
       } else if (e.code === 'KeyS' || e.code === 'ArrowDown') {
         setDensityAnchorHeld(world, true)
       } else if (e.code === 'KeyF') {
@@ -165,40 +168,43 @@ export function KineticShadowApp() {
 
   return (
     <div
-      className={`ks-fullscreen-root ${!inMenu ? 'ks-hide-cursor' : ''}`}
+      className={`ks-viewport-16x9-outer ${!inMenu ? 'ks-hide-cursor' : ''}`}
       onMouseMove={(e) => {
         setCursorPos({ x: e.clientX, y: e.clientY, visible: true })
       }}
       onMouseLeave={() => setCursorPos((prev) => ({ ...prev, visible: false }))}
     >
-      <SilhouetteCanvas
-        worldRef={worldRef}
-        rainEnabled={rainEnabled}
-        onMouseMoveWorld={handleMouseMoveWorld}
-        onMouseDownFire={handleMouseDownFire}
-      />
-
-      {inMenu ? (
-        <MainMenuOverlay
-          currentLoadout={loadout}
-          selectedBiomeId={selectedBiomeId}
+      <div className="ks-1080p-stage" data-testid="ks-1080p-stage">
+        <SilhouetteCanvas
+          worldRef={worldRef}
           rainEnabled={rainEnabled}
-          onSelectBiome={handleSelectBiome}
-          onToggleRain={() => setRainEnabled((v) => !v)}
-          onResetWorld={() => respawnOperative(worldRef.current)}
-          onConfirmLoadout={handleConfirmLoadout}
-          onPlay={() => setInMenu(false)}
+          inMenu={inMenu}
+          onMouseMoveWorld={handleMouseMoveWorld}
+          onMouseDownFire={handleMouseDownFire}
         />
-      ) : (
-        <GameHUDOverlay
-          speedMetersPerSec={hudState.speed}
-          cursorPos={cursorPos}
-          weaponKind={hudState.weaponKind}
-          ammoText={hudState.ammoText}
-          biomeName={hudState.biomeName}
-          onOpenMenu={() => setInMenu(true)}
-        />
-      )}
+
+        {inMenu ? (
+          <MainMenuOverlay
+            currentLoadout={loadout}
+            selectedBiomeId={selectedBiomeId}
+            rainEnabled={rainEnabled}
+            onSelectBiome={handleSelectBiome}
+            onToggleRain={() => setRainEnabled((v) => !v)}
+            onResetWorld={() => respawnOperative(worldRef.current)}
+            onConfirmLoadout={handleConfirmLoadout}
+            onPlay={() => setInMenu(false)}
+          />
+        ) : (
+          <GameHUDOverlay
+            speedMetersPerSec={hudState.speed}
+            cursorPos={cursorPos}
+            weaponKind={hudState.weaponKind}
+            ammoText={hudState.ammoText}
+            biomeName={hudState.biomeName}
+            onOpenMenu={() => setInMenu(true)}
+          />
+        )}
+      </div>
     </div>
   )
 }

@@ -98,6 +98,26 @@ export interface SolidBlock {
   height: number
 }
 
+export interface KineticPad {
+  id: string
+  kind: 'lift' | 'catapult'
+  x: number
+  y: number
+  width: number
+  height: number
+  activeTimer: number
+  cooldown: number
+}
+
+export interface DustPuff {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  radius: number
+  alpha: number
+}
+
 export interface DynamicTarget {
   id: string
   label: string
@@ -111,6 +131,11 @@ export interface DynamicTarget {
   angle: number
   angularVel: number
   mass: number
+  aiState?: 'patrol' | 'chase' | 'shoot' | 'baton' | 'knockback'
+  facing?: number
+  animClock?: number
+  attackTimer?: number
+  knockbackTimer?: number
 }
 
 export interface ProjectileEntity {
@@ -182,6 +207,8 @@ export interface KineticShadowWorld {
   glassWalls: BreakableGlassWall[]
   glassShards: GlassShard[]
   magneticRails: MagneticRailTrack[]
+  kineticPads: KineticPad[]
+  dustPuffs: DustPuff[]
   dynamicTargets: DynamicTarget[]
   projectiles: ProjectileEntity[]
   singularities: GravSingularity[]
@@ -207,6 +234,13 @@ export interface KineticShadowWorld {
     jumpBufferTimer: number
     onRailId: string | null
     railRemountCooldown: number
+    // Animation state timers for REFF45B007.png tracks
+    animClock: number
+    lastRunFrame: number
+    fireAnimTimer: number
+    slideTimer: number
+    rollTimer: number
+    wallKickTimer: number
   }
   railStats: {
     mounts: number
@@ -432,6 +466,11 @@ export function createKineticShadowWorld(biomeId: BiomeId = 'slums'): KineticSha
     magneticRails: [
       { id: 'rail_central', xMin: 5.6, xMax: 13.4, y: 4.4, direction: 1 },
     ],
+    kineticPads: [
+      { id: 'kinetic_lift_01', kind: 'lift', x: 1.5, y: 1.45, width: 1.3, height: 0.55, activeTimer: 0, cooldown: 0 },
+      { id: 'kinetic_catapult_01', kind: 'catapult', x: 4.6, y: 1.4, width: 1.4, height: 0.45, activeTimer: 0, cooldown: 0 },
+    ],
+    dustPuffs: [],
     dynamicTargets: createDefaultTargets(),
     projectiles: [],
     singularities: [],
@@ -457,6 +496,12 @@ export function createKineticShadowWorld(biomeId: BiomeId = 'slums'): KineticSha
       jumpBufferTimer: 0,
       onRailId: null,
       railRemountCooldown: 0,
+      animClock: 0,
+      lastRunFrame: -1,
+      fireAnimTimer: 0,
+      slideTimer: 0,
+      rollTimer: 0,
+      wallKickTimer: 0,
     },
     railStats: {
       mounts: 0,
@@ -664,10 +709,32 @@ export function fireCurrentWeapon(world: KineticShadowWorld, dirOverride?: Vec2)
   w.ammo -= 1
   w.shotsFired += 1
   w.cooldownTimer = w.fireCooldown
+  world.player.fireAnimTimer = 0.28
   if (w.ammo <= 0) {
     reloadCurrentWeapon(world)
   }
   return true
+}
+
+export function triggerSlide(world: KineticShadowWorld): void {
+  const p = world.player
+  if (!p.isGrounded || Math.abs(p.vx) < 2.2 || p.slideTimer > 0) return
+  p.slideTimer = 0.42
+  p.vx += p.facing * 5.2
+  spawnDustBurst(world, p.x, p.y - p.height * 0.5, 5)
+}
+
+function spawnDustBurst(world: KineticShadowWorld, x: number, y: number, count: number): void {
+  for (let i = 0; i < count; i++) {
+    world.dustPuffs.push({
+      x: x + (Math.random() - 0.5) * 0.25,
+      y: y + 0.05,
+      vx: (Math.random() - 0.5) * 2.2,
+      vy: 0.5 + Math.random() * 1.4,
+      radius: 0.1 + Math.random() * 0.12,
+      alpha: 0.65,
+    })
+  }
 }
 
 export function triggerRecoilJumpTest(world: KineticShadowWorld): void {
@@ -1076,6 +1143,8 @@ export function stepKineticShadow(world: KineticShadowWorld, dt: number): void {
       player.wallJumpLockTimer = 0.14
       player.jumpBufferTimer = 0
       player.state = 'AIRBORNE'
+      player.wallKickTimer = 0.22
+      spawnDustBurst(world, player.x - dirX * 0.3, player.y, 5)
       logEvent(world, `JUMP::WALL_IMPULSE(normalX=${dirX > 0 ? '+1' : '-1'})`)
       const len = Math.hypot(dirX * 0.65, 1)
       dischargeCapacitor(world, { x: (dirX * 0.65) / len, y: 1 / len }, 0.85)
@@ -1127,10 +1196,65 @@ export function stepKineticShadow(world: KineticShadowWorld, dt: number): void {
     executeDensityAnchorSlam(world, { x: player.x, y: player.y - player.height * 0.5 })
   }
 
-  // Momentum Capacitor passive fall-damage charge
+  // Momentum Capacitor passive fall-damage charge + Impact Roll on high fall
   if (playerHit.landedGround && preFallSpeed >= 10.0) {
     absorbCapacitorEnergy(world, preFallSpeed, 'FALL_IMPACT')
+    player.rollTimer = 0.42
+    spawnDustBurst(world, player.x, player.y - player.height * 0.5, 7)
   }
+
+  // Player animation clock & Run Footstep Dust on frames 2 & 5
+  player.animClock += dt
+  if (player.fireAnimTimer > 0) player.fireAnimTimer = Math.max(0, player.fireAnimTimer - dt)
+  if (player.slideTimer > 0) player.slideTimer = Math.max(0, player.slideTimer - dt)
+  if (player.rollTimer > 0) player.rollTimer = Math.max(0, player.rollTimer - dt)
+  if (player.wallKickTimer > 0) player.wallKickTimer = Math.max(0, player.wallKickTimer - dt)
+
+  if (player.isGrounded && player.slideTimer <= 0 && Math.abs(player.vx) > 1.4) {
+    const runFrame = (Math.floor(player.animClock * 11 * Math.max(0.7, Math.abs(player.vx) / 7)) % 6) + 1
+    if (runFrame !== player.lastRunFrame) {
+      player.lastRunFrame = runFrame
+      if (runFrame === 2 || runFrame === 5) {
+        spawnDustBurst(world, player.x, player.y - player.height * 0.5, 4)
+      }
+    }
+  } else {
+    player.lastRunFrame = -1
+  }
+
+  // Phase 5 / KineticObjectAnimator: Lift & Catapult contact launch + auto-reset
+  for (const pad of world.kineticPads) {
+    if (pad.activeTimer > 0) pad.activeTimer = Math.max(0, pad.activeTimer - dt)
+    if (pad.cooldown > 0) pad.cooldown = Math.max(0, pad.cooldown - dt)
+    if (
+      pad.cooldown <= 0 &&
+      Math.abs(player.x - pad.x) < (pad.width + player.width) * 0.5 &&
+      Math.abs(player.y - player.height * 0.5 - (pad.y + pad.height * 0.5)) < 0.35
+    ) {
+      pad.activeTimer = 0.9
+      pad.cooldown = 1.2
+      if (pad.kind === 'lift') {
+        player.vy = 16.8
+        player.isGrounded = false
+      } else {
+        player.vx = 14.5
+        player.vy = 15.8
+        player.isGrounded = false
+      }
+      spawnDustBurst(world, pad.x, pad.y + 0.2, 6)
+    }
+  }
+
+  // Update footstep dust puffs
+  world.dustPuffs = world.dustPuffs
+    .map((d) => ({
+      ...d,
+      x: d.x + d.vx * dt,
+      y: d.y + d.vy * dt,
+      radius: d.radius + dt * 0.25,
+      alpha: d.alpha - dt * 1.6,
+    }))
+    .filter((d) => d.alpha > 0.02)
 
   // Frictionless Chassis lethal bouncing projectile ram against dynamic targets
   if (world.cyberware.frictionlessActive) {
@@ -1285,6 +1409,10 @@ function stepProjectiles(world: KineticShadowWorld, dt: number): void {
         const rx = impactPoint.x - hitTarget.x
         const ry = impactPoint.y - hitTarget.y
         hitTarget.angularVel += (rx * jy - ry * jx) * 0.28
+        if (hitTarget.kind === 'sentinel') {
+          hitTarget.knockbackTimer = 0.5
+          hitTarget.aiState = 'knockback'
+        }
 
         world.weapons.knockbackHits += 1
         logEvent(
@@ -1382,7 +1510,39 @@ function stepSingularities(world: KineticShadowWorld, dt: number): void {
 }
 
 function stepDynamicTargets(world: KineticShadowWorld, dt: number): void {
+  const player = world.player
   for (const tgt of world.dynamicTargets) {
+    // Enforcer Chaser AI state machine (Patrol -> ChaseSprint -> Shoot -> BatonStrike -> Knockback)
+    if (tgt.kind === 'sentinel') {
+      tgt.animClock = (tgt.animClock ?? 0) + dt
+      tgt.attackTimer = Math.max(0, (tgt.attackTimer ?? 0) - dt)
+      tgt.knockbackTimer = Math.max(0, (tgt.knockbackTimer ?? 0) - dt)
+
+      if (tgt.knockbackTimer > 0) {
+        tgt.aiState = 'knockback'
+      } else {
+        const dx = player.x - tgt.x
+        const dy = player.y - tgt.y
+        const dist = Math.hypot(dx, dy)
+        tgt.facing = dx >= 0 ? 1 : -1
+        if (dist > 11.5) {
+          tgt.aiState = 'patrol'
+        } else if (dist <= 2.2) {
+          tgt.aiState = 'baton'
+        } else if (dist <= 6.2 && Math.abs(dy) < 2.2) {
+          tgt.aiState = 'shoot'
+        } else if (Math.abs(dy) < 2.8) {
+          tgt.aiState = 'chase'
+          const targetVx = tgt.facing * 4.2
+          tgt.vx += (targetVx - tgt.vx) * 5.0 * dt
+        } else {
+          tgt.aiState = 'patrol'
+        }
+        // Keep standing upright when not knocked back
+        tgt.angle *= Math.max(0, 1 - 8 * dt)
+      }
+    }
+
     tgt.vy += GRAVITY * world.biome.gravityModifier * 0.85 * dt
     tgt.vx *= Math.max(0, 1 - 0.55 * dt)
     tgt.vy *= Math.max(0, 1 - 0.35 * dt)
