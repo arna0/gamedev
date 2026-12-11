@@ -6,6 +6,9 @@ interface TerminalHUDProps {
   onReload: () => void
   onRecoilJumpTest: () => void
   onGravBlackHoleTest: () => void
+  onAnchorSlamTest: () => void
+  onChargeCapacitorTest: () => void
+  onToggleFrictionless: () => void
   onJump: () => void
   onDash: () => void
   onRespawn: () => void
@@ -17,17 +20,16 @@ export function TerminalHUD({
   onReload,
   onRecoilJumpTest,
   onGravBlackHoleTest,
+  onAnchorSlamTest,
+  onChargeCapacitorTest,
+  onToggleFrictionless,
   onJump,
   onDash,
   onRespawn,
 }: TerminalHUDProps) {
-  const { player, dash, weapons } = snapshot
+  const { player, weapons, cyberware } = snapshot
   const equipped = getEquippedWeapon(snapshot)
-  const speed = Math.hypot(player.vx, player.vy)
-  const cooldownPct =
-    dash.cooldownDuration > 0
-      ? Math.round((1 - dash.cooldownTimer / dash.cooldownDuration) * 100)
-      : 100
+  const capPct = Math.round((cyberware.capacitorStored / cyberware.capacitorMax) * 100)
 
   return (
     <aside className="ks-terminal">
@@ -35,6 +37,74 @@ export function TerminalHUD({
         <span className="ks-led" />
         <span>TERMINAL // KINETIC_SHADOW</span>
       </div>
+
+      {/* Phase 3: ImplantManager + 3 Cyberware Implants */}
+      <section className="ks-block">
+        <h3>ImplantManager.cs [CYBERWARE]</h3>
+        <div className="ks-kv">
+          <span>Mass / GravityScale</span>
+          <strong
+            data-testid="ks-mass-grav"
+            className={cyberware.isAnchored ? 'ks-amber' : 'ks-bright'}
+          >
+            {player.mass.toFixed(1)}kg / {player.gravityScale.toFixed(1)}g
+          </strong>
+          <span>Density Anchor Slams</span>
+          <strong data-testid="ks-slam-stats" className={cyberware.anchorSlamCount > 0 ? 'ks-amber' : ''}>
+            {cyberware.anchorSlamCount} (last hit: {cyberware.lastSlamTargetsHit})
+          </strong>
+          <span>Momentum Capacitor</span>
+          <strong
+            data-testid="ks-capacitor-stored"
+            className={cyberware.capacitorStored > 0 ? 'ks-violet' : ''}
+          >
+            {cyberware.capacitorStored.toFixed(1)} / {cyberware.capacitorMax.toFixed(0)} N·s (
+            {cyberware.capacitorDischarges}x)
+          </strong>
+          <span>Frictionless Chassis</span>
+          <strong
+            data-testid="ks-chassis-status"
+            className={cyberware.frictionlessActive ? 'ks-cyan' : ''}
+          >
+            {cyberware.frictionlessActive ? 'ACTIVE' : 'OFF'} (f={player.materialFriction.toFixed(2)},
+            b={player.restitution.toFixed(2)})
+          </strong>
+        </div>
+
+        <div className="ks-bar">
+          <div className="ks-bar-fill ks-bar-violet" style={{ width: `${capPct}%` }} />
+        </div>
+
+        <div className="ks-btn-grid">
+          <button
+            type="button"
+            className="ks-btn-amber"
+            onClick={onAnchorSlamTest}
+            data-testid="ks-anchor-slam-btn"
+          >
+            Anchor Slam (Hold S)
+          </button>
+          <button
+            type="button"
+            className="ks-btn-violet"
+            onClick={onChargeCapacitorTest}
+            data-testid="ks-charge-cap-btn"
+          >
+            Block Hit (+Cap)
+          </button>
+          <button
+            type="button"
+            className={cyberware.frictionlessActive ? 'ks-btn-cyan active' : 'ks-btn-cyan'}
+            onClick={onToggleFrictionless}
+            data-testid="ks-chassis-btn"
+          >
+            {cyberware.frictionlessActive ? 'Chassis: ON (F)' : 'Chassis: OFF (F)'}
+          </button>
+          <button type="button" onClick={onRespawn} data-testid="ks-respawn-btn">
+            Reset Arena
+          </button>
+        </div>
+      </section>
 
       {/* Phase 2: Modular WeaponController + IWeapon */}
       <section className="ks-block">
@@ -59,94 +129,36 @@ export function TerminalHUD({
         </div>
 
         <div className="ks-kv">
-          <span>Equipped IWeapon</span>
+          <span>Equipped / Ammo</span>
           <strong
-            data-testid="ks-weapon-name"
+            data-testid="ks-weapon-ammo"
             className={equipped.kind === 'handcannon' ? 'ks-red' : 'ks-cyan'}
           >
-            {equipped.name}
+            {equipped.isReloading ? 'RELOADING...' : `${equipped.ammo}/${equipped.maxAmmo}`}
           </strong>
-          <span>Ammo / Status</span>
-          <strong data-testid="ks-weapon-ammo">
-            {equipped.isReloading ? 'RELOADING...' : `${equipped.ammo} / ${equipped.maxAmmo}`}
-          </strong>
-          <span>Recoil Launches</span>
-          <strong data-testid="ks-recoil-launches" className="ks-red">
-            {weapons.recoilLaunches}
-          </strong>
-          <span>Knockback Hits</span>
-          <strong data-testid="ks-knockback-hits">{weapons.knockbackHits}</strong>
           <span>SpringJoint2D Tethers</span>
-          <strong
-            data-testid="ks-active-joints"
-            className={weapons.activeSpringJoints > 0 ? 'ks-cyan' : ''}
-          >
-            {weapons.activeSpringJoints} active ({weapons.singularitiesCreated} total)
+          <strong data-testid="ks-active-joints" className={weapons.activeSpringJoints > 0 ? 'ks-cyan' : ''}>
+            {weapons.activeSpringJoints} active ({weapons.singularitiesCreated})
           </strong>
         </div>
 
         <div className="ks-btn-grid">
-          <button
-            type="button"
-            className="ks-btn-red"
-            onClick={onRecoilJumpTest}
-            data-testid="ks-recoil-jump-btn"
-          >
-            Recoil Rocket-Jump
+          <button type="button" className="ks-btn-red" onClick={onRecoilJumpTest} data-testid="ks-recoil-jump-btn">
+            Recoil Jump
           </button>
-          <button
-            type="button"
-            className="ks-btn-cyan"
-            onClick={onGravBlackHoleTest}
-            data-testid="ks-grav-vortex-btn"
-          >
-            Fire Grav-Vortex
+          <button type="button" className="ks-btn-cyan" onClick={onGravBlackHoleTest} data-testid="ks-grav-vortex-btn">
+            Grav-Vortex
           </button>
-          <button type="button" onClick={onReload} data-testid="ks-reload-btn">
-            Reload (R)
-          </button>
-          <button type="button" onClick={onRespawn} data-testid="ks-respawn-btn">
-            Reset Arena
-          </button>
-        </div>
-      </section>
-
-      {/* Phase 1: Traversal Physics */}
-      <section className="ks-block">
-        <h3>PlayerController + Dash (Phase 1)</h3>
-        <div className="ks-kv">
-          <span>CurrentState</span>
-          <strong
-            data-testid="ks-state"
-            className={
-              player.state === 'DASHING'
-                ? 'ks-cyan'
-                : player.state === 'WALLSLIDING'
-                  ? 'ks-red'
-                  : 'ks-bright'
-            }
-          >
-            {player.state}
-          </strong>
-          <span>Velocity (Dynamic)</span>
-          <strong data-testid="ks-velocity">
-            ({player.vx.toFixed(1)}, {player.vy.toFixed(1)}) · {speed.toFixed(1)} u/s
-          </strong>
-          <span>Friction / Drag</span>
-          <strong data-testid="ks-friction">
-            {player.materialFriction.toFixed(2)} / {player.linearDrag.toFixed(2)}
-          </strong>
-          <span>Dash Charge</span>
-          <strong data-testid="ks-dash-charge">{cooldownPct}%</strong>
-        </div>
-        <div className="ks-btn-grid">
           <button type="button" onClick={onJump} data-testid="ks-jump-btn">
-            Jump (W/Space)
+            Jump (W/Spc)
           </button>
-          <button type="button" className="ks-btn-cyan" onClick={onDash} data-testid="ks-dash-btn">
+          <button type="button" onClick={onDash} data-testid="ks-dash-btn">
             Dash (Shift)
           </button>
         </div>
+        <button type="button" onClick={onReload} data-testid="ks-reload-btn" style={{ display: 'none' }}>
+          Reload
+        </button>
       </section>
 
       <section className="ks-block">

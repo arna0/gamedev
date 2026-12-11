@@ -107,6 +107,7 @@ export interface KineticShadowWorld {
     vy: number
     mass: number
     gravityScale: number
+    restitution: number
     facing: number
     state: PlayerMovementState
     isGrounded: boolean
@@ -116,6 +117,21 @@ export interface KineticShadowWorld {
     materialFriction: number
     wallJumpLockTimer: number
     jumpBufferTimer: number
+  }
+  cyberware: {
+    // Implant 1: Density Anchor
+    anchorHeld: boolean
+    isAnchored: boolean
+    anchorSlamCount: number
+    lastSlamTargetsHit: number
+    // Implant 2: Momentum Capacitor
+    capacitorStored: number
+    capacitorMax: number
+    capacitorDischarges: number
+    lastDischargedBonus: number
+    // Implant 3: Frictionless Chassis
+    frictionlessActive: boolean
+    bounceCount: number
   }
   dash: {
     isDashing: boolean
@@ -302,6 +318,7 @@ export function createKineticShadowWorld(): KineticShadowWorld {
       vy: 0,
       mass: 1.0,
       gravityScale: 1.0,
+      restitution: 0.0,
       facing: 1,
       state: 'AIRBORNE',
       isGrounded: false,
@@ -311,6 +328,18 @@ export function createKineticShadowWorld(): KineticShadowWorld {
       materialFriction: AIRBORNE_FRICTION,
       wallJumpLockTimer: 0,
       jumpBufferTimer: 0,
+    },
+    cyberware: {
+      anchorHeld: false,
+      isAnchored: false,
+      anchorSlamCount: 0,
+      lastSlamTargetsHit: 0,
+      capacitorStored: 0,
+      capacitorMax: 18.0,
+      capacitorDischarges: 0,
+      lastDischargedBonus: 0,
+      frictionlessActive: false,
+      bounceCount: 0,
     },
     dash: {
       isDashing: false,
@@ -365,7 +394,7 @@ export function createKineticShadowWorld(): KineticShadowWorld {
     sparks: [],
     rain,
     blastRing: null,
-    eventLog: ['SYS::KINETIC_SHADOW PHASE_2 WEAPONS_ONLINE'],
+    eventLog: ['SYS::KINETIC_SHADOW PHASE_3 CYBERWARE_ONLINE'],
   }
 }
 
@@ -542,6 +571,104 @@ export function requestJump(world: KineticShadowWorld): void {
   world.player.jumpBufferTimer = 0.12
 }
 
+export function setDensityAnchorHeld(world: KineticShadowWorld, held: boolean): void {
+  world.cyberware.anchorHeld = held
+  if (!held && world.cyberware.isAnchored) {
+    deactivateDensityAnchor(world)
+  }
+}
+
+function activateDensityAnchor(world: KineticShadowWorld): void {
+  if (world.cyberware.isAnchored) return
+  world.cyberware.isAnchored = true
+  world.player.mass = 10.0
+  world.player.gravityScale = 5.0
+  logEvent(world, 'IMPLANT::DensityAnchor ACTIVE (mass=10x, grav=5x)')
+}
+
+function deactivateDensityAnchor(world: KineticShadowWorld): void {
+  if (!world.cyberware.isAnchored) return
+  world.cyberware.isAnchored = false
+  world.player.mass = 1.0
+  world.player.gravityScale = 1.0
+}
+
+export function triggerDensityAnchorSlamTest(world: KineticShadowWorld): void {
+  const p = world.player
+  // Drop operative high above the dynamic crate & sentinel cluster at x=16.2
+  p.x = 16.2
+  p.y = 8.4
+  p.vx = 0
+  p.vy = -4.0
+  p.isGrounded = false
+  world.dash.isDashing = false
+  world.cyberware.anchorHeld = true
+  activateDensityAnchor(world)
+}
+
+export function absorbCapacitorEnergy(world: KineticShadowWorld, incomingSpeed: number, source: string): void {
+  if (incomingSpeed <= 0) return
+  const added = incomingSpeed * 0.75
+  world.cyberware.capacitorStored = Math.min(
+    world.cyberware.capacitorMax,
+    world.cyberware.capacitorStored + added,
+  )
+  for (let i = 0; i < 8; i++) {
+    const a = Math.random() * Math.PI * 2
+    world.sparks.push({
+      x: world.player.x,
+      y: world.player.y,
+      vx: Math.cos(a) * 3.5,
+      vy: Math.sin(a) * 3.5,
+      alpha: 0.95,
+      color: '#C084FC',
+    })
+  }
+  logEvent(
+    world,
+    `CAPACITOR::STORED +${added.toFixed(1)} (${source}) -> ${world.cyberware.capacitorStored.toFixed(1)}`,
+  )
+}
+
+function dischargeCapacitor(world: KineticShadowWorld, dir: Vec2, multiplier: number): void {
+  if (world.cyberware.capacitorStored <= 0.05) return
+  const bonus = world.cyberware.capacitorStored * multiplier
+  world.cyberware.capacitorStored = 0
+  world.cyberware.capacitorDischarges += 1
+  world.cyberware.lastDischargedBonus = bonus
+
+  world.player.vx += (dir.x * bonus) / world.player.mass
+  world.player.vy += (dir.y * bonus) / world.player.mass
+
+  world.blastRing = {
+    x: world.player.x,
+    y: world.player.y,
+    radius: 0.25,
+    alpha: 1,
+    color: '#C084FC',
+  }
+  logEvent(world, `CAPACITOR::DISCHARGED +${bonus.toFixed(1)} N·s (RESET=0)`)
+}
+
+export function toggleFrictionlessChassis(world: KineticShadowWorld): void {
+  const next = !world.cyberware.frictionlessActive
+  world.cyberware.frictionlessActive = next
+  world.player.restitution = next ? 0.95 : 0.0
+  if (next) {
+    world.player.materialFriction = 0.0
+    world.player.linearDrag = 0.03
+    // Give a crisp ricochet impulse if standing still so the player immediately feels the bouncing projectile mode
+    if (Math.hypot(world.player.vx, world.player.vy) < 4.5) {
+      world.player.vx = world.player.facing * 12.5
+      world.player.vy = 9.5
+      world.player.isGrounded = false
+    }
+    logEvent(world, 'IMPLANT::FrictionlessChassis ON (friction=0.00, bounce=0.95)')
+  } else {
+    logEvent(world, 'IMPLANT::FrictionlessChassis OFF (constants restored)')
+  }
+}
+
 export function triggerDash(world: KineticShadowWorld, dirOverride?: number): boolean {
   const { dash, player } = world
   if (dash.isDashing || dash.cooldownTimer > 0) return false
@@ -567,6 +694,9 @@ export function triggerDash(world: KineticShadowWorld, dirOverride?: number): bo
   player.vx = 0
   player.vy = 0
   player.vx += (dirX * dash.dashImpulse) / player.mass
+
+  // Momentum Capacitor passive discharge on Dash
+  dischargeCapacitor(world, { x: dirX, y: 0 }, 1.0)
 
   world.afterimages.push({ x: player.x, y: player.y, facing: dirX, alpha: 0.85 })
   for (let i = 0; i < 10; i++) {
@@ -605,9 +735,15 @@ export function respawnOperative(world: KineticShadowWorld): void {
   p.vy = 0
   p.facing = 1
   p.gravityScale = 1.0
+  p.mass = 1.0
+  p.restitution = 0.0
   p.state = 'AIRBORNE'
   world.dash.isDashing = false
   world.dash.cooldownTimer = 0
+  world.cyberware.anchorHeld = false
+  world.cyberware.isAnchored = false
+  world.cyberware.capacitorStored = 0
+  world.cyberware.frictionlessActive = false
   world.dynamicTargets = createDefaultTargets()
   world.projectiles = []
   world.singularities = []
@@ -670,14 +806,26 @@ export function stepKineticShadow(world: KineticShadowWorld, dt: number): void {
     logEvent(world, `STATE::${prevState} -> ${player.state}`)
   }
 
-  // 3. State-driven PhysicsMaterial2D friction & linear drag
-  player.linearDrag = player.state === 'WALLSLIDING' ? WALL_SLIDE_DRAG : BASE_LINEAR_DRAG
-  player.materialFriction =
-    player.state === 'GROUNDED'
-      ? Math.abs(world.input.moveX) > 0.01
-        ? MOVING_GROUND_FRICTION
-        : STOPPING_GROUND_FRICTION
-      : AIRBORNE_FRICTION
+  // 2.5 Density Anchor airborne check
+  if (world.cyberware.anchorHeld && !player.isGrounded && !dash.isDashing && !world.cyberware.isAnchored) {
+    activateDensityAnchor(world)
+  }
+
+  // 3. State-driven PhysicsMaterial2D friction & linear drag (respecting Frictionless Chassis!)
+  if (world.cyberware.frictionlessActive) {
+    player.linearDrag = 0.03
+    player.materialFriction = 0.0
+    player.restitution = 0.95
+  } else {
+    player.linearDrag = player.state === 'WALLSLIDING' ? WALL_SLIDE_DRAG : BASE_LINEAR_DRAG
+    player.materialFriction =
+      player.state === 'GROUNDED'
+        ? Math.abs(world.input.moveX) > 0.01
+          ? MOVING_GROUND_FRICTION
+          : STOPPING_GROUND_FRICTION
+        : AIRBORNE_FRICTION
+    player.restitution = 0.0
+  }
 
   // 4. Horizontal force-based control (preserves recoil & explosion pushback)
   if (!dash.isDashing && player.wallJumpLockTimer <= 0) {
@@ -717,6 +865,7 @@ export function stepKineticShadow(world: KineticShadowWorld, dt: number): void {
       player.isGrounded = false
       player.jumpBufferTimer = 0
       logEvent(world, `JUMP::GROUND_IMPULSE(+${JUMP_IMPULSE.toFixed(1)})`)
+      dischargeCapacitor(world, { x: 0, y: 1 }, 0.85)
     } else if (player.state === 'WALLSLIDING' || player.isTouchingWall) {
       const dirX = player.wallNormalX !== 0 ? player.wallNormalX : -player.facing
       player.facing = dirX
@@ -726,6 +875,8 @@ export function stepKineticShadow(world: KineticShadowWorld, dt: number): void {
       player.jumpBufferTimer = 0
       player.state = 'AIRBORNE'
       logEvent(world, `JUMP::WALL_IMPULSE(normalX=${dirX > 0 ? '+1' : '-1'})`)
+      const len = Math.hypot(dirX * 0.65, 1)
+      dischargeCapacitor(world, { x: (dirX * 0.65) / len, y: 1 / len }, 0.85)
     }
   }
 
@@ -735,13 +886,64 @@ export function stepKineticShadow(world: KineticShadowWorld, dt: number): void {
   player.vx *= dragFactor
   player.vy *= dragFactor
 
-  if (player.state === 'GROUNDED' && Math.abs(world.input.moveX) <= 0.01) {
+  if (player.state === 'GROUNDED' && !world.cyberware.frictionlessActive && Math.abs(world.input.moveX) <= 0.01) {
     player.vx *= Math.max(0, 1 - player.materialFriction * 3.5 * dt)
   }
 
+  const preFallSpeed = -player.vy
   player.x += player.vx * dt
   player.y += player.vy * dt
-  resolveBodyAgainstBlocks(player, world.blocks)
+  const playerHit = resolveBodyAgainstBlocks(player, world.blocks, false, player.restitution)
+
+  if (playerHit.bounced && world.cyberware.frictionlessActive) {
+    world.cyberware.bounceCount += 1
+    for (let i = 0; i < 6; i++) {
+      world.sparks.push({
+        x: player.x,
+        y: player.y,
+        vx: (Math.random() - 0.5) * 6,
+        vy: (Math.random() - 0.5) * 6,
+        alpha: 0.9,
+        color: '#00F0FF',
+      })
+    }
+  }
+
+  // Density Anchor ground slam OverlapCircle shockwave!
+  if (playerHit.landedGround && world.cyberware.isAnchored) {
+    world.cyberware.anchorHeld = false
+    deactivateDensityAnchor(world)
+    executeDensityAnchorSlam(world, { x: player.x, y: player.y - player.height * 0.5 })
+  }
+
+  // Momentum Capacitor passive fall-damage charge
+  if (playerHit.landedGround && preFallSpeed >= 10.0) {
+    absorbCapacitorEnergy(world, preFallSpeed, 'FALL_IMPACT')
+  }
+
+  // Frictionless Chassis lethal bouncing projectile ram against dynamic targets
+  if (world.cyberware.frictionlessActive) {
+    const pSpeed = Math.hypot(player.vx, player.vy)
+    if (pSpeed >= 6.5) {
+      for (const tgt of world.dynamicTargets) {
+        if (
+          Math.abs(player.x - tgt.x) < (player.width + tgt.width) * 0.55 &&
+          Math.abs(player.y - tgt.y) < (player.height + tgt.height) * 0.55
+        ) {
+          const dx = tgt.x - player.x || player.facing
+          const dy = tgt.y - player.y + 0.5
+          const len = Math.max(0.2, Math.hypot(dx, dy))
+          const imp = pSpeed * 1.25
+          tgt.vx += ((dx / len) * imp) / tgt.mass
+          tgt.vy += ((dy / len) * imp) / tgt.mass
+          tgt.angularVel += (dx >= 0 ? -1 : 1) * 8
+          player.vx *= -0.85
+          world.cyberware.bounceCount += 1
+          logEvent(world, `RAM::FrictionlessChassis -> ${tgt.label} (${imp.toFixed(1)} N·s)`)
+        }
+      }
+    }
+  }
 
   if (player.y < -2) {
     respawnOperative(world)
@@ -999,13 +1201,55 @@ function stepDynamicTargets(world: KineticShadowWorld, dt: number): void {
   }
 }
 
+function executeDensityAnchorSlam(world: KineticShadowWorld, origin: Vec2): void {
+  const slamRadius = 5.5
+  let affected = 0
+
+  for (const tgt of world.dynamicTargets) {
+    const dx = tgt.x - origin.x
+    const dy = tgt.y - origin.y
+    const dist = Math.hypot(dx, dy)
+    if (dist <= slamRadius) {
+      const falloff = 1 - Math.min(1, dist / slamRadius) * 0.5
+      const dirX = Math.abs(dx) > 0.05 ? Math.sign(dx) : 0
+      tgt.vx += (dirX * 10.0 * falloff) / tgt.mass
+      tgt.vy += (22.0 * falloff) / tgt.mass
+      tgt.angularVel += (dirX || 1) * 9.0
+      affected++
+    }
+  }
+
+  world.cyberware.anchorSlamCount += 1
+  world.cyberware.lastSlamTargetsHit = affected
+  world.blastRing = { x: origin.x, y: origin.y, radius: 0.4, alpha: 1, color: '#FFB800' }
+
+  for (let i = 0; i < 20; i++) {
+    const a = (Math.PI * i) / 19
+    const spd = 5 + Math.random() * 10
+    world.sparks.push({
+      x: origin.x,
+      y: origin.y + 0.1,
+      vx: Math.cos(a) * spd,
+      vy: Math.sin(a) * spd,
+      alpha: 1,
+      color: '#FFB800',
+    })
+  }
+
+  logEvent(world, `SLAM::OverlapCircle(r=${slamRadius}) LAUNCHED x${affected} TARGETS`)
+}
+
 function resolveBodyAgainstBlocks(
   body: { x: number; y: number; width: number; height: number; vx: number; vy: number },
   blocks: SolidBlock[],
   groundFriction = false,
-): void {
+  restitution = 0,
+): { landedGround: boolean; bounced: boolean } {
   const hw = body.width * 0.5
   const hh = body.height * 0.5
+  let landedGround = false
+  let bounced = false
+
   for (const b of blocks) {
     const bhw = b.width * 0.5
     const bhh = b.height * 0.5
@@ -1017,23 +1261,54 @@ function resolveBodyAgainstBlocks(
       if (oy <= ox) {
         if (dy >= 0) {
           body.y = b.y + bhh + hh
-          if (body.vy < 0) body.vy = 0
+          if (body.vy < -0.5) landedGround = true
+          if (body.vy < 0) {
+            if (restitution > 0.1 && Math.abs(body.vy) > 2.0) {
+              body.vy = -body.vy * restitution
+              bounced = true
+            } else {
+              body.vy = 0
+            }
+          }
           if (groundFriction) body.vx *= 0.86
         } else {
           body.y = b.y - bhh - hh
-          if (body.vy > 0) body.vy = 0
+          if (body.vy > 0) {
+            if (restitution > 0.1 && Math.abs(body.vy) > 2.0) {
+              body.vy = -body.vy * restitution
+              bounced = true
+            } else {
+              body.vy = 0
+            }
+          }
         }
       } else {
         if (dx >= 0) {
           body.x = b.x + bhw + hw
-          if (body.vx < 0) body.vx = 0
+          if (body.vx < 0) {
+            if (restitution > 0.1 && Math.abs(body.vx) > 2.0) {
+              body.vx = -body.vx * restitution
+              bounced = true
+            } else {
+              body.vx = 0
+            }
+          }
         } else {
           body.x = b.x - bhw - hw
-          if (body.vx > 0) body.vx = 0
+          if (body.vx > 0) {
+            if (restitution > 0.1 && Math.abs(body.vx) > 2.0) {
+              body.vx = -body.vx * restitution
+              bounced = true
+            } else {
+              body.vx = 0
+            }
+          }
         }
       }
     }
   }
+
+  return { landedGround, bounced }
 }
 
 function checkBoxCastGround(world: KineticShadowWorld): boolean {

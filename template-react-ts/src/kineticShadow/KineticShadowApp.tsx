@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  absorbCapacitorEnergy,
   createKineticShadowWorld,
   equipWeapon,
   fireCurrentWeapon,
   reloadCurrentWeapon,
   requestJump,
   respawnOperative,
+  setDensityAnchorHeld,
   stepKineticShadow,
+  toggleFrictionlessChassis,
   triggerDash,
+  triggerDensityAnchorSlamTest,
   triggerGravBlackHoleTest,
   triggerRecoilJumpTest,
   updateAimWorld,
@@ -66,13 +70,22 @@ export function KineticShadowApp() {
         keysRef.current.left = true
       } else if (e.code === 'KeyD' || e.code === 'ArrowRight') {
         keysRef.current.right = true
+      } else if (e.code === 'KeyS' || e.code === 'ArrowDown') {
+        setDensityAnchorHeld(world, true)
+      } else if (e.code === 'KeyF') {
+        toggleFrictionlessChassis(world)
+        setSnapshot(structuredClone(world))
       } else if (e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'Space') {
         e.preventDefault()
         requestJump(world)
       } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
         e.preventDefault()
-        triggerDash(world)
-        setSnapshot(structuredClone(world))
+        if (!world.player.isGrounded && world.dash.cooldownTimer > 0) {
+          setDensityAnchorHeld(world, true)
+        } else {
+          triggerDash(world)
+          setSnapshot(structuredClone(world))
+        }
       } else if (e.code === 'Digit1') {
         equipWeapon(world, 0)
         setSnapshot(structuredClone(world))
@@ -86,8 +99,12 @@ export function KineticShadowApp() {
     }
 
     const onKeyUp = (e: KeyboardEvent) => {
+      const world = worldRef.current
       if (e.code === 'KeyA' || e.code === 'ArrowLeft') keysRef.current.left = false
       else if (e.code === 'KeyD' || e.code === 'ArrowRight') keysRef.current.right = false
+      else if (e.code === 'KeyS' || e.code === 'ArrowDown' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        setDensityAnchorHeld(world, false)
+      }
     }
 
     window.addEventListener('keydown', onKeyDown)
@@ -113,7 +130,7 @@ export function KineticShadowApp() {
       <header className="ks-topbar">
         <div className="ks-brand">
           <span className="ks-badge">URP 2D // SILHOUETTE</span>
-          <h1>KINETIC SHADOW // PHASE 1–2 WEAPONS &amp; PHYSICS</h1>
+          <h1>KINETIC SHADOW // PHASE 1–3 CYBERWARE IMPLANTS</h1>
         </div>
         <div className="ks-keys">
           <span>
@@ -126,13 +143,13 @@ export function KineticShadowApp() {
             <kbd>SHIFT</kbd> Dash
           </span>
           <span>
-            <kbd>1</kbd>/<kbd>2</kbd> Weapons
+            Hold <kbd>S</kbd> Anchor Slam
           </span>
           <span>
-            <kbd>LMB</kbd> Aim &amp; Fire
+            <kbd>F</kbd> Frictionless
           </span>
           <span>
-            <kbd>R</kbd> Reload
+            <kbd>1</kbd>/<kbd>2</kbd> + <kbd>LMB</kbd> Fire
           </span>
         </div>
       </header>
@@ -140,9 +157,9 @@ export function KineticShadowApp() {
       <main className="ks-workspace">
         <div className="ks-viewport">
           <div className="ks-tabbar">
-            <span># SECTOR_02 // RECOIL_TRAVERSAL &amp; GRAV_SINGULARITY</span>
+            <span># SECTOR_03 // CYBERWARE_PHYSICAL_LAW_OVERRIDES</span>
             <span className="ks-meta">
-              IWeapon + WeaponController + Handcannon + GravRifle + Projectile
+              ImplantManager + DensityAnchor + MomentumCapacitor + FrictionlessChassis
             </span>
           </div>
           <SilhouetteCanvas
@@ -168,6 +185,18 @@ export function KineticShadowApp() {
           }}
           onGravBlackHoleTest={() => {
             triggerGravBlackHoleTest(worldRef.current)
+            setSnapshot(structuredClone(worldRef.current))
+          }}
+          onAnchorSlamTest={() => {
+            triggerDensityAnchorSlamTest(worldRef.current)
+            setSnapshot(structuredClone(worldRef.current))
+          }}
+          onChargeCapacitorTest={() => {
+            absorbCapacitorEnergy(worldRef.current, 16.0, 'BLOCKED_SLUG')
+            setSnapshot(structuredClone(worldRef.current))
+          }}
+          onToggleFrictionless={() => {
+            toggleFrictionlessChassis(worldRef.current)
             setSnapshot(structuredClone(worldRef.current))
           }}
           onJump={() => {

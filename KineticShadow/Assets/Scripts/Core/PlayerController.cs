@@ -164,6 +164,7 @@ namespace KineticShadow.Core
         public event Action<PlayerMovementState, PlayerMovementState> OnStateChanged;
         public event Action OnJumped;
         public event Action<int> OnWallJumped;
+        public event Action<Collision2D> OnPlayerCollisionEnter2D;
 
         private void Reset()
         {
@@ -180,6 +181,11 @@ namespace KineticShadow.Core
                 bounciness = baseBounciness
             };
             playerCollider.sharedMaterial = runtimePhysicsMaterial;
+        }
+
+        private void OnCollisionEnter2D(Collision2D collision)
+        {
+            OnPlayerCollisionEnter2D?.Invoke(collision);
         }
 
         private void OnDestroy()

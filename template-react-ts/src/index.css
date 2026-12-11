@@ -203,6 +203,37 @@ kbd {
   color: #ff2a3c !important;
 }
 
+.ks-amber {
+  color: #ffb800 !important;
+}
+
+.ks-violet {
+  color: #c084fc !important;
+}
+
+.ks-bar-violet {
+  background: #c084fc;
+  box-shadow: 0 0 8px #c084fc;
+}
+
+.ks-btn-amber {
+  border-color: #ffb800;
+  color: #ffb800;
+}
+
+.ks-btn-amber:hover {
+  background: rgba(255, 184, 0, 0.14);
+}
+
+.ks-btn-violet {
+  border-color: #c084fc;
+  color: #c084fc;
+}
+
+.ks-btn-violet:hover {
+  background: rgba(192, 132, 252, 0.14);
+}
+
 .ks-bar {
   width: 100%;
   height: 5px;

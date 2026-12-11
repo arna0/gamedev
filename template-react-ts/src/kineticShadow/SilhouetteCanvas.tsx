@@ -312,10 +312,52 @@ function drawLimboCyberScene(
   ctx.stroke()
   ctx.restore()
 
-  // 12. PURE SOLID BLACK (#000000) Operative Silhouette + Weapon Barrel + Glowing Cyan Visor
+  // 12. PURE SOLID BLACK (#000000) Operative Silhouette + Cyberware Auras + Weapon Barrel
   const pw = p.width * sx
   const ph = p.height * sy
   ctx.save()
+
+  // Phase 3 Cyberware Visual Accents:
+  // - Density Anchor: heavy amber downward gravity cone
+  if (world.cyberware.isAnchored) {
+    ctx.save()
+    ctx.strokeStyle = '#FFB800'
+    ctx.shadowColor = '#FFB800'
+    ctx.shadowBlur = 18
+    ctx.lineWidth = 2.5
+    ctx.beginPath()
+    ctx.moveTo(pc.x - pw * 0.9, pc.y - ph * 0.65)
+    ctx.lineTo(pc.x, pc.y + ph * 0.85)
+    ctx.lineTo(pc.x + pw * 0.9, pc.y - ph * 0.65)
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  // - Momentum Capacitor: pulsing violet energy ring proportional to charge
+  if (world.cyberware.capacitorStored > 0.1) {
+    const pct = world.cyberware.capacitorStored / world.cyberware.capacitorMax
+    ctx.save()
+    ctx.strokeStyle = '#C084FC'
+    ctx.shadowColor = '#C084FC'
+    ctx.shadowBlur = 14
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.arc(pc.x, pc.y, Math.max(pw, ph) * 0.62, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct)
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  // - Frictionless Chassis: razor-sharp glowing cyan wireframe shell
+  if (world.cyberware.frictionlessActive) {
+    ctx.save()
+    ctx.strokeStyle = '#00F0FF'
+    ctx.shadowColor = '#00F0FF'
+    ctx.shadowBlur = 16
+    ctx.lineWidth = 2
+    ctx.strokeRect(pc.x - pw * 0.58, pc.y - ph * 0.56, pw * 1.16, ph * 1.12)
+    ctx.restore()
+  }
+
   ctx.fillStyle = '#000000'
   drawOperativeSilhouette(ctx, pc.x, pc.y, pw, ph, p.facing, p.state === 'DASHING')
 
@@ -331,10 +373,16 @@ function drawLimboCyberScene(
   ctx.fillRect(equipped.kind === 'handcannon' ? 16 : 20, -2, 4, 3)
   ctx.restore()
 
-  // Glowing Cyan Visor
+  // Glowing Cyan/Amber/Violet Visor
   const eyeX = pc.x + p.facing * (pw * 0.16)
   const eyeY = pc.y - ph * 0.3
-  ctx.fillStyle = p.state === 'DASHING' ? '#FF2A3C' : '#00F0FF'
+  ctx.fillStyle = world.cyberware.isAnchored
+    ? '#FFB800'
+    : p.state === 'DASHING'
+      ? '#FF2A3C'
+      : world.cyberware.capacitorStored > 0.1
+        ? '#C084FC'
+        : '#00F0FF'
   ctx.shadowColor = ctx.fillStyle
   ctx.shadowBlur = 10
   ctx.fillRect(eyeX - 3, eyeY - 1.5, 6, 2.5)
