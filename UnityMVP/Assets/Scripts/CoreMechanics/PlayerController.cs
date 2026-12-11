@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -46,6 +47,12 @@ namespace CurvePlatformer.Core
         private readonly RaycastHit2D[] groundCastHits = new RaycastHit2D[4];
 
         private bool jumpRequested;
+
+        /// <summary>
+        /// Raised on 2D physics collision enter so Visuals (e.g., ImpactCameraShake)
+        /// can react without coupling Core Mechanics to camera or VFX components.
+        /// </summary>
+        public event Action<Collision2D> OnPlayerCollisionEnter2D;
 
         public bool IsGrounded { get; private set; }
 
@@ -131,6 +138,11 @@ namespace CurvePlatformer.Core
             }
 
             rb.AddForce(Vector2.up * jumpImpulse, ForceMode2D.Impulse);
+        }
+
+        private void OnCollisionEnter2D(Collision2D collision)
+        {
+            OnPlayerCollisionEnter2D?.Invoke(collision);
         }
 
         private void ConfigurePhysicsComponents()

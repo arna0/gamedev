@@ -6,8 +6,10 @@ import {
   selectPlatformById,
   setTacticalPause,
   stepFixedPhysics,
+  triggerCatapultTest,
   triggerPlayerJump,
   updateSelectedPlatformMiddleKeyframe,
+  updateVisualFeedback,
   type GameWorldState,
   type Vec2,
 } from './core/physicsSim'
@@ -39,6 +41,9 @@ export function App() {
         accumulator -= stepDt
         steps++
       }
+
+      // Phase 4: Unscaled camera shake & impact ring update
+      updateVisualFeedback(world, rawDt)
 
       hudTimer += rawDt
       if (hudTimer >= 0.06) {
@@ -118,6 +123,13 @@ export function App() {
     setSnapshot(structuredClone(world))
   }
 
+  const handleTestImpactButton = () => {
+    const world = worldRef.current
+    pauseLatchRef.current = false
+    triggerCatapultTest(world)
+    setSnapshot(structuredClone(world))
+  }
+
   const handleSelectFromHierarchy = (id: string | null) => {
     const world = worldRef.current
     if (!world.isTacticalPause) {
@@ -139,7 +151,7 @@ export function App() {
       <header className="editor-topbar">
         <div className="brand">
           <span className="badge">URP 2D // CYBER-DEVTOOLS</span>
-          <h1>CURVE_KINETIC // PHASE 1–3 LIVE SANDBOX</h1>
+          <h1>CURVE_KINETIC // PHASE 1–4 LIVE SANDBOX</h1>
         </div>
         <div className="controls-hint">
           <span>
@@ -162,7 +174,7 @@ export function App() {
           <div className="pane-tabbar">
             <span className="tab active"># Scene // 2D Physics Runtime</span>
             <span className="tab-meta">
-              Unity C# Mirror: PlayerController + CurvePlatform + GameManager + CurveEditorUI
+              Unity Mirror: Player + CurvePlatform + GameManager + CurveEditorUI + Trail + Shake
             </span>
           </div>
           <CyberCanvas worldRef={worldRef} onCanvasClickWorld={handleCanvasClickWorld} />
@@ -173,6 +185,7 @@ export function App() {
           onTogglePauseButton={handleTogglePauseButton}
           onJumpButton={handleJumpButton}
           onRespawnButton={handleRespawnButton}
+          onTestImpactButton={handleTestImpactButton}
           onSelectPlatformFromHierarchy={handleSelectFromHierarchy}
           onMiddleKeyframeChange={handleMiddleKeyframeChange}
         />

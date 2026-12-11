@@ -124,8 +124,9 @@ kbd {
   padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   font-size: 12px;
+  user-select: none;
 }
 
 .panel-header {
@@ -258,6 +259,35 @@ button:hover {
   width: 100%;
   accent-color: #39ff14;
   cursor: pointer;
+}
+
+.neon-hot {
+  color: #ff6b14 !important;
+}
+
+.btn-hot {
+  border-color: #ff6b14;
+  color: #ff6b14;
+}
+
+.btn-hot:hover {
+  border-color: #ff2414;
+  color: #ff2414;
+  background: rgba(255, 36, 20, 0.12);
+}
+
+.swatch-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.color-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
 }
 
 .keyframe-readout {

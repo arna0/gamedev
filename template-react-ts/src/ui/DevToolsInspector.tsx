@@ -1,4 +1,5 @@
 import type { CurvePlatformState, GameWorldState } from '../core/physicsSim'
+import { computeTrailColor } from '../visuals/CyberCanvas'
 import { CurveEditorPanel } from './CurveEditorPanel'
 
 interface DevToolsInspectorProps {
@@ -6,6 +7,7 @@ interface DevToolsInspectorProps {
   onTogglePauseButton: () => void
   onJumpButton: () => void
   onRespawnButton: () => void
+  onTestImpactButton: () => void
   onSelectPlatformFromHierarchy: (id: string | null) => void
   onMiddleKeyframeChange: (time: number, value: number) => void
 }
@@ -15,6 +17,7 @@ export function DevToolsInspector({
   onTogglePauseButton,
   onJumpButton,
   onRespawnButton,
+  onTestImpactButton,
   onSelectPlatformFromHierarchy,
   onMiddleKeyframeChange,
 }: DevToolsInspectorProps) {
@@ -24,6 +27,7 @@ export function DevToolsInspector({
 
   const playerSpeed = Math.hypot(snapshot.player.velocity.x, snapshot.player.velocity.y)
   const kineticEnergy = 0.5 * playerSpeed * playerSpeed
+  const trailInfo = computeTrailColor(playerSpeed)
 
   return (
     <aside className="inspector-panel">
@@ -64,6 +68,14 @@ export function DevToolsInspector({
           </button>
           <button type="button" onClick={onRespawnButton} data-testid="respawn-btn">
             Respawn
+          </button>
+          <button
+            type="button"
+            className="btn-hot"
+            onClick={onTestImpactButton}
+            data-testid="test-impact-btn"
+          >
+            Test Launch Impact
           </button>
         </div>
       </section>
@@ -119,6 +131,42 @@ export function DevToolsInspector({
               <span className="tag">{p.movementCurve.name}</span>
             </button>
           ))}
+        </div>
+      </section>
+
+      {/* Phase 4: Visual Polish & Kinetic Feedback */}
+      <section className="inspector-section" data-testid="visual-feedback-panel">
+        <h3>Visuals &amp; Kinetic Feedback (Phase 4)</h3>
+        <div className="kv-grid">
+          <span>TrailController Speed</span>
+          <strong data-testid="trail-speed">{playerSpeed.toFixed(2)} u/s</strong>
+          <span>Trail Heat / Width</span>
+          <strong className="swatch-row">
+            <span
+              className="color-swatch"
+              data-testid="trail-color-swatch"
+              style={{ background: trailInfo.color, boxShadow: `0 0 8px ${trailInfo.color}` }}
+            />
+            <span data-testid="trail-heat">{(trailInfo.normalized * 100).toFixed(0)}%</span> /{' '}
+            {trailInfo.width.toFixed(1)}px
+          </strong>
+          <span>Impact Shakes Fired</span>
+          <strong
+            data-testid="impact-count"
+            className={snapshot.cameraShake.impactCount > 0 ? 'neon-hot' : 'muted'}
+          >
+            {snapshot.cameraShake.impactCount}
+          </strong>
+          <span>Last Impact Platform</span>
+          <strong data-testid="last-impact-platform">
+            {snapshot.cameraShake.lastImpactPlatform}
+          </strong>
+          <span>Last Force / Amp / Dur</span>
+          <strong data-testid="last-impact-metrics">
+            {snapshot.cameraShake.lastImpactForce.toFixed(1)} u/s ·{' '}
+            {snapshot.cameraShake.lastAmplitude.toFixed(1)}px ·{' '}
+            {snapshot.cameraShake.lastDuration.toFixed(2)}s
+          </strong>
         </div>
       </section>
 

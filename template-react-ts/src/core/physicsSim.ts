@@ -40,6 +40,33 @@ export interface CurvePlatformState {
   baseColor: string
 }
 
+export interface TrailSample {
+  x: number
+  y: number
+  speed: number
+}
+
+export interface CameraShakeState {
+  active: boolean
+  elapsed: number
+  duration: number
+  amplitude: number
+  offsetX: number
+  offsetY: number
+  lastImpactForce: number
+  lastImpactPlatform: string
+  lastAmplitude: number
+  lastDuration: number
+  impactCount: number
+}
+
+export interface ImpactRing {
+  x: number
+  y: number
+  radius: number
+  alpha: number
+}
+
 export interface PlayerState {
   position: Vec2
   width: number
@@ -49,7 +76,8 @@ export interface PlayerState {
   autoMoveForce: number
   maxAutoMoveSpeed: number
   jumpImpulse: number
-  trail: Vec2[]
+  trail: TrailSample[]
+  activePlatformContacts: string[]
 }
 
 export interface GameWorldState {
@@ -65,11 +93,20 @@ export interface GameWorldState {
   player: PlayerState
   platforms: CurvePlatformState[]
   staticGeometry: StaticBox[]
+  // Phase 4 Visuals & Kinetic Feedback
+  cameraShake: CameraShakeState
+  impactRing: ImpactRing | null
 }
 
 const DEFAULT_FIXED_DT = 0.02
 const TACTICAL_TIME_SCALE = 0.05
 const GRAVITY = -22
+const IMPACT_VELOCITY_THRESHOLD = 4.2
+const MAX_IMPACT_VELOCITY = 18.0
+const MIN_SHAKE_AMPLITUDE_PX = 4
+const MAX_SHAKE_AMPLITUDE_PX = 20
+const MIN_SHAKE_DURATION = 0.12
+const MAX_SHAKE_DURATION = 0.36
 
 function lerpUnclamped(a: number, b: number, t: number): number {
   return a + (b - a) * t
@@ -167,6 +204,7 @@ export function createInitialWorld(): GameWorldState {
       maxAutoMoveSpeed: 4.4,
       jumpImpulse: 10.2,
       trail: [],
+      activePlatformContacts: [],
     },
     platforms,
     staticGeometry: [
@@ -174,6 +212,20 @@ export function createInitialWorld(): GameWorldState {
       { id: 'floor_mid', x: 10.0, y: 0.6, width: 5.0, height: 0.8 },
       { id: 'floor_right', x: 17.8, y: 0.6, width: 4.4, height: 0.8 },
     ],
+    cameraShake: {
+      active: false,
+      elapsed: 0,
+      duration: 0,
+      amplitude: 0,
+      offsetX: 0,
+      offsetY: 0,
+      lastImpactForce: 0,
+      lastImpactPlatform: 'NONE',
+      lastAmplitude: 0,
+      lastDuration: 0,
+      impactCount: 0,
+    },
+    impactRing: null,
   }
 }
 
@@ -199,6 +251,110 @@ export function respawnPlayer(world: GameWorldState): void {
   world.player.velocity = { x: 0, y: 0 }
   world.player.isGrounded = false
   world.player.trail = []
+  world.player.activePlatformContacts = []
+}
+
+/**
+ * Triggers a proportional camera shake (mirrors ImpactCameraShake.TriggerShakeFromImpact).
+ */
+export function triggerImpactCameraShake(
+  world: GameWorldState,
+  impactVelocity: number,
+  platformName: string,
+  contactPoint: Vec2,
+): void {
+  if (impactVelocity < IMPACT_VELOCITY_THRESHOLD) return
+
+  const denom = Math.max(0.01, MAX_IMPACT_VELOCITY - IMPACT_VELOCITY_THRESHOLD)
+  const normalizedForce = Math.max(0, Math.min(1, (impactVelocity - IMPACT_VELOCITY_THRESHOLD) / denom))
+
+  const amplitude = MIN_SHAKE_AMPLITUDE_PX + (MAX_SHAKE_AMPLITUDE_PX - MIN_SHAKE_AMPLITUDE_PX) * normalizedForce
+  const duration = MIN_SHAKE_DURATION + (MAX_SHAKE_DURATION - MIN_SHAKE_DURATION) * normalizedForce
+
+  world.cameraShake = {
+    active: true,
+    elapsed: 0,
+    duration,
+    amplitude,
+    offsetX: 0,
+    offsetY: 0,
+    lastImpactForce: impactVelocity,
+    lastImpactPlatform: platformName,
+    lastAmplitude: amplitude,
+    lastDuration: duration,
+    impactCount: world.cameraShake.impactCount + 1,
+  }
+
+  world.impactRing = {
+    x: contactPoint.x,
+    y: contactPoint.y,
+    radius: 0.25,
+    alpha: 1,
+  }
+}
+
+/**
+ * Advances active camera shake & impact ring using unscaled deltaTime.
+ */
+export function updateVisualFeedback(world: GameWorldState, unscaledDt: number): void {
+  const shake = world.cameraShake
+  if (shake.active) {
+    shake.elapsed += unscaledDt
+    if (shake.elapsed >= shake.duration) {
+      shake.active = false
+      shake.offsetX = 0
+      shake.offsetY = 0
+    } else {
+      const progress = shake.elapsed / shake.duration
+      const damper = 1 - progress
+      const currentAmp = shake.amplitude * damper * damper
+      const angle = Math.random() * Math.PI * 2
+      shake.offsetX = Math.cos(angle) * currentAmp
+      shake.offsetY = Math.sin(angle) * currentAmp
+    }
+  }
+
+  if (world.impactRing) {
+    world.impactRing.radius += unscaledDt * 5.2
+    world.impactRing.alpha -= unscaledDt * 2.4
+    if (world.impactRing.alpha <= 0) {
+      world.impactRing = null
+    }
+  }
+}
+
+/**
+ * Positions the player for an immediate high-velocity CurvePlatform catapult collision
+ * to test TrailController (neon red/orange) and ImpactCameraShake live.
+ */
+export function triggerCatapultTest(world: GameWorldState): void {
+  setTacticalPause(world, false)
+  const plat = world.platforms[0]
+  if (!plat) return
+
+  // Set platform into its rapid upward whip phase and launch the player from contact
+  plat.currentTime = plat.duration * 0.72
+  const pp = pingPong(plat.currentTime, plat.duration)
+  plat.normalizedTime = pp / plat.duration
+  plat.evaluatedValue = evaluateCurve(plat.movementCurve, plat.normalizedTime)
+  plat.position = {
+    x: lerpUnclamped(plat.startPoint.x, plat.endPoint.x, plat.evaluatedValue),
+    y: lerpUnclamped(plat.startPoint.y, plat.endPoint.y, plat.evaluatedValue),
+  }
+
+  world.player.position = {
+    x: plat.position.x,
+    y: plat.position.y + plat.height * 0.5 + world.player.height * 0.5 + 0.05,
+  }
+  world.player.velocity = { x: 8.8, y: 12.6 }
+  world.player.isGrounded = false
+  world.player.activePlatformContacts = []
+
+  const impactForce = Math.hypot(world.player.velocity.x - plat.velocity.x, world.player.velocity.y - plat.velocity.y)
+  triggerImpactCameraShake(world, Math.max(impactForce, 14.2), plat.name, {
+    x: plat.position.x,
+    y: plat.position.y + plat.height * 0.5,
+  })
 }
 
 /**
@@ -310,7 +466,12 @@ export function stepFixedPhysics(world: GameWorldState): void {
   }
 
   // 4. Resolve AABB collisions against Kinematic CurvePlatforms with kinetic energy transfer
+  const currentContacts: string[] = []
   for (const plat of world.platforms) {
+    const preRelSpeed = Math.hypot(
+      player.velocity.x - plat.velocity.x,
+      player.velocity.y - plat.velocity.y,
+    )
     const hit = resolveBoxCollision(
       player,
       pHalfW,
@@ -322,6 +483,16 @@ export function stepFixedPhysics(world: GameWorldState): void {
       plat.velocity.x,
       plat.velocity.y,
     )
+    if (hit !== 'none') {
+      currentContacts.push(plat.id)
+      const wasInContact = player.activePlatformContacts.includes(plat.id)
+      if (!wasInContact) {
+        triggerImpactCameraShake(world, preRelSpeed, plat.name, {
+          x: player.position.x,
+          y: player.position.y - pHalfH,
+        })
+      }
+    }
     if (hit === 'top') {
       // Transfer horizontal & upward kinetic momentum from Kinematic MovePosition velocity
       player.velocity.x = Math.max(player.velocity.x, plat.velocity.x * 0.92 + player.autoMoveForce * dt)
@@ -335,19 +506,19 @@ export function stepFixedPhysics(world: GameWorldState): void {
       }
     }
   }
+  player.activePlatformContacts = currentContacts
 
   // Wrap around arena horizontally or respawn if fallen into pit
   if (player.position.x > world.worldWidth + 0.6 || player.position.y < -1.5) {
     respawnPlayer(world)
   }
 
-  // Record kinetic trail
+  // Record kinetic trail sample with speed for TrailController (Phase 4)
   world.stepCount++
-  if (world.stepCount % 2 === 0) {
-    player.trail.push({ ...player.position })
-    if (player.trail.length > 36) {
-      player.trail.shift()
-    }
+  const speed = Math.hypot(player.velocity.x, player.velocity.y)
+  player.trail.push({ x: player.position.x, y: player.position.y, speed })
+  if (player.trail.length > 42) {
+    player.trail.shift()
   }
 }
 
