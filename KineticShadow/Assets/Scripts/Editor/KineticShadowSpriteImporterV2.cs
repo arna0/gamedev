@@ -12,15 +12,16 @@ using KineticShadow.Escape;
 namespace KineticShadow.EditorTools
 {
     /// <summary>
-    /// Slices d8f1fe-2-new_version.png, fb1226-5-extra.png, and parkour_expansion_v3.png (Nano Banana)
-    /// using Unity's ISpriteEditorDataProvider, generates PlayerAnimator.controller with full BlendTree & clips,
-    /// and populates Assets/_Project/SpriteVault.asset.
+    /// Slices REFF45B007.png, d8f1fe-2-new_version.png, fb1226-5-extra.png, and parkour_expansion_v3.png
+    /// using Unity's ISpriteEditorDataProvider, builds PlayerAnimator.controller, and populates
+    /// Assets/_Project/SpriteVault.asset with 100% real silhouette artwork.
     /// </summary>
     public static class KineticShadowSpriteImporterV2
     {
         private const int SheetHeightV2 = 576;
         private const int SheetHeightV3 = 756;
 
+        public const string ReffSheetPath = "Assets/Sprites/REFF45B007.png";
         public const string AnimSheetPath = "Assets/Sprites/d8f1fe-2-new_version.png";
         public const string GearSheetPath = "Assets/Sprites/fb1226-5-extra.png";
         public const string ParkourV3Path = "Assets/Sprites/parkour_expansion_v3.png";
@@ -50,9 +51,47 @@ namespace KineticShadow.EditorTools
             public Rect ToUnityRect(int sheetHeight) => new Rect(X, sheetHeight - (YTop + H), W, H);
         }
 
+        // Exact pixel-scanned bounds from REFF45B007.png (1024x576, PPU=68 matches V2 82px/100PPU 1:1)
+        private static readonly SliceSpec[] ReffSlices =
+        {
+            // Row 1: Real 6-Frame Alternating Run Cycle
+            new SliceSpec("Reff_Run_01", 82, 65, 45, 52, 0.50f, 0.0f),
+            new SliceSpec("Reff_Run_02", 130, 62, 41, 55, 0.50f, 0.0f),
+            new SliceSpec("Reff_Run_03", 172, 62, 41, 55, 0.50f, 0.0f),
+            new SliceSpec("Reff_Run_04", 218, 60, 36, 57, 0.50f, 0.0f),
+            new SliceSpec("Reff_Run_05", 255, 60, 43, 57, 0.50f, 0.0f),
+            new SliceSpec("Reff_Run_06", 299, 60, 43, 57, 0.50f, 0.0f),
+
+            // Row 2: Run & Shoot (01-03), Recoil Fire (01-03), Density Anchor Drop (01-03)
+            new SliceSpec("Reff_RunShoot_01", 201, 184, 45, 56, 0.48f, 0.0f),
+            new SliceSpec("Reff_RunShoot_02", 252, 183, 58, 57, 0.48f, 0.0f),
+            new SliceSpec("Reff_RunShoot_03", 315, 183, 60, 57, 0.48f, 0.0f),
+
+            new SliceSpec("Reff_Recoil_01", 395, 183, 41, 57, 0.45f, 0.0f),
+            new SliceSpec("Reff_Recoil_02", 448, 183, 39, 57, 0.45f, 0.0f),
+            new SliceSpec("Reff_Recoil_03", 500, 183, 40, 57, 0.45f, 0.0f),
+
+            new SliceSpec("Reff_Density_01", 771, 180, 27, 43, 0.50f, 0.0f),
+            new SliceSpec("Reff_Density_02", 806, 176, 32, 63, 0.50f, 0.0f),
+            new SliceSpec("Reff_Density_03", 853, 191, 31, 49, 0.50f, 0.0f),
+
+            // Row 3: Tactical Enforcer / Chaser (Patrol, 5-Frame Sprint Pursuit, Baton Strike, Knockback)
+            new SliceSpec("Enforcer_Patrol_01", 24, 300, 42, 64, 0.50f, 0.0f),
+            new SliceSpec("Enforcer_Sprint_01", 99, 305, 45, 58, 0.50f, 0.0f),
+            new SliceSpec("Enforcer_Sprint_02", 151, 304, 46, 59, 0.50f, 0.0f),
+            new SliceSpec("Enforcer_Sprint_03", 200, 306, 52, 58, 0.50f, 0.0f),
+            new SliceSpec("Enforcer_Sprint_04", 261, 304, 46, 59, 0.50f, 0.0f),
+            new SliceSpec("Enforcer_Sprint_05", 310, 306, 52, 58, 0.50f, 0.0f),
+            new SliceSpec("Enforcer_Baton_01", 587, 300, 42, 64, 0.50f, 0.0f),
+            new SliceSpec("Enforcer_Baton_02", 641, 300, 42, 64, 0.50f, 0.0f),
+            new SliceSpec("Enforcer_Baton_03", 685, 303, 50, 61, 0.50f, 0.0f),
+            new SliceSpec("Enforcer_Baton_04", 743, 300, 39, 64, 0.50f, 0.0f),
+            new SliceSpec("Enforcer_Knockback_01", 811, 305, 48, 59, 0.50f, 0.0f),
+            new SliceSpec("Enforcer_Knockback_02", 865, 304, 51, 60, 0.50f, 0.0f)
+        };
+
         private static readonly SliceSpec[] AnimSlices =
         {
-            // Row 1: Hooded Runner 8-Frame Sprint Cycle
             new SliceSpec("Runner_Sprint_01", 40, 76, 76, 83, 0.50f, 0.0f),
             new SliceSpec("Runner_Sprint_02", 166, 77, 75, 82, 0.50f, 0.0f),
             new SliceSpec("Runner_Sprint_03", 284, 74, 83, 85, 0.50f, 0.0f),
@@ -62,7 +101,6 @@ namespace KineticShadow.EditorTools
             new SliceSpec("Runner_Sprint_07", 778, 82, 83, 77, 0.50f, 0.0f),
             new SliceSpec("Runner_Sprint_08", 903, 76, 81, 83, 0.50f, 0.0f),
 
-            // Row 2A: Wall-Run & Wall-Kick
             new SliceSpec("Runner_Wall_01", 22, 205, 58, 81, 0.85f, 0.0f),
             new SliceSpec("Runner_Wall_02", 119, 205, 48, 81, 0.85f, 0.0f),
             new SliceSpec("Runner_Wall_03", 206, 205, 47, 81, 0.85f, 0.0f),
@@ -70,14 +108,12 @@ namespace KineticShadow.EditorTools
             new SliceSpec("Runner_Wall_05", 376, 212, 72, 64, 0.50f, 0.0f),
             new SliceSpec("Runner_Wall_06", 471, 209, 52, 74, 0.50f, 0.0f),
 
-            // Row 2B: Break-Fall Roll
             new SliceSpec("Runner_Roll_01", 561, 237, 89, 51, 0.50f, 0.0f),
             new SliceSpec("Runner_Roll_02", 675, 234, 45, 52, 0.50f, 0.0f),
             new SliceSpec("Runner_Roll_03", 750, 228, 69, 58, 0.50f, 0.0f),
             new SliceSpec("Runner_Roll_04", 839, 243, 73, 43, 0.50f, 0.0f),
             new SliceSpec("Runner_Roll_05", 931, 216, 67, 70, 0.50f, 0.0f),
 
-            // Row 3: 6-Frame Fist-to-Fist Melee Combat Combo
             new SliceSpec("Runner_Melee_01", 50, 332, 78, 103, 0.50f, 0.0f),
             new SliceSpec("Runner_Melee_02", 196, 371, 129, 64, 0.50f, 0.0f),
             new SliceSpec("Runner_Melee_03", 362, 347, 131, 68, 0.50f, 0.0f),
@@ -85,7 +121,6 @@ namespace KineticShadow.EditorTools
             new SliceSpec("Runner_Melee_05", 709, 337, 108, 98, 0.42f, 0.0f),
             new SliceSpec("Runner_Melee_06", 874, 332, 108, 104, 0.45f, 0.0f),
 
-            // Row 4: Enemies & Defenses
             new SliceSpec("ShieldEnforcer_01", 29, 495, 52, 67, 0.50f, 0.0f),
             new SliceSpec("ShieldEnforcer_02", 95, 492, 56, 70, 0.50f, 0.0f),
             new SliceSpec("ShieldEnforcer_03", 169, 492, 78, 69, 0.50f, 0.0f),
@@ -115,16 +150,13 @@ namespace KineticShadow.EditorTools
             new SliceSpec("Weapon_05_KineticDisruptorCharge", 879, 426, 89, 94, 0.50f, 0.50f)
         };
 
-        // 18-Frame Nano Banana Parkour & Sandevistan Expansion Sheet (1344x756, PPU=185 to match V2 scale 1:1)
         private static readonly SliceSpec[] ParkourV3Slices =
         {
-            // Row 1: Tactical Idle Breathing Stance (01-04)
             new SliceSpec("Runner_Idle_01", 306, 39, 107, 155, 0.54f, 0.0f),
             new SliceSpec("Runner_Idle_02", 507, 39, 110, 155, 0.54f, 0.0f),
             new SliceSpec("Runner_Idle_03", 717, 40, 105, 154, 0.54f, 0.0f),
             new SliceSpec("Runner_Idle_04", 916, 39, 110, 155, 0.54f, 0.0f),
 
-            // Row 2: Parkour Jump & Vault Sequence (01-06)
             new SliceSpec("Runner_JumpVault_01", 101, 256, 102, 113, 0.56f, 0.0f),
             new SliceSpec("Runner_JumpVault_02", 300, 222, 125, 146, 0.50f, 0.0f),
             new SliceSpec("Runner_JumpVault_03", 507, 221, 109, 122, 0.50f, 0.0f),
@@ -132,24 +164,26 @@ namespace KineticShadow.EditorTools
             new SliceSpec("Runner_JumpVault_05", 908, 230, 146, 138, 0.50f, 0.0f),
             new SliceSpec("Runner_JumpVault_06", 1115, 267, 130, 102, 0.54f, 0.0f),
 
-            // Row 3: Tactical Slide & Sandevistan Sonic Dash (01-04)
             new SliceSpec("Runner_SlideDash_01", 209, 426, 180, 95, 0.52f, 0.0f),
             new SliceSpec("Runner_SlideDash_02", 446, 425, 194, 95, 0.50f, 0.0f),
             new SliceSpec("Runner_SlideDash_03", 714, 407, 165, 112, 0.54f, 0.0f),
             new SliceSpec("Runner_SlideDash_04", 949, 406, 159, 112, 0.54f, 0.0f),
 
-            // Row 4: Rooftop Ledge Grab & Mantle Climb (01-04)
             new SliceSpec("Runner_Mantle_01", 321, 555, 83, 164, 0.55f, 0.0f),
             new SliceSpec("Runner_Mantle_02", 507, 566, 90, 150, 0.54f, 0.0f),
             new SliceSpec("Runner_Mantle_03", 713, 573, 88, 146, 0.54f, 0.0f),
             new SliceSpec("Runner_Mantle_04", 909, 571, 118, 148, 0.52f, 0.0f)
         };
 
-        [MenuItem("Kinetic Shadow/Setup/3. Import V2+V3 Sprite Sheets & Build SpriteVault")]
+        [MenuItem("Kinetic Shadow/Setup/3. Import All Sprite Sheets & Build SpriteVault")]
         public static string ImportAllV2SpritesAndBuildVault()
         {
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
 
+            if (File.Exists(Path.Combine(Directory.GetCurrentDirectory(), ReffSheetPath)))
+            {
+                SliceSheet(ReffSheetPath, ReffSlices, SheetHeightV2, 68f);
+            }
             SliceSheet(AnimSheetPath, AnimSlices, SheetHeightV2, 100f);
             SliceSheet(GearSheetPath, GearSlices, SheetHeightV2, 100f);
             if (File.Exists(Path.Combine(Directory.GetCurrentDirectory(), ParkourV3Path)))
@@ -158,6 +192,7 @@ namespace KineticShadow.EditorTools
             }
             ConfigureSingleSprite(MenuArtPath);
 
+            Dictionary<string, Sprite> reffMap = LoadMap(ReffSheetPath);
             Dictionary<string, Sprite> animMap = LoadMap(AnimSheetPath);
             Dictionary<string, Sprite> gearMap = LoadMap(GearSheetPath);
             Dictionary<string, Sprite> v3Map = LoadMap(ParkourV3Path);
@@ -166,6 +201,16 @@ namespace KineticShadow.EditorTools
             KineticSpriteVault vault = AssetDatabase.LoadAssetAtPath<KineticSpriteVault>(VaultPath);
             bool isNew = vault == null;
             if (isNew) vault = ScriptableObject.CreateInstance<KineticSpriteVault>();
+
+            vault.runnerRun6 = Pick(reffMap, "Reff_Run_", 6);
+            vault.runnerRunShoot = Pick(reffMap, "Reff_RunShoot_", 3);
+            vault.runnerRecoilFire = Pick(reffMap, "Reff_Recoil_", 3);
+            vault.runnerDensityDrop = Pick(reffMap, "Reff_Density_", 3);
+
+            vault.enforcerPatrol = Get(reffMap, "Enforcer_Patrol_01");
+            vault.enforcerSprint = Pick(reffMap, "Enforcer_Sprint_", 5);
+            vault.enforcerBaton = Pick(reffMap, "Enforcer_Baton_", 4);
+            vault.enforcerKnockback = Pick(reffMap, "Enforcer_Knockback_", 2);
 
             vault.runnerSprint = Pick(animMap, "Runner_Sprint_", 8);
             vault.runnerWall = Pick(animMap, "Runner_Wall_", 6);
@@ -206,15 +251,15 @@ namespace KineticShadow.EditorTools
             if (isNew) AssetDatabase.CreateAsset(vault, VaultPath);
             else EditorUtility.SetDirty(vault);
 
-            // Merge V2 + V3 maps for PlayerAnimator clips
             Dictionary<string, Sprite> allAnim = new Dictionary<string, Sprite>(animMap);
             foreach (var kv in v3Map) allAnim[kv.Key] = kv.Value;
+            foreach (var kv in reffMap) allAnim[kv.Key] = kv.Value;
             BuildPlayerAnimator(allAnim);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
-            return $"Imported V2+V3 sheets: {animMap.Count} V2 anims, {v3Map.Count} Nano Banana parkour sprites, {gearMap.Count} hardware/weapons, Vault={VaultPath}";
+            return $"Imported ALL sheets: {reffMap.Count} REFF45B007, {animMap.Count} V2, {v3Map.Count} V3, {gearMap.Count} gear, Vault={VaultPath}";
         }
 
         private static void SliceSheet(string assetPath, SliceSpec[] slices, int sheetHeight, float ppu)
@@ -287,7 +332,7 @@ namespace KineticShadow.EditorTools
             AnimationClip idleClip = MakeClip(clipsDir + "/Player_Idle.anim", sprites,
                 new[] { "Runner_Idle_01", "Runner_Idle_02", "Runner_Idle_03", "Runner_Idle_04" }, 6f, true);
             AnimationClip sprintClip = MakeClip(clipsDir + "/Player_Sprint.anim", sprites,
-                new[] { "Runner_Sprint_01", "Runner_Sprint_02", "Runner_Sprint_03", "Runner_Sprint_04", "Runner_Sprint_05", "Runner_Sprint_06", "Runner_Sprint_07", "Runner_Sprint_08" }, 15f, true);
+                new[] { "Reff_Run_01", "Reff_Run_02", "Reff_Run_03", "Reff_Run_04", "Reff_Run_05", "Reff_Run_06" }, 13f, true);
             AnimationClip wallRunClip = MakeClip(clipsDir + "/Player_WallRun.anim", sprites,
                 new[] { "Runner_Wall_01", "Runner_Wall_02", "Runner_Wall_03" }, 12f, true);
             AnimationClip wallKickClip = MakeClip(clipsDir + "/Player_WallKick.anim", sprites,

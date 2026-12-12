@@ -3,14 +3,17 @@ using UnityEngine;
 namespace KineticShadow.Escape
 {
     /// <summary>
-    /// Handles Sandevistan time dilation (smooth 0.12x world slowdown with synchronized fixedDeltaTime)
-    /// plus crisp unscaled Hit-Stop micro-freezes on heavy impacts and Sandevistan activation.
+    /// Dual-Time Sandevistan Engine:
+    /// Keeps Unity Time.timeScale = 1.0 during Sandevistan so the MC moves at 100% FULL SPEED
+    /// (zero MC slowdown!), while WorldTimeScale drops smoothly to 0.12x to freeze/slow
+    /// enemies, hostile bullets, dynamic props, curve platforms, rain, and city transit!
+    /// Only pause Freeze() and crisp HitStop micro-freezes alter Unity's global Time.timeScale.
     /// </summary>
     public sealed class TimeController : MonoBehaviour
     {
         public bool Slow { get; set; }
-        public float CurrentScale => Time.timeScale;
-        public const float SandevistanScale = 0.12f;
+        public float WorldTimeScale { get; private set; } = 1f;
+        public const float SandevistanWorldScale = 0.12f;
 
         bool frozen;
         float hitStopRemaining;
@@ -21,7 +24,8 @@ namespace KineticShadow.Escape
             if (!value)
             {
                 hitStopRemaining = 0f;
-                Apply(Slow ? SandevistanScale : 1f);
+                Time.timeScale = 1f;
+                Time.fixedDeltaTime = 0.02f;
             }
             else
             {
@@ -32,21 +36,15 @@ namespace KineticShadow.Escape
         public void HitStop(float unscaledSeconds)
         {
             if (frozen) return;
-            hitStopRemaining = Mathf.Max(hitStopRemaining, Mathf.Clamp(unscaledSeconds, 0.01f, 0.12f));
+            hitStopRemaining = Mathf.Max(hitStopRemaining, Mathf.Clamp(unscaledSeconds, 0.01f, 0.10f));
         }
 
         public void ResetTime()
         {
             Slow = false;
+            WorldTimeScale = 1f;
             hitStopRemaining = 0f;
             Freeze(false);
-        }
-
-        public static void Apply(float scale)
-        {
-            float clamped = Mathf.Clamp(scale, 0.02f, 1f);
-            Time.timeScale = clamped;
-            Time.fixedDeltaTime = 0.02f * clamped;
         }
 
         void Update()
@@ -61,10 +59,16 @@ namespace KineticShadow.Escape
                 return;
             }
 
-            float target = Slow ? SandevistanScale : 1f;
-            float rate = Slow ? 22f : 14f;
-            float next = Mathf.Lerp(Time.timeScale, target, 1f - Mathf.Exp(-rate * Time.unscaledDeltaTime));
-            Apply(Mathf.Abs(next - target) < 0.002f ? target : next);
+            if (Time.timeScale != 1f)
+            {
+                Time.timeScale = 1f;
+                Time.fixedDeltaTime = 0.02f;
+            }
+
+            float target = Slow ? SandevistanWorldScale : 1f;
+            float rate = Slow ? 24f : 14f;
+            float next = Mathf.Lerp(WorldTimeScale, target, 1f - Mathf.Exp(-rate * Time.unscaledDeltaTime));
+            WorldTimeScale = Mathf.Abs(next - target) < 0.002f ? target : next;
         }
 
         void OnDisable() => ResetTime();

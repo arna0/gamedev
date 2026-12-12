@@ -1,0 +1,1627 @@
+fileFormatVersion: 2
+guid: 3c3d7b2baecac88478cd44e67a26c64b
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 5914512288173957533
+    second: REFF45B007_0
+  - first:
+      213: -3269893279907283728
+    second: REFF45B007_1
+  - first:
+      213: 1265637170426547533
+    second: REFF45B007_2
+  - first:
+      213: 1411234830629186557
+    second: REFF45B007_3
+  - first:
+      213: 7101325770425100879
+    second: REFF45B007_4
+  - first:
+      213: 4348840055406075240
+    second: REFF45B007_5
+  - first:
+      213: -7715894788954676488
+    second: REFF45B007_6
+  - first:
+      213: -36980372058896983
+    second: REFF45B007_7
+  - first:
+      213: 3181062894963278998
+    second: REFF45B007_8
+  - first:
+      213: -8577295423698045755
+    second: REFF45B007_9
+  - first:
+      213: -2734138177019462208
+    second: REFF45B007_10
+  - first:
+      213: -2141216294884642613
+    second: REFF45B007_11
+  - first:
+      213: 6329505606131940711
+    second: REFF45B007_12
+  - first:
+      213: -9100869041658639669
+    second: REFF45B007_13
+  - first:
+      213: -7884129725483304916
+    second: REFF45B007_14
+  - first:
+      213: -2774729535647969140
+    second: REFF45B007_15
+  - first:
+      213: 3865607205229737911
+    second: REFF45B007_16
+  - first:
+      213: 3466958604743322574
+    second: REFF45B007_17
+  - first:
+      213: 6437091669492850245
+    second: REFF45B007_18
+  - first:
+      213: 9030162456604069192
+    second: REFF45B007_19
+  - first:
+      213: 2265622602170346140
+    second: REFF45B007_20
+  - first:
+      213: -911503640296598488
+    second: REFF45B007_21
+  - first:
+      213: -1941667566272944239
+    second: REFF45B007_22
+  - first:
+      213: -7712642263826297328
+    second: REFF45B007_23
+  - first:
+      213: -548230672489748399
+    second: REFF45B007_24
+  - first:
+      213: -972510826076554232
+    second: REFF45B007_25
+  - first:
+      213: -1988197168877714731
+    second: REFF45B007_26
+  - first:
+      213: 7492339256729619171
+    second: REFF45B007_27
+  - first:
+      213: -3046166464631014153
+    second: REFF45B007_28
+  - first:
+      213: -1603191651550413691
+    second: REFF45B007_29
+  - first:
+      213: 8086979454300764781
+    second: REFF45B007_30
+  - first:
+      213: 1948847477878923882
+    second: REFF45B007_31
+  - first:
+      213: -4474350200685226821
+    second: REFF45B007_32
+  - first:
+      213: 3584004754409007492
+    second: REFF45B007_33
+  - first:
+      213: 333639139210665959
+    second: REFF45B007_34
+  - first:
+      213: 7543156497695459536
+    second: REFF45B007_35
+  - first:
+      213: 6455435553380012673
+    second: REFF45B007_36
+  - first:
+      213: -1939889907157714624
+    second: REFF45B007_37
+  - first:
+      213: -8085972298365708598
+    second: REFF45B007_38
+  - first:
+      213: 5835115480035108982
+    second: REFF45B007_39
+  - first:
+      213: 5305217728538950255
+    second: REFF45B007_40
+  - first:
+      213: -6243195295175102901
+    second: REFF45B007_41
+  - first:
+      213: -834964090768380534
+    second: REFF45B007_42
+  - first:
+      213: 6965971702818216771
+    second: REFF45B007_43
+  - first:
+      213: 8203045938534416899
+    second: REFF45B007_44
+  - first:
+      213: 5596803259022725785
+    second: REFF45B007_45
+  - first:
+      213: -3551213094415609379
+    second: REFF45B007_46
+  - first:
+      213: 9035440489426568600
+    second: REFF45B007_47
+  - first:
+      213: 5037354935780054328
+    second: REFF45B007_48
+  - first:
+      213: 6192853870505954607
+    second: REFF45B007_49
+  - first:
+      213: -7363611110852901869
+    second: REFF45B007_50
+  - first:
+      213: -4201469681783925457
+    second: REFF45B007_51
+  - first:
+      213: -7339661786385369281
+    second: REFF45B007_52
+  - first:
+      213: -9159721401696771104
+    second: REFF45B007_53
+  - first:
+      213: 7936406663840835721
+    second: REFF45B007_54
+  - first:
+      213: 7102104745998755517
+    second: REFF45B007_55
+  - first:
+      213: -65311685717590688
+    second: REFF45B007_56
+  - first:
+      213: 883445849787328750
+    second: REFF45B007_57
+  - first:
+      213: 7238851615256236241
+    second: REFF45B007_58
+  - first:
+      213: -3273002979220799309
+    second: REFF45B007_59
+  - first:
+      213: 1763180570209977868
+    second: REFF45B007_60
+  - first:
+      213: 4601857082860209978
+    second: REFF45B007_61
+  - first:
+      213: -5718251503977453283
+    second: REFF45B007_62
+  - first:
+      213: 8472468726686924809
+    second: REFF45B007_63
+  - first:
+      213: 2527035982255286267
+    second: REFF45B007_64
+  - first:
+      213: -7407919462701314730
+    second: REFF45B007_65
+  - first:
+      213: 1239351860772794704
+    second: REFF45B007_66
+  - first:
+      213: -7620356953296767211
+    second: REFF45B007_67
+  - first:
+      213: 2199897746033315039
+    second: REFF45B007_68
+  - first:
+      213: 7460908469509099372
+    second: REFF45B007_69
+  - first:
+      213: 2357600090320280921
+    second: REFF45B007_70
+  - first:
+      213: 7201503733699133848
+    second: REFF45B007_71
+  - first:
+      213: 5207739575817636310
+    second: REFF45B007_72
+  - first:
+      213: -6677551998960916185
+    second: REFF45B007_73
+  - first:
+      213: 390396071319966753
+    second: REFF45B007_74
+  - first:
+      213: -5638375352901741328
+    second: REFF45B007_75
+  - first:
+      213: -4993026822427734339
+    second: REFF45B007_76
+  - first:
+      213: -5090789328722203744
+    second: REFF45B007_77
+  - first:
+      213: -8836819297697420083
+    second: REFF45B007_78
+  - first:
+      213: -3563993649680511643
+    second: REFF45B007_79
+  - first:
+      213: 1749330101569722849
+    second: REFF45B007_80
+  - first:
+      213: 1206518335740758703
+    second: REFF45B007_81
+  - first:
+      213: 5683181295673207340
+    second: REFF45B007_82
+  - first:
+      213: -1876065749670202163
+    second: REFF45B007_83
+  - first:
+      213: 6133389305482997933
+    second: REFF45B007_84
+  - first:
+      213: 3586585311712283546
+    second: REFF45B007_85
+  - first:
+      213: 1449946848645044557
+    second: REFF45B007_86
+  - first:
+      213: -1026926580130675087
+    second: REFF45B007_87
+  - first:
+      213: 8763622770719053515
+    second: REFF45B007_88
+  - first:
+      213: 9141732874474109081
+    second: REFF45B007_89
+  - first:
+      213: -6085665040566327095
+    second: REFF45B007_90
+  - first:
+      213: -7753316894818029984
+    second: REFF45B007_91
+  - first:
+      213: -2647154319072512467
+    second: REFF45B007_92
+  - first:
+      213: 3624126439556949554
+    second: REFF45B007_93
+  - first:
+      213: 4422034481063160316
+    second: REFF45B007_94
+  - first:
+      213: 154669734283594561
+    second: REFF45B007_95
+  - first:
+      213: 3270824575192921832
+    second: REFF45B007_96
+  - first:
+      213: -2039079131081616970
+    second: REFF45B007_97
+  - first:
+      213: -2107687484386177081
+    second: REFF45B007_98
+  - first:
+      213: 6415913385907068671
+    second: REFF45B007_99
+  - first:
+      213: -1891950609975374434
+    second: REFF45B007_100
+  - first:
+      213: -8326581891932920197
+    second: REFF45B007_101
+  - first:
+      213: -8345358337644641864
+    second: REFF45B007_102
+  - first:
+      213: -4278126601856959058
+    second: REFF45B007_103
+  - first:
+      213: -8185940784191708545
+    second: REFF45B007_104
+  - first:
+      213: -2210331587733318337
+    second: REFF45B007_105
+  - first:
+      213: 530686593291396198
+    second: REFF45B007_106
+  - first:
+      213: -706841531611288589
+    second: REFF45B007_107
+  - first:
+      213: 4454730399540855334
+    second: REFF45B007_108
+  - first:
+      213: 7475362530676704866
+    second: REFF45B007_109
+  - first:
+      213: 2067372601691582425
+    second: REFF45B007_110
+  - first:
+      213: -6708313669850928552
+    second: REFF45B007_111
+  - first:
+      213: -387880830340808126
+    second: REFF45B007_112
+  - first:
+      213: -7189008418548429530
+    second: REFF45B007_113
+  - first:
+      213: -4753077521032438893
+    second: REFF45B007_114
+  - first:
+      213: 3330687775749259854
+    second: REFF45B007_115
+  - first:
+      213: 8649421350462694562
+    second: REFF45B007_116
+  - first:
+      213: -5266736373099707166
+    second: REFF45B007_117
+  - first:
+      213: -8263389139843451633
+    second: REFF45B007_118
+  - first:
+      213: -1065646550745276054
+    second: REFF45B007_119
+  - first:
+      213: 3488571785448551129
+    second: REFF45B007_120
+  - first:
+      213: 7418329174047704483
+    second: REFF45B007_121
+  - first:
+      213: -9066563538737555407
+    second: REFF45B007_122
+  - first:
+      213: 156206784956839699
+    second: REFF45B007_123
+  - first:
+      213: 6024990003725259575
+    second: REFF45B007_124
+  - first:
+      213: -7483957429594112209
+    second: REFF45B007_125
+  - first:
+      213: 7695892502998934720
+    second: REFF45B007_126
+  - first:
+      213: 1086389299857750681
+    second: REFF45B007_127
+  - first:
+      213: -1883935173737191070
+    second: REFF45B007_128
+  - first:
+      213: 7008082862932461360
+    second: REFF45B007_129
+  - first:
+      213: -6872993114578065414
+    second: REFF45B007_130
+  - first:
+      213: 541834965704263094
+    second: REFF45B007_131
+  - first:
+      213: 4899195649812528538
+    second: REFF45B007_132
+  - first:
+      213: -8867747670728031501
+    second: REFF45B007_133
+  - first:
+      213: -8145235467246273616
+    second: REFF45B007_134
+  - first:
+      213: 840956791954388572
+    second: REFF45B007_135
+  - first:
+      213: 4083849836976432279
+    second: REFF45B007_136
+  - first:
+      213: 2543493215380915157
+    second: REFF45B007_137
+  - first:
+      213: -1353774436097211445
+    second: REFF45B007_138
+  - first:
+      213: -6802438076490387866
+    second: REFF45B007_139
+  - first:
+      213: 4768828076075789617
+    second: REFF45B007_140
+  - first:
+      213: -6133095296998832365
+    second: REFF45B007_141
+  - first:
+      213: -7207879273513040544
+    second: REFF45B007_142
+  - first:
+      213: 7525502907506243559
+    second: REFF45B007_143
+  - first:
+      213: -6114906837639191438
+    second: REFF45B007_144
+  - first:
+      213: -3992549009774876243
+    second: REFF45B007_145
+  - first:
+      213: -1384624402306419609
+    second: REFF45B007_146
+  - first:
+      213: -7021529952204823564
+    second: REFF45B007_147
+  - first:
+      213: 753430109685235802
+    second: REFF45B007_148
+  - first:
+      213: -1323717913851390091
+    second: REFF45B007_149
+  - first:
+      213: 8143792644987011670
+    second: REFF45B007_150
+  - first:
+      213: 3214343030796926620
+    second: REFF45B007_151
+  - first:
+      213: -5057481608005190527
+    second: REFF45B007_152
+  - first:
+      213: 4424495484566035182
+    second: REFF45B007_153
+  - first:
+      213: -371375686744025108
+    second: REFF45B007_154
+  - first:
+      213: 2490255105402011996
+    second: REFF45B007_155
+  - first:
+      213: 6896105729643169587
+    second: REFF45B007_156
+  - first:
+      213: -3986355979629544229
+    second: REFF45B007_157
+  - first:
+      213: 7664169971683443910
+    second: REFF45B007_158
+  - first:
+      213: 7801248268692622381
+    second: REFF45B007_159
+  - first:
+      213: 2719348858130545896
+    second: REFF45B007_160
+  - first:
+      213: -2970913079496132490
+    second: REFF45B007_161
+  - first:
+      213: -5663898744993216772
+    second: REFF45B007_162
+  - first:
+      213: 2639076048795893172
+    second: REFF45B007_163
+  - first:
+      213: 3138429790535105729
+    second: REFF45B007_164
+  - first:
+      213: 2990860270089740860
+    second: REFF45B007_165
+  - first:
+      213: 4216323398606530637
+    second: REFF45B007_166
+  - first:
+      213: -4237298532570270417
+    second: REFF45B007_167
+  - first:
+      213: -1102807786905942751
+    second: REFF45B007_168
+  - first:
+      213: 8900073324387164621
+    second: REFF45B007_169
+  - first:
+      213: 1239634916871968896
+    second: REFF45B007_170
+  - first:
+      213: 1686236819227016939
+    second: REFF45B007_171
+  - first:
+      213: -3137593573950830547
+    second: REFF45B007_172
+  - first:
+      213: -1379841640441399323
+    second: REFF45B007_173
+  - first:
+      213: -8877877186003423120
+    second: REFF45B007_174
+  - first:
+      213: -3272115674752504592
+    second: REFF45B007_175
+  - first:
+      213: -1944042006434915679
+    second: REFF45B007_176
+  - first:
+      213: 7823472659370428606
+    second: REFF45B007_177
+  - first:
+      213: 8838460835642081708
+    second: REFF45B007_178
+  - first:
+      213: -6250751695493119039
+    second: REFF45B007_179
+  - first:
+      213: 7191729585447423833
+    second: REFF45B007_180
+  - first:
+      213: -4556292632382431653
+    second: REFF45B007_181
+  - first:
+      213: -7364885068288224163
+    second: REFF45B007_182
+  - first:
+      213: -3896572584516618138
+    second: REFF45B007_183
+  - first:
+      213: 6907400136899451760
+    second: REFF45B007_184
+  - first:
+      213: -5666129316223200028
+    second: REFF45B007_185
+  - first:
+      213: 9211862521298345691
+    second: REFF45B007_186
+  - first:
+      213: 3930053683197443324
+    second: REFF45B007_187
+  - first:
+      213: -8375351337123354951
+    second: REFF45B007_188
+  - first:
+      213: -3271930198050377680
+    second: REFF45B007_189
+  - first:
+      213: 87109445948725449
+    second: REFF45B007_190
+  - first:
+      213: 6145975492664470812
+    second: REFF45B007_191
+  - first:
+      213: 6874231271395629208
+    second: REFF45B007_192
+  - first:
+      213: 8418307533517239638
+    second: REFF45B007_193
+  - first:
+      213: 2231522019484957031
+    second: REFF45B007_194
+  - first:
+      213: 2882678205411107941
+    second: REFF45B007_195
+  - first:
+      213: 7424036099339781530
+    second: REFF45B007_196
+  - first:
+      213: -8273548971529123742
+    second: REFF45B007_197
+  - first:
+      213: -8568762745703094904
+    second: REFF45B007_198
+  - first:
+      213: -6196933873068328340
+    second: REFF45B007_199
+  - first:
+      213: 2304214553423897542
+    second: REFF45B007_200
+  - first:
+      213: -4163428569628979896
+    second: REFF45B007_201
+  - first:
+      213: 231308406423133384
+    second: REFF45B007_202
+  - first:
+      213: -739608637872493169
+    second: REFF45B007_203
+  - first:
+      213: -8648493018901951551
+    second: REFF45B007_204
+  - first:
+      213: -19004018892276877
+    second: REFF45B007_205
+  - first:
+      213: 8139020559239652771
+    second: REFF45B007_206
+  - first:
+      213: -3472003207192140977
+    second: REFF45B007_207
+  - first:
+      213: 3271280596196316554
+    second: REFF45B007_208
+  - first:
+      213: -8332176713419080544
+    second: REFF45B007_209
+  - first:
+      213: -992795224900777795
+    second: REFF45B007_210
+  - first:
+      213: -4142125929929450106
+    second: REFF45B007_211
+  - first:
+      213: 2911198172474293191
+    second: REFF45B007_212
+  - first:
+      213: -7925377283786143676
+    second: REFF45B007_213
+  - first:
+      213: -8348894898219454837
+    second: REFF45B007_214
+  - first:
+      213: -9056657184239554668
+    second: REFF45B007_215
+  - first:
+      213: 5024679467490168113
+    second: REFF45B007_216
+  - first:
+      213: 1842880793513073104
+    second: REFF45B007_217
+  - first:
+      213: -6014507826258681938
+    second: REFF45B007_218
+  - first:
+      213: -3282800934245494300
+    second: REFF45B007_219
+  - first:
+      213: -2244054815490991426
+    second: REFF45B007_220
+  - first:
+      213: 4195954069856011333
+    second: REFF45B007_221
+  - first:
+      213: -1219205116363184280
+    second: REFF45B007_222
+  - first:
+      213: -3807048764648943615
+    second: REFF45B007_223
+  - first:
+      213: 4624422637924633279
+    second: REFF45B007_224
+  - first:
+      213: -3212938457821878314
+    second: REFF45B007_225
+  - first:
+      213: 1610578211795691245
+    second: REFF45B007_226
+  - first:
+      213: -9210199254004182256
+    second: REFF45B007_227
+  - first:
+      213: -7434775417176817574
+    second: REFF45B007_228
+  - first:
+      213: -2142032835354140259
+    second: REFF45B007_229
+  - first:
+      213: 4050488833404551437
+    second: REFF45B007_230
+  - first:
+      213: 989933352965361771
+    second: REFF45B007_231
+  - first:
+      213: -5898281421339235457
+    second: REFF45B007_232
+  - first:
+      213: -2515192206142637866
+    second: REFF45B007_233
+  - first:
+      213: 6643185257980059765
+    second: REFF45B007_234
+  - first:
+      213: 2574358388554717092
+    second: REFF45B007_235
+  - first:
+      213: 161467231631911660
+    second: REFF45B007_236
+  - first:
+      213: -4365125192626887780
+    second: REFF45B007_237
+  - first:
+      213: 4142521759410137838
+    second: REFF45B007_238
+  - first:
+      213: 7659749816349500737
+    second: REFF45B007_239
+  - first:
+      213: 3540325637122101985
+    second: REFF45B007_240
+  - first:
+      213: -6660668826428021651
+    second: REFF45B007_241
+  - first:
+      213: -7211427114351011780
+    second: REFF45B007_242
+  - first:
+      213: 7838939011765192073
+    second: REFF45B007_243
+  - first:
+      213: 5881331939382964965
+    second: REFF45B007_244
+  - first:
+      213: -6951732096826334352
+    second: REFF45B007_245
+  - first:
+      213: -2441705591637545889
+    second: REFF45B007_246
+  - first:
+      213: 4970865548301206059
+    second: REFF45B007_247
+  - first:
+      213: 8856495480185730083
+    second: REFF45B007_248
+  - first:
+      213: -9175368500608391583
+    second: REFF45B007_249
+  - first:
+      213: 5959919073294323034
+    second: REFF45B007_250
+  - first:
+      213: 6920564007227533142
+    second: REFF45B007_251
+  - first:
+      213: 4201231514915025557
+    second: REFF45B007_252
+  - first:
+      213: 7271571730063611236
+    second: REFF45B007_253
+  - first:
+      213: -7051304961312087352
+    second: REFF45B007_254
+  - first:
+      213: 3423126522121944475
+    second: REFF45B007_255
+  - first:
+      213: -9220693759532375182
+    second: REFF45B007_256
+  - first:
+      213: 5893105413252612778
+    second: REFF45B007_257
+  - first:
+      213: -6301007289226718563
+    second: REFF45B007_258
+  - first:
+      213: -3950544017649942390
+    second: REFF45B007_259
+  - first:
+      213: -6524466077569692081
+    second: REFF45B007_260
+  - first:
+      213: 521382736188626517
+    second: REFF45B007_261
+  - first:
+      213: 3702822534511815141
+    second: REFF45B007_262
+  - first:
+      213: -3247730719593915238
+    second: REFF45B007_263
+  - first:
+      213: 6209449470769228090
+    second: REFF45B007_264
+  - first:
+      213: -6668914839843542551
+    second: REFF45B007_265
+  - first:
+      213: -4287263194313697499
+    second: REFF45B007_266
+  - first:
+      213: -9180064870722028414
+    second: REFF45B007_267
+  - first:
+      213: -3131849152472798317
+    second: REFF45B007_268
+  - first:
+      213: -412958514537070775
+    second: REFF45B007_269
+  - first:
+      213: 8431725981031016272
+    second: REFF45B007_270
+  - first:
+      213: -3598429603839853865
+    second: REFF45B007_271
+  - first:
+      213: -648737265088008153
+    second: REFF45B007_272
+  - first:
+      213: -1385993505498601645
+    second: REFF45B007_273
+  - first:
+      213: 6638483767679276738
+    second: REFF45B007_274
+  - first:
+      213: -3983755701095626390
+    second: REFF45B007_275
+  - first:
+      213: -2674995860958239939
+    second: REFF45B007_276
+  - first:
+      213: 293807435422209255
+    second: REFF45B007_277
+  - first:
+      213: 6056446139248108671
+    second: REFF45B007_278
+  - first:
+      213: 2424809842382925392
+    second: REFF45B007_279
+  - first:
+      213: 1906266210209825122
+    second: REFF45B007_280
+  - first:
+      213: -4483539320786307581
+    second: REFF45B007_281
+  - first:
+      213: -6892654970320482824
+    second: REFF45B007_282
+  - first:
+      213: -8497411745032928402
+    second: REFF45B007_283
+  - first:
+      213: 235212002581264936
+    second: REFF45B007_284
+  - first:
+      213: -6907806752025898575
+    second: REFF45B007_285
+  - first:
+      213: -8278163119408641180
+    second: REFF45B007_286
+  - first:
+      213: 4149053003499193484
+    second: REFF45B007_287
+  - first:
+      213: 2842111073986457705
+    second: REFF45B007_288
+  - first:
+      213: 4530097386979866575
+    second: REFF45B007_289
+  - first:
+      213: 7832431018179279084
+    second: REFF45B007_290
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 68
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Reff_Run_01
+      rect:
+        serializedVersion: 2
+        x: 82
+        y: 459
+        width: 45
+        height: 52
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0b68864f918c55045bb80ff500c5c583
+      internalID: 1778625376
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Reff_Run_02
+      rect:
+        serializedVersion: 2
+        x: 130
+        y: 459
+        width: 41
+        height: 55
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5a27a89a6549f884d8ecb88a136460d7
+      internalID: 1108048063
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Reff_Run_03
+      rect:
+        serializedVersion: 2
+        x: 172
+        y: 459
+        width: 41
+        height: 55
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 14af6fafa882437458b4bdea0cc061ce
+      internalID: 315475142
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Reff_Run_04
+      rect:
+        serializedVersion: 2
+        x: 218
+        y: 459
+        width: 36
+        height: 57
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bdf57267b250fe548b3c4746c03bcfa3
+      internalID: -1757521440
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Reff_Run_05
+      rect:
+        serializedVersion: 2
+        x: 255
+        y: 459
+        width: 43
+        height: 57
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6bec02c16aeaa124d88685334522401c
+      internalID: 1561253221
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Reff_Run_06
+      rect:
+        serializedVersion: 2
+        x: 299
+        y: 459
+        width: 43
+        height: 57
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 940a57ed00dc0ce4d82648b27812a428
+      internalID: 1042558475
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Reff_RunShoot_01
+      rect:
+        serializedVersion: 2
+        x: 201
+        y: 336
+        width: 45
+        height: 56
+      alignment: 9
+      pivot: {x: 0.48, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d3422a20ecf48b543b9a6906ed4cae15
+      internalID: 1409467046
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Reff_RunShoot_02
+      rect:
+        serializedVersion: 2
+        x: 252
+        y: 336
+        width: 58
+        height: 57
+      alignment: 9
+      pivot: {x: 0.48, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a3364b6a400ed464a8fd22681262134e
+      internalID: -1287482811
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Reff_RunShoot_03
+      rect:
+        serializedVersion: 2
+        x: 315
+        y: 336
+        width: 60
+        height: 57
+      alignment: 9
+      pivot: {x: 0.48, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 15f5c9cff4f269541810a58fcb02fc98
+      internalID: 1238435603
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Reff_Recoil_01
+      rect:
+        serializedVersion: 2
+        x: 395
+        y: 336
+        width: 41
+        height: 57
+      alignment: 9
+      pivot: {x: 0.45, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cfbd4d73207b964489195c7b6648b671
+      internalID: -958542480
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Reff_Recoil_02
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 336
+        width: 39
+        height: 57
+      alignment: 9
+      pivot: {x: 0.45, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a2af63bf731e7654a95f9ca685aa9b7a
+      internalID: 508243543
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Reff_Recoil_03
+      rect:
+        serializedVersion: 2
+        x: 500
+        y: 336
+        width: 40
+        height: 57
+      alignment: 9
+      pivot: {x: 0.45, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 103488bf978d3ce46bfbe46c8f63ca05
+      internalID: 2008424530
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Reff_Density_01
+      rect:
+        serializedVersion: 2
+        x: 771
+        y: 353
+        width: 27
+        height: 43
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e7d420bb5b599d448aaead1d0a9246ee
+      internalID: 763440435
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Reff_Density_02
+      rect:
+        serializedVersion: 2
+        x: 806
+        y: 337
+        width: 32
+        height: 63
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9fcbae37e25ac5a45ad3a5c9a5102064
+      internalID: 42918392
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Reff_Density_03
+      rect:
+        serializedVersion: 2
+        x: 853
+        y: 336
+        width: 31
+        height: 49
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c66e1d505eb7db94e9dc38df34a9a31a
+      internalID: -556854308
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Enforcer_Patrol_01
+      rect:
+        serializedVersion: 2
+        x: 24
+        y: 212
+        width: 42
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 99d771dfd4c00984ebd2d674901f23b9
+      internalID: 2118067159
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Enforcer_Sprint_01
+      rect:
+        serializedVersion: 2
+        x: 99
+        y: 213
+        width: 45
+        height: 58
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b55ab049a7d2e9a47880b24f3c5c5e19
+      internalID: 1099435053
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Enforcer_Sprint_02
+      rect:
+        serializedVersion: 2
+        x: 151
+        y: 213
+        width: 46
+        height: 59
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: df0fcf39f5776fc41bc5cf867f05419e
+      internalID: -910570620
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Enforcer_Sprint_03
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 212
+        width: 52
+        height: 58
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7352cc8deb6a3484bbd225d750bacfda
+      internalID: 1203506119
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Enforcer_Sprint_04
+      rect:
+        serializedVersion: 2
+        x: 261
+        y: 213
+        width: 46
+        height: 59
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cbcb742763323554291edca62793c835
+      internalID: -1539625710
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Enforcer_Sprint_05
+      rect:
+        serializedVersion: 2
+        x: 310
+        y: 212
+        width: 52
+        height: 58
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 31ae257659c4b1845a47105086654a80
+      internalID: -1218105157
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Enforcer_Baton_01
+      rect:
+        serializedVersion: 2
+        x: 587
+        y: 212
+        width: 42
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 57457f5909155284bafa132294c98cd0
+      internalID: -87545913
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Enforcer_Baton_02
+      rect:
+        serializedVersion: 2
+        x: 641
+        y: 212
+        width: 42
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2c21796f8f58093419f9642e19290271
+      internalID: 1288303678
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Enforcer_Baton_03
+      rect:
+        serializedVersion: 2
+        x: 685
+        y: 212
+        width: 50
+        height: 61
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c1663acb038798a40833db87f857f674
+      internalID: 1800559027
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Enforcer_Baton_04
+      rect:
+        serializedVersion: 2
+        x: 743
+        y: 212
+        width: 39
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 98a017cc53f33114abbe0fb59b751913
+      internalID: 1895691
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Enforcer_Knockback_01
+      rect:
+        serializedVersion: 2
+        x: 811
+        y: 212
+        width: 48
+        height: 59
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3ea8fb7e1494b404793bb370f7731a48
+      internalID: -317548102
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Enforcer_Knockback_02
+      rect:
+        serializedVersion: 2
+        x: 865
+        y: 212
+        width: 51
+        height: 60
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5b169df21337a9548b13228bf1ced213
+      internalID: -664392761
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: b9265b685278bf440955fa00fec89f99
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Enforcer_Baton_01: -87545913
+      Enforcer_Baton_02: 1288303678
+      Enforcer_Baton_03: 1800559027
+      Enforcer_Baton_04: 1895691
+      Enforcer_Knockback_01: -317548102
+      Enforcer_Knockback_02: -664392761
+      Enforcer_Patrol_01: 2118067159
+      Enforcer_Sprint_01: 1099435053
+      Enforcer_Sprint_02: -910570620
+      Enforcer_Sprint_03: 1203506119
+      Enforcer_Sprint_04: -1539625710
+      Enforcer_Sprint_05: -1218105157
+      Reff_Density_01: 763440435
+      Reff_Density_02: 42918392
+      Reff_Density_03: -556854308
+      Reff_Recoil_01: -958542480
+      Reff_Recoil_02: 508243543
+      Reff_Recoil_03: 2008424530
+      Reff_RunShoot_01: 1409467046
+      Reff_RunShoot_02: -1287482811
+      Reff_RunShoot_03: 1238435603
+      Reff_Run_01: 1778625376
+      Reff_Run_02: 1108048063
+      Reff_Run_03: 315475142
+      Reff_Run_04: -1757521440
+      Reff_Run_05: 1561253221
+      Reff_Run_06: 1042558475
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}

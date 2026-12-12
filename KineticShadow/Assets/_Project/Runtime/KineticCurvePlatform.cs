@@ -5,9 +5,9 @@ namespace KineticShadow.Escape
     /// <summary>
     /// Hackathon Core Physics Platform:
     /// Evaluates a mutable 3-keyframe AnimationCurve in FixedUpdate and moves a Kinematic Rigidbody2D
-    /// exclusively via Rigidbody2D.MovePosition (never transform.position) so real physical momentum
-    /// transfers to the player, crates, and enemies upon collision.
-    /// Players can select and bend the middle keyframe live during Sandevistan / Tactical Pause!
+    /// exclusively via Rigidbody2D.MovePosition so real physical momentum transfers upon collision.
+    /// Computes exact numerical SI peak velocity (v_max m/s) and peak acceleration (a_max m/s^2),
+    /// and slows cleanly with Dual-Time Sandevistan (WorldTimeScale)!
     /// </summary>
     public sealed class KineticCurvePlatform : MonoBehaviour
     {
@@ -22,6 +22,8 @@ namespace KineticShadow.Escape
 
         public Rigidbody2D Body { get; private set; }
         public Vector2 CurrentVelocity { get; private set; }
+        public float PeakVelocityMs { get; private set; }
+        public float PeakAccelMs2 { get; private set; }
         public bool Selected { get; private set; }
 
         SpriteRenderer rimRenderer, coreRenderer;
@@ -57,13 +59,11 @@ namespace KineticShadow.Escape
             col.size = size;
 
             var art = owner.fx.art;
-            // Pure solid #000000 Limbo silhouette core + glowing neon-purple kinetic rim
             plat.coreRenderer = Art.Shape(go.transform, art.box, 0f, 0f, size.x, size.y, Art.Ink, 3);
             plat.rimRenderer = Art.Shape(go.transform, art.box, 0f, size.y * 0.5f - 0.03f, size.x, 0.075f, Art.NeonPurple, 4);
             Art.Shape(go.transform, art.box, 0f, -size.y * 0.5f + 0.03f, size.x * 0.88f, 0.035f, new Color(0.76f, 0.26f, 1f, 0.55f), 4);
             Art.Shape(go.transform, art.glow, 0f, 0f, size.x * 1.45f, size.y * 3.8f, new Color(0.76f, 0.26f, 1f, 0.22f), 2);
 
-            // Wireframe guide rail showing platform travel path
             plat.railLine = owner.fx.Line(parent, 0.03f, new Color(0.76f, 0.26f, 1f, 0.36f));
             plat.railLine.enabled = true;
             plat.railLine.sortingOrder = 0;
@@ -78,9 +78,7 @@ namespace KineticShadow.Escape
         {
             Selected = active;
             if (rimRenderer)
-            {
                 rimRenderer.color = active ? Art.NeonLavender * 1.5f : Art.NeonPurple;
-            }
             if (railLine)
             {
                 Color c = active ? Art.NeonLavender : new Color(0.76f, 0.26f, 1f, 0.36f);
@@ -108,13 +106,34 @@ namespace KineticShadow.Escape
             movementCurve.SmoothTangents(0, 0f);
             movementCurve.SmoothTangents(1, 0f);
             movementCurve.SmoothTangents(2, 0f);
+
+            // Exact numerical SI kinematics derivatives: v_max (m/s) and a_max (m/s^2)
+            float spanMeters = Vector2.Distance(startPos, endPos);
+            const int samples = 40;
+            float dt = duration / samples;
+            float maxV = 0f, maxA = 0f;
+            float prevS = movementCurve.Evaluate(0f) * spanMeters;
+            float prevV = 0f;
+            for (int i = 1; i <= samples; i++)
+            {
+                float s = movementCurve.Evaluate(i / (float)samples) * spanMeters;
+                float v = (s - prevS) / dt;
+                float a = (v - prevV) / dt;
+                maxV = Mathf.Max(maxV, Mathf.Abs(v));
+                if (i > 1) maxA = Mathf.Max(maxA, Mathf.Abs(a));
+                prevS = s;
+                prevV = v;
+            }
+            PeakVelocityMs = maxV;
+            PeakAccelMs2 = maxA;
         }
 
         void FixedUpdate()
         {
-            if (!game || !game.Active || !Body) return;
+            if (!game || (!game.Active && !game.InIntro) || !Body) return;
 
-            elapsed += Time.fixedDeltaTime * pingPongDir;
+            float ws = game.clock ? game.clock.WorldTimeScale : 1f;
+            elapsed += Time.fixedDeltaTime * pingPongDir * ws;
             if (elapsed >= duration)
             {
                 elapsed = duration;
@@ -136,7 +155,6 @@ namespace KineticShadow.Escape
 
             Body.MovePosition(targetPos);
 
-            // Pulse rim brightness proportionally to kinetic speed
             if (rimRenderer && !Selected)
             {
                 float heat = Mathf.Clamp01(CurrentVelocity.magnitude / 14f);
@@ -148,23 +166,24 @@ namespace KineticShadow.Escape
         {
             if (!game || !game.Active) return;
             float speed = CurrentVelocity.magnitude;
-            if (speed < 3.5f) return;
+            if (speed < 3.2f) return;
 
             if (hit.collider.TryGetComponent(out KineticRunner runner))
             {
-                // Transfer real kinetic launch boost proportional to platform velocity!
-                Vector2 boost = CurrentVelocity * 0.62f;
-                if (boost.y > 2.5f) boost.y = Mathf.Clamp(boost.y, 4f, 15.5f);
+                Vector2 boost = CurrentVelocity * 0.65f;
+                if (boost.y > 2.2f) boost.y = Mathf.Clamp(boost.y, 4.5f, 16f);
                 runner.Impulse(boost);
-                if (speed > 6.5f)
+                if (speed > 5.5f)
                 {
                     game.fx.Shockwave(hit.GetContact(0).point, Art.NeonPurple, 2.8f);
                     game.fx.Impact(hit.GetContact(0).point, speed * 0.85f);
+                    game.fx.Popup(hit.GetContact(0).point + Vector2.up * 0.7f, $"+{boost.magnitude:0.1} m/s LAUNCH", Art.NeonLavender);
+                    if (game.audioFx) game.audioFx.PlayDash();
                 }
             }
             else if (hit.rigidbody && hit.rigidbody.bodyType == RigidbodyType2D.Dynamic)
             {
-                hit.rigidbody.AddForce(CurrentVelocity * hit.rigidbody.mass * 0.75f, ForceMode2D.Impulse);
+                hit.rigidbody.AddForce(CurrentVelocity * hit.rigidbody.mass * 0.78f, ForceMode2D.Impulse);
             }
         }
     }

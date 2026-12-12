@@ -3,15 +3,20 @@ using UnityEngine;
 namespace KineticShadow.Escape
 {
     /// <summary>
-    /// Dynamic physics-reactive props (Heavy Kinetic Crates & Explosive Pressurized Barrels)
-    /// that transfer real mass*velocity damage to Enemies and Breakable Glass when kicked, shot, or slammed!
+    /// Dynamic physics-reactive props (Heavy Kinetic Crates, Explosive Barrels, Wrecking Pendulums).
+    /// Dual-Time Sandevistan aware: slows smoothly to 0.12x and banks kinetic impulses applied in Sandevistan,
+    /// releasing stacked momentum explosively the instant world time resumes!
     /// </summary>
     public sealed class KineticProp : MonoBehaviour
     {
         public EscapeGame game;
         public bool explosive;
         public Rigidbody2D Body { get; private set; }
+
         bool detonated;
+        float baseGravity = 2.8f;
+        float lastWorldScale = 1f;
+        Vector2 bankedSandevistanImpulse;
 
         public static KineticProp Spawn(EscapeGame owner, Transform parent, Vector2 pos, Vector2 size, float mass, bool isExplosive)
         {
@@ -24,7 +29,7 @@ namespace KineticShadow.Escape
 
             var rb = prop.Body = go.AddComponent<Rigidbody2D>();
             rb.mass = mass;
-            rb.gravityScale = 2.8f;
+            rb.gravityScale = prop.baseGravity;
             rb.linearDamping = 0.25f;
             rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
             rb.interpolation = RigidbodyInterpolation2D.Interpolate;
@@ -44,11 +49,51 @@ namespace KineticShadow.Escape
             return prop;
         }
 
+        void Awake()
+        {
+            if (!Body) Body = GetComponent<Rigidbody2D>();
+            if (Body) baseGravity = Body.gravityScale;
+        }
+
+        void FixedUpdate()
+        {
+            if (detonated || !Body || !game || !game.clock) return;
+            float ws = game.clock.WorldTimeScale;
+            if (Mathf.Abs(ws - lastWorldScale) > 0.001f && lastWorldScale > 0.01f)
+            {
+                Body.linearVelocity *= (ws / lastWorldScale);
+                Body.angularVelocity *= (ws / lastWorldScale);
+            }
+            Body.gravityScale = baseGravity * ws * ws;
+
+            // Release banked Sandevistan impulse explosively once world time resumes!
+            if (ws > 0.85f && bankedSandevistanImpulse.sqrMagnitude > 0.1f)
+            {
+                Vector2 burst = bankedSandevistanImpulse;
+                bankedSandevistanImpulse = Vector2.zero;
+                Body.AddForce(burst, ForceMode2D.Impulse);
+                game.fx.Shockwave(transform.position, explosive ? Art.Signal : Art.NeonPurple, 3.2f);
+                if (explosive && burst.magnitude >= 5.5f) Detonate();
+            }
+            lastWorldScale = ws;
+        }
+
         public void ApplyKineticHit(Vector2 impulse)
         {
             if (detonated || !Body) return;
-            Body.AddForce(impulse, ForceMode2D.Impulse);
+            float ws = game && game.clock ? game.clock.WorldTimeScale : 1f;
+            float pNs = impulse.magnitude * 60f;
             game.fx.Sparks(transform.position, explosive ? Art.Signal : Art.NeonPurple, 8);
+
+            if (ws < 0.5f)
+            {
+                bankedSandevistanImpulse += impulse;
+                Body.AddForce(impulse * ws, ForceMode2D.Impulse);
+                game.fx.Popup(transform.position + Vector3.up * 0.9f, $"+{pNs:0} N·s STORED", Art.NeonLavender);
+                return;
+            }
+
+            Body.AddForce(impulse, ForceMode2D.Impulse);
             if (explosive && impulse.magnitude >= 5.5f)
             {
                 Detonate();
@@ -60,9 +105,11 @@ namespace KineticShadow.Escape
             if (detonated) return;
             detonated = true;
             Vector2 p = transform.position;
-            game.fx.Shockwave(p, Art.Signal, 6.2f);
-            game.fx.Shockwave(p, Art.NeonPurple, 4.4f);
+            if (game.audioFx) game.audioFx.PlaySlam();
+            game.fx.Shockwave(p, Art.Signal, 6.4f);
+            game.fx.Shockwave(p, Art.NeonPurple, 4.6f);
             game.fx.Sparks(p, Art.Signal, 22);
+            game.fx.Popup(p + Vector2.up * 1.1f, "BLAST // 15.6 kJ", Art.Signal);
             game.fx.HitStop(0.045f);
             CombatSystem.Pulse(game, p, 5.2f, 26f);
             Destroy(gameObject);
@@ -88,7 +135,7 @@ namespace KineticShadow.Escape
                 }
                 else if (hit.collider.TryGetComponent(out Breakable glass))
                 {
-                    glass.Shatter(Body.linearVelocity * 1.4f);
+                    glass.TryShatter(Body.mass * 60f, Body.linearVelocity * 1.35f);
                 }
             }
         }

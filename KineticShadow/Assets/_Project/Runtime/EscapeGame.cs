@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -22,6 +23,11 @@ namespace KineticShadow.Escape
         }
     }
 
+    /// <summary>
+    /// Root Game Controller for KINETIC SHADOW:
+    /// Manages the animated Main Menu (key art brought to life with rain, mist, monorail & neon pulses),
+    /// seamless 1.55s cinematic run-start intro, Dual-Time Sandevistan, procedural audio, and Curve Editor.
+    /// </summary>
     public sealed class EscapeGame : MonoBehaviour
     {
         public Camera view;
@@ -32,21 +38,26 @@ namespace KineticShadow.Escape
         public NPCDirector director;
         public KineticFXManager fx;
         public TimeController clock;
+        public KineticAudio audioFx;
         public UIManager ui;
         public ParallaxController city;
         public readonly List<KineticCurvePlatform> curvePlatforms = new();
         public KineticCurvePlatform selectedPlatform;
 
         public bool Playing { get; private set; }
+        public bool InIntro { get; private set; }
         public bool Paused { get; private set; }
-        public bool Active => Playing && !Paused;
+        public bool Active => Playing && !Paused && !InIntro;
         public bool IsPointerOverCurveUI => ui && ui.PointerOverCurvePanel;
+
         public int sector, weapon, implant;
-        public bool shake = true, rain = true;
+        public bool shake = true, rain = true, audioEnabled = true;
         public Transform stage;
         public Vector2 aim = Vector2.right;
-        public float Distance => runner.Body.position.x;
-        public const float Finish = 108;
+        public float Distance => runner && runner.Body ? runner.Body.position.x : 0f;
+        public const float Finish = 108f;
+
+        Coroutine introRoutine;
 
         void Awake()
         {
@@ -57,6 +68,8 @@ namespace KineticShadow.Escape
             Application.targetFrameRate = 60;
 #endif
             clock = gameObject.AddComponent<TimeController>();
+            audioFx = gameObject.AddComponent<KineticAudio>();
+            audioFx.Init();
             fx = gameObject.AddComponent<KineticFXManager>();
             fx.Init(this);
             city = gameObject.AddComponent<ParallaxController>();
@@ -64,6 +77,12 @@ namespace KineticShadow.Escape
             ui = gameObject.AddComponent<UIManager>();
             ui.Init(this);
             ResetStage(false);
+        }
+
+        public void SetAudioEnabled(bool on)
+        {
+            audioEnabled = on;
+            if (audioFx) audioFx.Enabled = on;
         }
 
         public void SelectCurvePlatform(KineticCurvePlatform platform)
@@ -97,6 +116,7 @@ namespace KineticShadow.Escape
 
         public void ResetStage(bool start)
         {
+            if (introRoutine != null) { StopCoroutine(introRoutine); introRoutine = null; }
             SelectCurvePlatform(null);
             if (stage)
             {
@@ -105,17 +125,91 @@ namespace KineticShadow.Escape
             }
             clock.ResetTime();
             Paused = false;
-            Playing = start;
+            InIntro = false;
+            Playing = false;
+
             stage = Art.Node(transform, "Rooftop");
             city.BuildRoute(stage, sector);
-            runner = Art.Node(stage, "Courier", 0, 0.94f).gameObject.AddComponent<KineticRunner>();
+            runner = Art.Node(stage, "Courier", 0f, 0.94f).gameObject.AddComponent<KineticRunner>();
             runner.Init(this);
             director = stage.gameObject.AddComponent<NPCDirector>();
             director.Init(this);
-            view.orthographicSize = start ? 5.6f : 3.05f;
-            view.transform.position = start ? new Vector3(3.6f, 2f, -10f) : new Vector3(-1.35f, 1.35f, -10f);
-            if (!start) runner.Body.simulated = false;
-            ui.Show(start ? UIManager.Page.Run : UIManager.Page.Main);
+
+            if (start)
+            {
+                introRoutine = StartCoroutine(PlayStartIntro());
+            }
+            else
+            {
+                runner.Body.simulated = false;
+                runner.ReadKeyboard = false;
+                runner.IntroCrouching = false;
+                view.orthographicSize = 3.25f;
+                view.transform.position = new Vector3(-1.35f, 1.35f, -10f);
+                ui.Show(UIManager.Page.Main);
+            }
+        }
+
+        IEnumerator PlayStartIntro()
+        {
+            InIntro = true;
+            Playing = false;
+            runner.Body.simulated = true;
+            runner.ReadKeyboard = false;
+            runner.IntroCrouching = true;
+
+            ui.Show(UIManager.Page.Intro);
+            Vector3 startCam = new(-0.5f, 1.35f, -10f);
+            view.transform.position = startCam;
+            view.orthographicSize = 3.15f;
+
+            // Phase 1 (0.00 - 0.48s): KeyArt intro zoom-out cross-fade + cinema letterbox bars slide in while runner crouches
+            float t = 0f;
+            while (t < 0.48f)
+            {
+                t += Time.unscaledDeltaTime;
+                float u = Mathf.SmoothStep(0f, 1f, t / 0.48f);
+                ui.SetIntroProgress(u, 1f - u);
+                view.orthographicSize = Mathf.Lerp(3.05f, 3.35f, u);
+                view.transform.position = Vector3.Lerp(startCam, new Vector3(0.15f, 1.30f, -10f), u);
+                yield return null;
+            }
+
+            // Phase 2 (0.48s): Neon-purple Sandevistan flash + athletic vault launch onto the wet rooftop!
+            ui.SetIntroProgress(1f, 0f);
+            runner.IntroCrouching = false;
+            if (audioFx) audioFx.PlaySandevistan(true);
+            fx.Shockwave(runner.Body.position, Art.NeonPurple, 6.2f);
+            fx.Shockwave(runner.Body.position, Art.NeonLavender, 3.8f);
+            fx.Sparks(runner.Body.position, Art.NeonPurple, 20);
+            fx.Flash(runner.Body.position, Art.NeonPurple);
+            runner.Impulse(new Vector2(6.6f, 8.6f));
+            runner.rig.ForceSandevistanFlash(0.65f);
+
+            // Phase 3 (0.48 - 1.44s): Smooth cubic camera pull-out to wide gameplay framing as runner lands
+            Vector3 launchCam = view.transform.position;
+            float launchSize = view.orthographicSize;
+            t = 0f;
+            while (t < 0.96f)
+            {
+                t += Time.unscaledDeltaTime;
+                float u = 1f - Mathf.Pow(1f - Mathf.Clamp01(t / 0.96f), 3f);
+                Vector2 rp = runner.Body.position;
+                Vector3 gameGoal = new(rp.x + 3.4f, Mathf.Max(1.9f, rp.y + 0.75f), -10f);
+                view.transform.position = Vector3.Lerp(launchCam, gameGoal, u) + fx.Shake;
+                view.orthographicSize = Mathf.Lerp(launchSize, 5.6f, u);
+                if (t > 0.65f) ui.SetIntroProgress(1f - Mathf.InverseLerp(0.65f, 0.96f, t), 0f);
+                yield return null;
+            }
+
+            // Phase 4: Hand 100% manual keyboard control to the player!
+            ui.SetIntroProgress(0f, 0f);
+            InIntro = false;
+            Playing = true;
+            runner.ReadKeyboard = true;
+            director.SpawnSquad();
+            ui.Show(UIManager.Page.Run);
+            introRoutine = null;
         }
 
         public void Pause(bool pause)
@@ -141,6 +235,7 @@ namespace KineticShadow.Escape
             var keys = Keyboard.current;
             if (keys != null && keys.escapeKey.wasPressedThisFrame)
             {
+                if (InIntro) return;
                 if (selectedPlatform) { SelectCurvePlatform(null); return; }
                 if (Playing) Pause(!Paused);
                 else if (ui.Current != UIManager.Page.Main) ResetStage(false);
@@ -151,6 +246,7 @@ namespace KineticShadow.Escape
             if (keys != null && keys.tabKey.wasPressedThisFrame)
             {
                 SelectNearestCurvePlatform();
+                if (audioFx) audioFx.PlayUI();
             }
 
             if (Mouse.current != null)
@@ -158,18 +254,18 @@ namespace KineticShadow.Escape
                 Vector2 pointer = view.ScreenToWorldPoint(Mouse.current.position.ReadValue());
                 aim = (pointer - (runner.Body.position + Vector2.up * 0.4f)).normalized;
 
-                // During Sandevistan slow-mo, clicking a glowing CurvePlatform selects it for live curve editing!
                 if (clock.Slow && Mouse.current.leftButton.wasPressedThisFrame && !IsPointerOverCurveUI)
                 {
                     var hitCol = Physics2D.OverlapCircle(pointer, 0.75f, 1 << Layers.Ground);
                     if (hitCol && hitCol.TryGetComponent(out KineticCurvePlatform cp))
                     {
                         SelectCurvePlatform(cp);
+                        if (audioFx) audioFx.PlayUI();
                     }
                 }
             }
 
-            if (runner.Body.position.y < -5) FinishRun("FELL BETWEEN TOWERS");
+            if (runner.Body.position.y < -5f) FinishRun("FELL BETWEEN TOWERS");
             else if (Distance >= Finish) FinishRun("EXTRACTION COMPLETE");
         }
 
@@ -188,8 +284,9 @@ namespace KineticShadow.Escape
 
         void OnDestroy()
         {
-            Time.timeScale = 1;
+            Time.timeScale = 1f;
             Time.fixedDeltaTime = 0.02f;
+            Physics2D.gravity = new Vector2(0f, -9.81f);
             Cursor.visible = true;
         }
     }

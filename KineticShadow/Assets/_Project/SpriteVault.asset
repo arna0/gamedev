@@ -12,6 +12,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7529f316a7fa4cd49af712c8e4ea6aa4, type: 3}
   m_Name: SpriteVault
   m_EditorClassIdentifier: Assembly-CSharp::KineticShadow.Escape.KineticSpriteVault
+  runnerRun6:
+  - {fileID: 1778625376, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  - {fileID: 1108048063, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  - {fileID: 315475142, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  - {fileID: -1757521440, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  - {fileID: 1561253221, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  - {fileID: 1042558475, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  runnerRunShoot:
+  - {fileID: 1409467046, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  - {fileID: -1287482811, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  - {fileID: 1238435603, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  runnerRecoilFire:
+  - {fileID: -958542480, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  - {fileID: 508243543, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  - {fileID: 2008424530, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  runnerDensityDrop:
+  - {fileID: 763440435, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  - {fileID: 42918392, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  - {fileID: -556854308, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
   runnerSprint:
   - {fileID: 532545409, guid: 6749fc6d108e93742b299f315df00312, type: 3}
   - {fileID: 1538191080, guid: 6749fc6d108e93742b299f315df00312, type: 3}
@@ -63,6 +82,21 @@ MonoBehaviour:
   - {fileID: 1359753855, guid: 950c71d3f2c886a4a8731a27631b1501, type: 3}
   - {fileID: -924506541, guid: 950c71d3f2c886a4a8731a27631b1501, type: 3}
   - {fileID: -1961116116, guid: 950c71d3f2c886a4a8731a27631b1501, type: 3}
+  enforcerPatrol: {fileID: 2118067159, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  enforcerSprint:
+  - {fileID: 1099435053, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  - {fileID: -910570620, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  - {fileID: 1203506119, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  - {fileID: -1539625710, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  - {fileID: -1218105157, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  enforcerBaton:
+  - {fileID: -87545913, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  - {fileID: 1288303678, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  - {fileID: 1800559027, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  - {fileID: 1895691, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  enforcerKnockback:
+  - {fileID: -317548102, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
+  - {fileID: -664392761, guid: 3c3d7b2baecac88478cd44e67a26c64b, type: 3}
   shieldEnforcer:
   - {fileID: 44995123, guid: 6749fc6d108e93742b299f315df00312, type: 3}
   - {fileID: 72302437, guid: 6749fc6d108e93742b299f315df00312, type: 3}

@@ -157,6 +157,7 @@ MonoBehaviour:
   director: {fileID: 0}
   fx: {fileID: 0}
   clock: {fileID: 0}
+  audioFx: {fileID: 0}
   ui: {fileID: 0}
   city: {fileID: 0}
   selectedPlatform: {fileID: 0}
@@ -165,6 +166,7 @@ MonoBehaviour:
   implant: 0
   shake: 1
   rain: 1
+  audioEnabled: 1
   stage: {fileID: 0}
   aim: {x: 1, y: 0}
 --- !u!4 &1193762787
