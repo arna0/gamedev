@@ -18,6 +18,7 @@ pnpm-debug.log*
 [Bb]uilds/
 [Ll]ogs/
 [Uu]ser[Ss]ettings/
+/KineticShadow/Data/Plugins/lib_burst_generated.*
 MemoryCaptures/
 Recordings/
 *.csproj

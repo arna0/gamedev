@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="description" content="Escape across the rooftops with a stolen cybernetic spine in Kinetic Shadow, a physics-driven parkour game." />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KINETIC SHADOW</title>
+  <style>
+    /* Hallmark | Existing Kinetic Shadow player | Fullscreen game loading state */
+    /* Critique: keep the 16:9 playfield centered and the status readable at small widths. */
+    :root {
+      --void: #030405;
+      --ground: #060708;
+      --ink: #f5f6f2;
+      --muted: #b3bdbf;
+      --track: #30353a;
+      --signal: #ff5139;
+      --type: Arial, Helvetica, sans-serif;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow-x: clip;
+      overflow-y: clip;
+      background: var(--void);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--type);
+      user-select: none;
+    }
+    #unity-stage {
+      position: relative;
+      width: min(100%, 177.777778dvh);
+      flex: none;
+      aspect-ratio: 16 / 9;
+      background: var(--void);
+    }
+    #unity-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: var(--ground);
+    }
+    #unity-canvas:focus-visible {
+      outline: 2px solid var(--signal);
+      outline-offset: -2px;
+    }
+    #loading-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--ground);
+      color: var(--ink);
+      gap: 16px;
+      z-index: 10;
+      transition: opacity 0.25s ease;
+    }
+    #loading-title {
+      font-size: clamp(18px, 5vmin, 42px);
+      font-weight: 700;
+    }
+    #loading-bar-bg {
+      width: min(70%, 340px);
+      height: 4px;
+      background: var(--track);
+    }
+    #loading-bar-fill {
+      height: 100%;
+      background: var(--signal);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.12s linear;
+    }
+    #loading-pct {
+      font-size: 15px;
+      max-width: 85%;
+      overflow-wrap: anywhere;
+      text-align: center;
+      color: var(--muted);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #loading-overlay, #loading-bar-fill { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="unity-stage">
+    <canvas id="unity-canvas" width="1920" height="1080" tabindex="0" aria-label="Kinetic Shadow"></canvas>
+    <div id="loading-overlay">
+      <div id="loading-title">KINETIC SHADOW</div>
+      <div id="loading-bar-bg"><div id="loading-bar-fill"></div></div>
+      <div id="loading-pct" role="status"></div>
+      <noscript>Enable JavaScript to play Kinetic Shadow.</noscript>
+    </div>
+  </div>
+  <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+  <script>
+    const canvas = document.querySelector("#unity-canvas");
+    const overlay = document.querySelector("#loading-overlay");
+    const fill = document.querySelector("#loading-bar-fill");
+    const pct = document.querySelector("#loading-pct");
+
+    const config = {
+      dataUrl: "Build/{{{ DATA_FILENAME }}}",
+      frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+      codeUrl: "Build/{{{ CODE_FILENAME }}}",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "{{{ COMPANY_NAME }}}",
+      productName: "{{{ PRODUCT_NAME }}}",
+      productVersion: "{{{ PRODUCT_VERSION }}}",
+      matchWebGLToCanvasSize: true
+    };
+
+    async function loadGame() {
+      if (typeof createUnityInstance !== "function") {
+        throw new Error("The Unity loader is missing. Check the build files and reload.");
+      }
+      await createUnityInstance(canvas, config, (progress) => {
+        const p = Math.round(progress * 100);
+        fill.style.transform = "scaleX(" + progress + ")";
+        pct.textContent = "Loading " + p + "%";
+      });
+      overlay.style.opacity = "0";
+      setTimeout(() => overlay.remove(), 260);
+      // A pointer click gives the game focus. Keep keyboard navigation visible.
+      canvas.focus({preventScroll: true});
+    }
+    loadGame().catch((err) => {
+      pct.textContent = "Unable to load the game. " + err;
+      console.error(err);
+    });
+  </script>
+</body>
+</html>

@@ -6,7 +6,7 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/KineticShadow_Main.unity
-    guid: 95f1e8a4819d8e6459a9283189458aa1
+    path: Assets/_Project/Extraction.unity
+    guid: 6d9e97254e985a24b941a402248bf3d9
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
