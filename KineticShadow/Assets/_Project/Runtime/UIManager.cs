@@ -48,12 +48,12 @@ namespace KineticShadow.Escape
             "SHOCKWAVE BREACH DETONATOR"
         };
 
-        static Color White => new(0.95f, 0.97f, 0.99f, 1f);
-        static Color Muted => new(0.58f, 0.67f, 0.75f, 0.90f);
-        static Color Cyan => Art.NeonCyan;
-        static Color PanelBg => new(0.018f, 0.028f, 0.045f, 0.94f);
-        static Color ShowcaseBg => new(0.025f, 0.042f, 0.068f, 0.88f);
-        static Color Hairline => new(0.0f, 0.88f, 1.0f, 0.28f);
+        static Color White => new(0.96f, 0.94f, 1.0f, 1f);
+        static Color Muted => new(0.68f, 0.60f, 0.78f, 0.92f);
+        static Color Purple => Art.NeonPurple;
+        static Color PanelBg => new(0.024f, 0.015f, 0.044f, 0.97f);
+        static Color ShowcaseBg => new(0.036f, 0.020f, 0.068f, 0.92f);
+        static Color Hairline => new(0.76f, 0.26f, 1.0f, 0.36f);
 
         public void Init(EscapeGame owner)
         {
@@ -124,7 +124,7 @@ namespace KineticShadow.Escape
             text.gameObject.AddComponent<MenuHover>().Bind(text);
             if (selected)
             {
-                Band(panel, 58, y + 19, 6, 26, Cyan);
+                Band(panel, 58, y + 19, 6, 26, Purple);
             }
         }
 
@@ -133,17 +133,17 @@ namespace KineticShadow.Escape
             var v = game ? game.sprites : null;
             if (v && v.mainMenuKeyArt)
             {
-                // Full-bleed rooftop runner silhouette key art graded into darker cyberpunk night tone
+                // Full-bleed rooftop runner silhouette key art graded into darker neon-purple cyberpunk night tone
                 Color grade = darkenMore
-                    ? new Color(0.30f, 0.38f, 0.48f, 1f)
-                    : new Color(0.56f, 0.68f, 0.80f, 1f);
+                    ? new Color(0.38f, 0.28f, 0.52f, 1f)
+                    : new Color(0.68f, 0.54f, 0.86f, 1f);
                 SpriteImage(panel, "KeyArtBackdrop", v.mainMenuKeyArt, 0, 0, 1920, 1080, grade, false);
-                // Mask baked-in bottom cards cleanly with a deep obsidian strip
-                Band(panel, 0, 920, 1920, 160, new Color(0.014f, 0.020f, 0.032f, 0.96f));
-                Band(panel, 0, 920, 1920, 2, Hairline);
+                // Solid obsidian bottom bar (completely hides baked-in jpg bottom cards)
+                Band(panel, 0, 908, 1920, 172, new Color(0.020f, 0.012f, 0.038f, 1f));
+                Band(panel, 0, 908, 1920, 2, Hairline);
             }
-            // Left obsidian navigation column + subtle cyan hairline edge
-            Band(panel, 0, 0, 648, 1080, PanelBg);
+            // Solid obsidian left column (completely hides baked-in jpg left text) + neon purple hairline
+            Band(panel, 0, 0, 648, 1080, new Color(0.020f, 0.012f, 0.038f, 0.995f));
             Band(panel, 648, 0, 2, 1080, Hairline);
         }
 
@@ -151,24 +151,22 @@ namespace KineticShadow.Escape
         {
             const float bx = 780f, by = 180f, bw = 1020f, bh = 660f;
             Band(panel, bx, by, bw, bh, ShowcaseBg);
-            Band(panel, bx, by, bw, 2, Cyan);
+            Band(panel, bx, by, bw, 2, Purple);
             Band(panel, bx, by + bh - 2, bw, 2, Hairline);
             Band(panel, bx, by, 2, bh, Hairline);
             Band(panel, bx + bw - 2, by, 2, bh, Hairline);
 
-            Label(codeLabel, bx + 48, by + 34, bw - 96, 36, 20, Cyan, true);
+            Label(codeLabel, bx + 48, by + 34, bw - 96, 36, 20, Purple, true);
             Label(title.ToUpperInvariant(), bx + 48, by + 74, bw - 96, 56, 42, White, true);
             Label(subtitle, bx + 48, by + 132, bw - 96, 32, 19, Muted);
 
-            // Subtle illuminated blueprint backdrop circle/grid behind model
-            Band(panel, bx + 48, by + 184, bw - 96, 356, new Color(0.012f, 0.020f, 0.034f, 0.82f));
-            Band(panel, bx + 48, by + 362, bw - 96, 1, new Color(0f, 0.88f, 1f, 0.14f));
-            Band(panel, bx + bw * 0.5f, by + 184, 1, 356, new Color(0f, 0.88f, 1f, 0.14f));
+            Band(panel, bx + 48, by + 184, bw - 96, 356, new Color(0.016f, 0.010f, 0.032f, 0.86f));
+            Band(panel, bx + 48, by + 362, bw - 96, 1, new Color(0.76f, 0.26f, 1f, 0.22f));
+            Band(panel, bx + bw * 0.5f, by + 184, 1, 356, new Color(0.76f, 0.26f, 1f, 0.22f));
 
             if (modelSprite)
             {
-                // Subtle cyan halo copy slightly behind main crisp white hardware render
-                SpriteImage(panel, "ModelGlow", modelSprite, bx + 114, by + 206, bw - 228, 312, new Color(0f, 0.92f, 1f, 0.28f), true);
+                SpriteImage(panel, "ModelGlow", modelSprite, bx + 114, by + 206, bw - 228, 312, new Color(0.76f, 0.26f, 1f, 0.36f), true);
                 SpriteImage(panel, "ModelArt", modelSprite, bx + 110, by + 202, bw - 220, 320, White, true);
             }
 
@@ -201,15 +199,15 @@ namespace KineticShadow.Escape
             {
                 Label("KINETIC", 76, 92, 540, 114, 110, White, true);
                 Label("SHADOW", 76, 196, 540, 114, 110, White, true);
-                Band(panel, 86, 336, 92, 5, Art.Signal);
-                Band(panel, 186, 336, 44, 5, Cyan);
+                Band(panel, 86, 336, 92, 5, Purple);
+                Band(panel, 186, 336, 44, 5, Art.Signal);
                 Link("START RUN", 412, () => game.ResetStage(true), true, 40);
                 Link("SECTORS", 492, () => Show(Page.Sectors));
                 Link("IMPLANTS", 564, () => Show(Page.Implants));
                 Link("ARSENAL", 636, () => Show(Page.Arsenal));
                 Link("SETTINGS", 708, () => Show(Page.Settings));
                 Link("QUIT", 780, Quit);
-                Label(districts[game.sector], 86, 968, 520, 48, 24, Cyan, true);
+                Label(districts[game.sector], 86, 968, 520, 48, 24, Purple, true);
                 Label("ACTIVE WEAPON // " + game.runner.combat.kit[game.weapon].Name.ToUpperInvariant(),
                     720, 968, 620, 48, 20, Muted);
                 Label("ACTIVE IMPLANT // " + game.runner.core.modules[game.implant].Name.ToUpperInvariant(),
@@ -225,8 +223,8 @@ namespace KineticShadow.Escape
                 _ => page.ToString().ToUpperInvariant()
             };
             Label(title, 80, 94, 540, 150, page == Page.Result ? 48 : 72, White, true);
-            Band(panel, 86, 276, 86, 5, Art.Signal);
-            Band(panel, 180, 276, 42, 5, Cyan);
+            Band(panel, 86, 276, 86, 5, Purple);
+            Band(panel, 180, 276, 42, 5, Art.Signal);
 
             var v = game ? game.sprites : null;
             switch (page)
@@ -290,7 +288,7 @@ namespace KineticShadow.Escape
                     break;
 
                 case Page.Result:
-                    Label($"{Mathf.Max(0, game.Distance):0} m   /   {game.runner.Chain} moves chained", 86, 344, 530, 56, 28, Cyan, true);
+                    Label($"{Mathf.Max(0, game.Distance):0} m   /   {game.runner.Chain} moves chained", 86, 344, 530, 56, 28, Purple, true);
                     Link("RUN AGAIN", 472, () => game.ResetStage(true), true);
                     break;
 
@@ -312,20 +310,20 @@ namespace KineticShadow.Escape
 
         void Hud()
         {
-            // Sleek dark obsidian top bar with subtle 1px cyan hairline
-            Band(panel, 0, 0, 1920, 82, new Color(0.014f, 0.022f, 0.036f, 0.84f));
+            // Sleek dark violet-obsidian top bar with subtle 1px neon-purple hairline
+            Band(panel, 0, 0, 1920, 82, new Color(0.020f, 0.012f, 0.038f, 0.86f));
             Band(panel, 0, 82, 1920, 2, Hairline);
             speed = Label("", 48, 10, 320, 62, 30, White, true);
             health = Label("", 380, 10, 300, 62, 26, White, true);
 
             var v = game ? game.sprites : null;
             Sprite initWeapon = (v && v.weapons != null && game.weapon < v.weapons.Length) ? v.weapons[game.weapon] : null;
-            hudWeaponIcon = SpriteImage(panel, "WeaponIcon", initWeapon, 710, 16, 92, 50, Cyan, true);
+            hudWeaponIcon = SpriteImage(panel, "WeaponIcon", initWeapon, 710, 16, 92, 50, Purple, true);
             loadout = Label("", 816, 10, 560, 62, 24, White, true);
             gap = Label("", 1460, 10, 412, 62, 27, White, true, TextAlignmentOptions.MidlineRight);
 
             // Sleek dark obsidian bottom bar with real mini Implant icons
-            Band(panel, 0, 964, 1920, 116, new Color(0.014f, 0.022f, 0.036f, 0.86f));
+            Band(panel, 0, 964, 1920, 116, new Color(0.020f, 0.012f, 0.038f, 0.88f));
             Band(panel, 0, 964, 1920, 2, Hairline);
 
             string[] shortNames = { "Slow", "Phase", "Siphon", "Anchor", "Tether", "Repel" };
@@ -335,20 +333,20 @@ namespace KineticShadow.Escape
                 Sprite ic = (v && v.implants != null && i < v.implants.Length) ? v.implants[i] : null;
                 implantIcons[i] = SpriteImage(panel, "ImpIcon_" + i, ic, x, 976, 36, 46, Muted, true);
                 Label((i + 1) + " " + shortNames[i], x + 44, 980, 126, 38, 22, White, true);
-                Band(panel, x, 1034, 154, 6, new Color(0.12f, 0.18f, 0.25f, 0.9f));
-                cooldowns[i] = Band(panel, x, 1034, 154, 6, Cyan);
+                Band(panel, x, 1034, 154, 6, new Color(0.16f, 0.10f, 0.26f, 0.9f));
+                cooldowns[i] = Band(panel, x, 1034, 154, 6, Purple);
             }
 
-            Band(panel, 48, 1054, 1034, 5, new Color(0.10f, 0.14f, 0.20f, 0.9f));
-            energy = Band(panel, 48, 1054, 1034, 5, Cyan);
+            Band(panel, 48, 1054, 1034, 5, new Color(0.14f, 0.08f, 0.22f, 0.9f));
+            energy = Band(panel, 48, 1054, 1034, 5, Purple);
             prompt = Label("", 1120, 982, 752, 74, 24, White, true, TextAlignmentOptions.MidlineRight);
 
-            // Razor-sharp tactical neon crosshair
+            // Razor-sharp tactical neon-purple crosshair
             cross = Rect(panel, "Aim", 0, 0, 0, 0);
-            Band(cross, -14, -1.5f, 9, 3, Cyan);
-            Band(cross, 5, -1.5f, 9, 3, Cyan);
-            Band(cross, -1.5f, -14, 3, 9, Cyan);
-            Band(cross, -1.5f, 5, 3, 9, Cyan);
+            Band(cross, -14, -1.5f, 9, 3, Purple);
+            Band(cross, 5, -1.5f, 9, 3, Purple);
+            Band(cross, -1.5f, -14, 3, 9, Purple);
+            Band(cross, -1.5f, 5, 3, 9, Purple);
             Band(cross, -2, -2, 4, 4, Art.Signal);
         }
 
@@ -363,7 +361,7 @@ namespace KineticShadow.Escape
             var r = game.runner;
             float spd = r.Body.linearVelocity.magnitude;
             speed.SetText("VEL: {0:1} m/s", spd);
-            speed.color = spd > 13f ? Art.Signal : spd > 8.5f ? Cyan : White;
+            speed.color = spd > 13f ? Art.Signal : spd > 8.5f ? Purple : White;
             health.SetText("CORE  {0} / 3", r.Integrity);
             health.color = r.Integrity <= 1 ? Art.Signal : White;
             gap.SetText("CHASER  {0:1} m", Mathf.Max(0, game.director.Gap));
@@ -385,9 +383,9 @@ namespace KineticShadow.Escape
             {
                 bool live = r.core.Live(i);
                 cooldowns[i].rectTransform.localScale = new Vector3(r.core.Charge(i), 1, 1);
-                cooldowns[i].color = live ? Art.Signal : i == game.implant ? Cyan : White;
+                cooldowns[i].color = live ? Art.Signal : i == game.implant ? Purple : White;
                 if (implantIcons[i])
-                    implantIcons[i].color = live ? Art.Signal : i == game.implant ? Cyan : Muted;
+                    implantIcons[i].color = live ? Art.Signal : i == game.implant ? Purple : Muted;
             }
             energy.rectTransform.localScale = new Vector3(r.core.Energy / 100f, 1, 1);
             if (Mouse.current != null) PlaceCrosshair(Mouse.current.position.ReadValue());

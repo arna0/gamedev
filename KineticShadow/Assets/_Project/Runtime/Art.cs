@@ -31,10 +31,11 @@ namespace KineticShadow.Escape
         public Texture2D soft;
         public Material streak;
         public static Color Ink => Color.black;
-        public static Color Signal => new(1f,.15f,.22f);
-        public static Color NeonCyan => new(0f,.93f,1f);
-        public static Color DeepInk => new(.025f,.035f,.055f);
-        public static Color Grey(float v) => new(v*.76f,v*.86f,v);
+        public static Color Signal => new(1f,.18f,.34f);
+        public static Color NeonPurple => new(.76f,.26f,1f);
+        public static Color NeonLavender => new(.89f,.70f,1f);
+        public static Color DeepInk => new(.035f,.022f,.06f);
+        public static Color Grey(float v) => new(v*.84f,v*.76f,v);
         public void Init(Material unlit)
         {
             soft = new Texture2D(128,128,TextureFormat.RGBA32,false);

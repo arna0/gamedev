@@ -70,7 +70,7 @@ namespace KineticShadow.Escape
             cable=runner.game.fx.Line(transform,.032f,Color.black);
             wave=runner.game.fx.Line(transform,.045f,Color.white);
             wave.positionCount=17;
-            aura=Art.Shape(transform,runner.game.fx.art.glow,0,0,4,4,new Color(.38f,.95f,1,.8f),-1);
+            aura=Art.Shape(transform,runner.game.fx.art.glow,0,0,4.2f,4.2f,new Color(.76f,.26f,1f,.85f),-1);
             aura.enabled=false;
         }
         public float Charge(int i) => Mathf.Clamp01(1-(ready[i]-timer)/modules[i].Cooldown);
@@ -84,7 +84,7 @@ namespace KineticShadow.Escape
             Energy-=m.Cost;
             ready[i]=timer+m.Cooldown;
             ends[i]=timer+m.Duration;
-            runner.game.fx.Flash(transform.position,Color.cyan);
+            runner.game.fx.Flash(transform.position,Art.NeonPurple);
             return true;
         }
         public void Tick(float dt)

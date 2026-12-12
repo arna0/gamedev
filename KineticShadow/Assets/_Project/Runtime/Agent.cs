@@ -41,9 +41,10 @@ namespace KineticShadow.Escape
                     : (v.autoTurret!=null && v.autoTurret.Length>0 ? v.autoTurret[0] : null)) : null;
                 if (initial)
                 {
+                    // Subtle neon-purple backlight halo behind Drone/Turret so #000000 silhouettes pop crisply
+                    Art.Shape(transform, art.glow, 0f, 0f, 2.8f, 2.2f, new Color(0.76f, 0.28f, 1.0f, 0.34f), 4);
                     var node = Art.Node(transform, role==Role.Drone ? "SniperDroneSprite" : "AutoTurretSprite");
-                    // Drone/Turret silhouettes in sheet face RIGHT; flipX faces LEFT toward approaching runner
-                    float sc = role==Role.Drone ? 2.15f : 2.35f;
+                    float sc = role==Role.Drone ? 2.20f : 2.40f;
                     node.localScale = new Vector3(-sc, sc, 1f);
                     machineSprite = node.gameObject.AddComponent<SpriteRenderer>();
                     machineSprite.sprite = initial;
@@ -69,8 +70,8 @@ namespace KineticShadow.Escape
                 box.size=new Vector2(.76f,.88f);
                 box.offset=Vector2.up*.46f;
                 Body.bodyType=RigidbodyType2D.Kinematic;
-                // Shield silhouette is built into ShieldEnforcer_01..03 sprite; keep a subtle glowing neon shield edge line
-                shield=Art.Shape(transform,art.box,-.42f,.42f,.045f,1.15f,new Color(0f,.92f,1f,.85f),8,-6).transform;
+                // Neon-purple glowing riot-shield energy rim
+                shield=Art.Shape(transform,art.box,-.42f,.42f,.055f,1.18f,new Color(.78f,.28f,1f,.92f),8,-6).transform;
             }
             rig=gameObject.AddComponent<FluidKineticAnimator>();
             rig.Init(game,Body,role!=Role.Chaser);
@@ -166,6 +167,11 @@ namespace KineticShadow.Escape
             var arr = role==Role.Drone ? game.sprites.sniperDrone : game.sprites.autoTurret;
             if(arr!=null && arr.Length>0)
                 machineSprite.sprite = arr[Mathf.Clamp(idx, 0, arr.Length-1)];
+            if (role == Role.Drone)
+            {
+                float bank = Mathf.Sin(Time.time * 3.2f) * 6f;
+                machineSprite.transform.localRotation = Quaternion.Euler(0f, 0f, bank);
+            }
         }
 
         public void Contact(KineticRunner r,Collision2D hit)

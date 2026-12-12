@@ -30,7 +30,7 @@ namespace KineticShadow.Escape
             if(!sender) col.excludeLayers=1<<Layers.Runner;
             Art.Shape(go.transform,game.fx.art.oval,0,0,col.radius*2,col.radius*2,charge?Color.black:Color.white,13);
             var trail=game.fx.Trail(go.transform,type==Shot.Rail?.25f:.08f,type==Shot.Rail?.075f:.04f);
-            trail.startColor=type==Shot.Rail ? Color.cyan*2 : Art.Signal*2;
+            trail.startColor=type==Shot.Rail ? Art.NeonPurple*2 : Art.Signal*2;
             Destroy(go,type==Shot.Arc?.32f:4);
             return b;
         }
