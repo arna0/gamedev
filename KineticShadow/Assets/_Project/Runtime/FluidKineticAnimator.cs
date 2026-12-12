@@ -4,12 +4,9 @@ using UnityEngine.Rendering.Universal;
 namespace KineticShadow.Escape
 {
     /// <summary>
-    /// Ultra-smooth physics-coupled Vector/Limbo sprite animator for KINETIC SHADOW.
-    /// Features:
-    /// - Damped velocity-driven 8-frame sprint, 6-frame wall-run/kick, 5-frame break-fall roll, 6-frame melee combo
-    /// - Optical inter-frame cross-fade ghosting + high-speed neon-purple motion afterimages
-    /// - Spring-damped landing squash, jump launch stretch, velocity forward lean, and footfall dust particles
-    /// - Player-tracking luminous lavender/purple silhouette backlight + visor glint so the #000000 MC always pops crisply
+    /// Ultra-smooth physics-coupled Vector/Limbo sprite animator integrating BOTH
+    /// d8f1fe-2-new_version.png AND the 18-frame Nano Banana parkour_expansion_v3.png sheet,
+    /// plus a 14-slot Edgerunners-inspired Sandevistan spectral neon-purple/magenta afterimage ribbon!
     /// </summary>
     public sealed class FluidKineticAnimator : MonoBehaviour
     {
@@ -27,21 +24,30 @@ namespace KineticShadow.Escape
 
         public bool low, rolling, wall, airborne;
 
-        // Smooth animation & physics secondary-motion state
-        float animClock, rollClock, wallClock, meleeClock, attackUntil, recoilKick;
+        float animClock, idleClock, rollClock, wallClock, vaultClock, mantleClock, meleeClock, attackUntil, recoilKick;
         float smoothVx, smoothVy, vxVel, vyVel;
-        float squashAmount, squashVel;
+        float squashAmount, squashVel, landingTimer;
         float prevAlpha, afterimageTimer, slideDustTimer;
-        int strike, comboStep, lastSprintFrame = -1;
+        int strike, comboStep, lastSprintFrame = -1, sandyColorStep;
         bool wasRolling, wasWall, wasAirborne, facingLeft;
         float peakFallSpeed;
         Sprite currentSprite;
         Vector2 aim = Vector2.right;
 
-        // Pooled high-speed neon-purple motion afterimages (zero GC allocations during run)
-        readonly SpriteRenderer[] ghostPool = new SpriteRenderer[5];
-        readonly float[] ghostLife = new float[5];
+        // 14-slot pooled Sandevistan chromatic afterimage ribbon (zero GC allocations)
+        readonly SpriteRenderer[] ghostPool = new SpriteRenderer[14];
+        readonly float[] ghostLife = new float[14];
         int ghostCursor;
+
+        // Edgerunners-inspired electric neon-purple -> magenta -> ultraviolet -> lavender spectrum
+        static readonly Color[] SandevistanSpectrum =
+        {
+            new(0.76f, 0.22f, 1.00f, 0.72f), // Electric Neon Purple
+            new(0.95f, 0.18f, 0.85f, 0.72f), // Hot Cyber Magenta
+            new(0.55f, 0.16f, 1.00f, 0.72f), // Deep Ultraviolet
+            new(1.00f, 0.20f, 0.50f, 0.70f), // Neon Crimson-Violet
+            new(0.86f, 0.52f, 1.00f, 0.72f)  // Ice Lavender
+        };
 
         const float RunnerVisualScale = 2.24f;
         const float EnemyVisualScale = 2.48f;
@@ -56,36 +62,28 @@ namespace KineticShadow.Escape
             agent = rb.GetComponent<Agent>();
 
             root = Art.Node(transform, "VisualRoot");
-
             for (int i = 0; i < bones.Length; i++)
-            {
                 bones[i] = Art.Node(root, "Bone_" + i, 0, i < 4 ? -.2f : .35f);
-            }
 
-            // Dedicated luminous silhouette rim backlight BEHIND the pure #000000 character
             if (runner)
             {
-                // Soft glowing lavender-purple rim halo right behind runner (sortingOrder 4 vs runner 8)
                 rimHalo = Art.Shape(root, game.fx.art.glow, 0f, 0.08f, 4.4f, 4.0f,
-                    new Color(0.76f, 0.44f, 1.0f, 0.56f), 4);
-                // Inner brighter lavender core directly framing the black silhouette edges
+                    new Color(0.76f, 0.44f, 1.0f, 0.58f), 4);
                 Art.Shape(rimHalo.transform, game.fx.art.glow, 0f, 0f, 0.55f, 0.58f,
-                    new Color(0.92f, 0.78f, 1.0f, 0.46f), 4);
+                    new Color(0.92f, 0.78f, 1.0f, 0.48f), 4);
 
-                // Subtle 2D point light illuminating nearby rooftop edges & wet girders around the MC
                 rimLight = Art.Node(root, "RunnerRimLight", 0f, 0.35f).gameObject.AddComponent<Light2D>();
                 rimLight.lightType = Light2D.LightType.Point;
-                rimLight.pointLightOuterRadius = 5.4f;
+                rimLight.pointLightOuterRadius = 5.6f;
                 rimLight.pointLightInnerRadius = 1.2f;
                 rimLight.color = new Color(0.84f, 0.54f, 1.0f, 1f);
-                rimLight.intensity = 1.15f;
+                rimLight.intensity = 1.18f;
             }
             else if (agent)
             {
-                // Subtle dark-violet/crimson rim halo behind enemies so they read cleanly too
                 Color eHalo = agent.role == Role.Chaser
-                    ? new Color(1.0f, 0.22f, 0.44f, 0.40f)
-                    : new Color(0.62f, 0.28f, 0.92f, 0.32f);
+                    ? new Color(1.0f, 0.22f, 0.44f, 0.42f)
+                    : new Color(0.62f, 0.28f, 0.92f, 0.34f);
                 rimHalo = Art.Shape(root, game.fx.art.glow, 0f, 0.06f, 3.6f, 3.4f, eHalo, 4);
             }
 
@@ -98,7 +96,6 @@ namespace KineticShadow.Escape
             bodyRenderer.sortingOrder = agent ? 6 : 8;
             if (game.unlit) bodyRenderer.sharedMaterial = game.unlit;
 
-            // Inter-frame optical cross-fade renderer (smooths rapid frame transitions seamlessly)
             prevNode = Art.Node(root, "FrameBlend", 0, FeetOffsetY);
             prevNode.localScale = spriteNode.localScale;
             prevRenderer = prevNode.gameObject.AddComponent<SpriteRenderer>();
@@ -108,7 +105,6 @@ namespace KineticShadow.Escape
 
             if (runner)
             {
-                // Held weapon pivot positioned at runner chest/hand grip
                 weaponPivot = Art.Node(root, "WeaponGrip", 0.14f, 0.22f);
                 var wNode = Art.Node(weaponPivot, "WeaponSprite");
                 wNode.localScale = new Vector3(0.58f, 0.58f, 1f);
@@ -117,7 +113,6 @@ namespace KineticShadow.Escape
                 weaponRenderer.sortingOrder = 9;
                 if (game.unlit) weaponRenderer.sharedMaterial = game.unlit;
 
-                // Subtle neon-purple visor/hood eye pinpoint on the MC for instant focal tracking
                 visorGlint = Art.Shape(root, game.fx.art.glow, 0.18f, 0.62f, 0.34f, 0.18f,
                     new Color(0.86f, 0.48f, 1.0f, 0.95f), 10);
 
@@ -137,7 +132,7 @@ namespace KineticShadow.Escape
         {
             for (int i = 0; i < ghostPool.Length; i++)
             {
-                var g = new GameObject("MotionGhost_" + i);
+                var g = new GameObject("SandevistanGhost_" + i);
                 g.transform.SetParent(game.stage, false);
                 var sr = g.AddComponent<SpriteRenderer>();
                 sr.sortingOrder = 5;
@@ -155,11 +150,11 @@ namespace KineticShadow.Escape
             footDust.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = footDust.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.18f, 0.34f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(0.8f, 2.2f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.8f, 2.4f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.18f);
-            main.startColor = new Color(0.82f, 0.66f, 1.0f, 0.55f);
+            main.startColor = new Color(0.82f, 0.66f, 1.0f, 0.58f);
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = 48;
+            main.maxParticles = 64;
             var emission = footDust.emission;
             emission.rateOverTime = 0f;
             var shape = footDust.shape;
@@ -180,7 +175,7 @@ namespace KineticShadow.Escape
             if (footDust) footDust.Emit(count);
         }
 
-        void SpawnAfterimage(Color tint)
+        void SpawnAfterimage(Color tint, float life = 1f)
         {
             if (!bodyRenderer || !bodyRenderer.sprite) return;
             var sr = ghostPool[ghostCursor];
@@ -190,18 +185,19 @@ namespace KineticShadow.Escape
             sr.transform.rotation = spriteNode.rotation;
             sr.transform.localScale = spriteNode.lossyScale;
             sr.color = tint;
-            ghostLife[ghostCursor] = 1f;
+            ghostLife[ghostCursor] = life;
             ghostCursor = (ghostCursor + 1) % ghostPool.Length;
         }
 
-        void TickAfterimages(float dt)
+        void TickAfterimages(float unscaledDt, bool inSandy)
         {
+            float decay = inSandy ? 2.4f : 5.2f;
             for (int i = 0; i < ghostPool.Length; i++)
             {
                 if (ghostLife[i] <= 0f || !ghostPool[i]) continue;
-                ghostLife[i] = Mathf.Max(0f, ghostLife[i] - dt * 5.2f);
+                ghostLife[i] = Mathf.Max(0f, ghostLife[i] - unscaledDt * decay);
                 Color c = ghostPool[i].color;
-                c.a = ghostLife[i] * 0.42f;
+                c.a = ghostLife[i] * (inSandy ? 0.62f : 0.42f);
                 ghostPool[i].color = c;
             }
         }
@@ -210,15 +206,10 @@ namespace KineticShadow.Escape
         {
             var v = game ? game.sprites : null;
             if (!v || !bodyRenderer) return;
-
             if (agent)
-            {
                 currentSprite = agent.role == Role.Shield ? SafeGet(v.shieldEnforcer, 0) : SafeGet(v.cyberInterceptor, 0);
-            }
             else
-            {
-                currentSprite = SafeGet(v.runnerSprint, 0);
-            }
+                currentSprite = (v.runnerIdle != null && v.runnerIdle.Length > 0 && v.runnerIdle[0]) ? v.runnerIdle[0] : SafeGet(v.runnerSprint, 0);
             bodyRenderer.sprite = currentSprite;
         }
 
@@ -241,16 +232,13 @@ namespace KineticShadow.Escape
         {
             aim = axis.sqrMagnitude > 0.001f ? axis.normalized : Vector2.right;
             strike = pose;
-            attackUntil = Time.time + (pose == 0 ? 0.22f : 0.36f);
-            if (pose == 0)
-            {
-                recoilKick = 1f;
-            }
+            attackUntil = Time.unscaledTime + (pose == 0 ? 0.22f : 0.36f);
+            if (pose == 0) recoilKick = 1f;
             else
             {
                 meleeClock = 0f;
                 comboStep = (comboStep + 1) % 3;
-                if (runner) SpawnAfterimage(new Color(0.76f, 0.26f, 1.0f, 0.48f));
+                if (runner) SpawnAfterimage(new Color(0.86f, 0.24f, 1.0f, 0.58f));
             }
         }
 
@@ -258,11 +246,7 @@ namespace KineticShadow.Escape
         {
             var v = game ? game.sprites : null;
             if (v && bodyRenderer && agent)
-            {
-                bodyRenderer.sprite = agent.role == Role.Shield
-                    ? SafeGet(v.shieldEnforcer, 2)
-                    : SafeGet(v.cyberInterceptor, 2);
-            }
+                bodyRenderer.sprite = agent.role == Role.Shield ? SafeGet(v.shieldEnforcer, 2) : SafeGet(v.cyberInterceptor, 2);
             if (prevRenderer) prevRenderer.color = Color.clear;
             if (visorGlint) visorGlint.enabled = false;
             if (rimHalo) rimHalo.enabled = false;
@@ -275,18 +259,20 @@ namespace KineticShadow.Escape
             var v = game.sprites;
             if (!v) return;
 
-            float dt = Time.deltaTime;
+            bool inSandy = game.clock && game.clock.Slow;
+            float udt = Time.unscaledDeltaTime;
+            // In Sandevistan, runner animates crisply in semi-unscaled hyper-time while enemies crawl!
+            float dt = agent ? Time.deltaTime : (inSandy ? udt * 0.72f : Time.deltaTime);
+
             float rawVx = body ? Mathf.Abs(body.linearVelocity.x) : 0f;
             float rawVy = body ? body.linearVelocity.y : 0f;
 
-            // Smooth procedural velocity damping prevents abrupt recoil/impact animation jitter
-            smoothVx = Mathf.SmoothDamp(smoothVx, rawVx, ref vxVel, 0.055f, 90f, dt);
-            smoothVy = Mathf.SmoothDamp(smoothVy, rawVy, ref vyVel, 0.045f, 120f, dt);
+            smoothVx = Mathf.SmoothDamp(smoothVx, rawVx, ref vxVel, 0.05f, 100f, udt);
+            smoothVy = Mathf.SmoothDamp(smoothVy, rawVy, ref vyVel, 0.045f, 120f, udt);
 
-            // Fade inter-frame cross-fade ghost smoothly
             if (prevAlpha > 0.001f && prevRenderer)
             {
-                prevAlpha = Mathf.MoveTowards(prevAlpha, 0f, dt * 8.5f);
+                prevAlpha = Mathf.MoveTowards(prevAlpha, 0f, udt * 9.5f);
                 Color bc = bodyRenderer.color;
                 prevRenderer.color = new Color(bc.r, bc.g, bc.b, prevAlpha);
             }
@@ -297,45 +283,42 @@ namespace KineticShadow.Escape
                 return;
             }
 
-            TickAfterimages(dt);
-            UpdateRunnerAnimation(v, dt, smoothVx, smoothVy, rawVy);
+            TickAfterimages(udt, inSandy);
+            UpdateRunnerAnimation(v, dt, udt, inSandy, smoothVx, smoothVy, rawVy);
         }
 
-        void UpdateRunnerAnimation(KineticSpriteVault v, float dt, float vx, float vy, float rawVy)
+        void UpdateRunnerAnimation(KineticSpriteVault v, float dt, float udt, bool inSandy, float vx, float vy, float rawVy)
         {
-            bool attacking = Time.time < attackUntil;
-            var move = runner ? runner.Motion : KineticRunner.Move.Sprint;
+            bool attacking = Time.unscaledTime < attackUntil;
+            var move = runner ? runner.Motion : KineticRunner.Move.Idle;
+            int dirSign = runner ? runner.Facing : 1;
 
-            // Detect takeoff & landing for realistic squash/stretch + dust
             if (airborne)
             {
                 if (!wasAirborne && rawVy > 3.5f)
                 {
-                    squashAmount = 0.12f; // vertical launch stretch
-                    EmitDust(5);
-                    SpawnAfterimage(new Color(0.76f, 0.26f, 1.0f, 0.42f));
+                    squashAmount = 0.12f;
+                    EmitDust(6);
+                    SpawnAfterimage(new Color(0.78f, 0.26f, 1.0f, 0.50f));
                 }
                 peakFallSpeed = Mathf.Max(peakFallSpeed, -rawVy);
             }
             else if (wasAirborne)
             {
-                // Realistic landing compression squash proportional to fall speed
                 float impactFactor = Mathf.Clamp01(peakFallSpeed / 15f);
-                squashAmount = -Mathf.Lerp(0.08f, 0.20f, impactFactor);
-                EmitDust(Mathf.RoundToInt(Mathf.Lerp(4, 10, impactFactor)));
+                squashAmount = -Mathf.Lerp(0.08f, 0.22f, impactFactor);
+                if (peakFallSpeed > 6.5f) landingTimer = 0.13f;
+                EmitDust(Mathf.RoundToInt(Mathf.Lerp(4, 12, impactFactor)));
                 peakFallSpeed = 0f;
             }
             wasAirborne = airborne;
+            if (landingTimer > 0f) landingTimer = Mathf.Max(0f, landingTimer - dt);
 
-            // Damped spring recovery for squash & stretch
-            squashAmount = Mathf.SmoothDamp(squashAmount, 0f, ref squashVel, 0.075f, 20f, dt);
+            squashAmount = Mathf.SmoothDamp(squashAmount, 0f, ref squashVel, 0.075f, 22f, udt);
 
-            if (rolling && !wasRolling)
-            {
-                rollClock = 0f;
-                EmitDust(7);
-            }
-            if (wall && !wasWall) wallClock = 0f;
+            if (rolling && !wasRolling) { rollClock = 0f; EmitDust(8); }
+            if (wall && !wasWall) { wallClock = 0f; mantleClock = 0f; }
+            if (move == KineticRunner.Move.Vault) vaultClock += dt * 14f; else vaultClock = 0f;
             wasRolling = rolling;
             wasWall = wall;
 
@@ -345,15 +328,30 @@ namespace KineticShadow.Escape
             float targetY = FeetOffsetY;
             float targetAngle = 0f;
             bool showWeapon = true;
-            bool spawnTrail = false;
+            bool spawnTrail = inSandy;
+
+            bool hasV3Idle = v.runnerIdle != null && v.runnerIdle.Length == 4 && v.runnerIdle[0] != null;
+            bool hasV3Jump = v.runnerJumpVault != null && v.runnerJumpVault.Length == 6 && v.runnerJumpVault[0] != null;
+            bool hasV3SlideDash = v.runnerSlideDash != null && v.runnerSlideDash.Length == 4 && v.runnerSlideDash[0] != null;
+            bool hasV3Mantle = v.runnerMantle != null && v.runnerMantle.Length == 4 && v.runnerMantle[0] != null;
 
             if (rolling || move == KineticRunner.Move.Roll)
             {
-                rollClock += dt * 14.5f;
-                int idx = Mathf.Clamp(Mathf.FloorToInt(rollClock), 0, 4);
-                chosen = SafeGet(v.runnerRoll, idx);
+                rollClock += dt * 15f;
+                chosen = SafeGet(v.runnerRoll, Mathf.Clamp(Mathf.FloorToInt(rollClock), 0, 4));
                 baseScaleX = RunnerVisualScale * 1.08f;
                 baseScaleY = RunnerVisualScale * 1.08f;
+                showWeapon = false;
+                spawnTrail = true;
+            }
+            else if (move == KineticRunner.Move.Dash)
+            {
+                chosen = hasV3SlideDash
+                    ? SafeGet(v.runnerSlideDash, vx > 12f ? 3 : 2)
+                    : SafeGet(v.runnerSprint, 3);
+                targetAngle = -dirSign * 10f;
+                baseScaleX = RunnerVisualScale * 1.12f;
+                baseScaleY = RunnerVisualScale * 1.02f;
                 showWeapon = false;
                 spawnTrail = true;
             }
@@ -376,18 +374,26 @@ namespace KineticShadow.Escape
             }
             else if (runner && runner.core && runner.core.Anchored)
             {
-                chosen = SafeGet(v.runnerWall, 5);
-                targetAngle = -15f;
-                baseScaleX = RunnerVisualScale * 1.12f;
-                baseScaleY = RunnerVisualScale * 1.16f;
+                chosen = hasV3Jump ? v.runnerJumpVault[4] : SafeGet(v.runnerWall, 5);
+                targetAngle = -dirSign * 16f;
+                baseScaleX = RunnerVisualScale * 1.10f;
+                baseScaleY = RunnerVisualScale * 1.15f;
                 showWeapon = false;
                 spawnTrail = true;
             }
-            else if (wall || move == KineticRunner.Move.WallRun || move == KineticRunner.Move.Mantle)
+            else if (move == KineticRunner.Move.Mantle)
+            {
+                mantleClock += dt * 14f;
+                chosen = hasV3Mantle
+                    ? SafeGet(v.runnerMantle, Mathf.Clamp(Mathf.FloorToInt(mantleClock), 0, 3))
+                    : SafeGet(v.runnerWall, 2);
+                showWeapon = false;
+                spawnTrail = true;
+            }
+            else if (wall || move == KineticRunner.Move.WallRun)
             {
                 wallClock += dt * 13.5f;
-                int idx = Mathf.FloorToInt(wallClock) % 3;
-                chosen = SafeGet(v.runnerWall, idx);
+                chosen = SafeGet(v.runnerWall, Mathf.FloorToInt(wallClock) % 3);
                 baseScaleX = RunnerVisualScale * 1.08f;
                 baseScaleY = RunnerVisualScale * 1.08f;
                 showWeapon = false;
@@ -396,120 +402,142 @@ namespace KineticShadow.Escape
             else if (move == KineticRunner.Move.WallKick)
             {
                 wallClock += dt * 17f;
-                int idx = Mathf.Clamp(3 + Mathf.FloorToInt(wallClock), 3, 5);
-                chosen = SafeGet(v.runnerWall, idx);
+                chosen = SafeGet(v.runnerWall, Mathf.Clamp(3 + Mathf.FloorToInt(wallClock), 3, 5));
+                showWeapon = false;
+                spawnTrail = true;
+            }
+            else if (move == KineticRunner.Move.Vault)
+            {
+                // Real one-handed rooftop vault glide from Nano Banana sheet!
+                chosen = hasV3Jump
+                    ? SafeGet(v.runnerJumpVault, Mathf.Clamp(2 + Mathf.FloorToInt(vaultClock * 0.5f), 2, 4))
+                    : SafeGet(v.runnerWall, 4);
                 showWeapon = false;
                 spawnTrail = true;
             }
             else if (low || move == KineticRunner.Move.Slide)
             {
-                chosen = SafeGet(v.runnerMelee, 1);
-                baseScaleX = RunnerVisualScale * 1.08f;
-                baseScaleY = RunnerVisualScale * 1.04f;
-                targetY = FeetOffsetY - 0.02f;
-                targetAngle = 2f;
-                spawnTrail = vx > 6f;
-                slideDustTimer -= dt;
-                if (slideDustTimer <= 0f)
+                if (vx > 2.2f && hasV3SlideDash)
                 {
-                    EmitDust(2);
-                    slideDustTimer = 0.07f;
-                }
-            }
-            else if (airborne || move == KineticRunner.Move.Jump || move == KineticRunner.Move.Vault)
-            {
-                // Realistic 3-stage airborne arc: tucked rise -> extended apex stride -> braced descent
-                if (vy > 3.2f)
-                {
-                    chosen = SafeGet(v.runnerWall, 4);
-                    targetAngle = Mathf.Clamp(vy * 0.9f, 2f, 11f);
-                }
-                else if (vy > -2.8f)
-                {
-                    chosen = SafeGet(v.runnerSprint, 2);
-                    targetAngle = Mathf.Clamp(vy * 1.4f - 4f, -9f, 5f);
+                    chosen = vx > 5.5f ? v.runnerSlideDash[1] : v.runnerSlideDash[0];
+                    slideDustTimer -= udt;
+                    if (slideDustTimer <= 0f) { EmitDust(2); slideDustTimer = 0.065f; }
+                    spawnTrail = vx > 6f || inSandy;
                 }
                 else
                 {
-                    chosen = SafeGet(v.runnerWall, 5);
-                    targetAngle = Mathf.Clamp(vy * 0.85f, -13f, -2f);
+                    // Stationary athletic crouch (Nano Banana frame JumpVault_01 / 06)
+                    chosen = hasV3Jump ? v.runnerJumpVault[5] : SafeGet(v.runnerMelee, 1);
                 }
-                baseScaleX = RunnerVisualScale * 1.12f;
-                baseScaleY = RunnerVisualScale * 1.12f;
-                spawnTrail = vx > 9.5f || (runner && runner.core && runner.core.Tethered);
+                targetY = FeetOffsetY - 0.02f;
+            }
+            else if (airborne || move == KineticRunner.Move.Jump)
+            {
+                // Real Nano Banana 3-stage Jump Arc: takeoff -> tucked apex -> descent reach!
+                if (hasV3Jump)
+                {
+                    if (vy > 4.2f) chosen = v.runnerJumpVault[1];
+                    else if (vy > -2.5f) chosen = v.runnerJumpVault[2];
+                    else chosen = v.runnerJumpVault[4];
+                }
+                else
+                {
+                    chosen = vy > 2f ? SafeGet(v.runnerWall, 4) : SafeGet(v.runnerWall, 5);
+                }
+                targetAngle = dirSign * Mathf.Clamp(vy * 0.85f, -11f, 10f);
+                spawnTrail = vx > 9.5f || inSandy || (runner && runner.core && runner.core.Tethered);
+            }
+            else if (landingTimer > 0f && vx < 3.5f && hasV3Jump)
+            {
+                // Brief realistic landing absorption crouch before standing
+                chosen = v.runnerJumpVault[5];
+            }
+            else if (vx < 0.45f)
+            {
+                // Real 4-frame Nano Banana Tactical Idle Breathing Stance!
+                idleClock += udt * 5.2f;
+                chosen = hasV3Idle
+                    ? v.runnerIdle[Mathf.FloorToInt(idleClock) % 4]
+                    : SafeGet(v.runnerSprint, 0);
+                targetY = FeetOffsetY + Mathf.Sin(idleClock * 0.8f) * 0.012f;
             }
             else
             {
                 // 8-Frame Ultra-Smooth Velocity-Synchronized Sprint Cycle
-                float normSpeed = Mathf.Clamp01(vx / 12.5f);
-                float rate = Mathf.Lerp(3.0f, 19.5f, normSpeed);
+                float normSpeed = Mathf.Clamp01(vx / 13f);
+                float rate = Mathf.Lerp(5.5f, 20.5f, normSpeed);
                 animClock += dt * rate;
-                int idx = vx < 0.35f ? 0 : Mathf.FloorToInt(animClock) % 8;
+                int idx = Mathf.FloorToInt(animClock) % 8;
                 chosen = SafeGet(v.runnerSprint, idx);
 
-                // Realistic double-frequency stride bounce + aerodynamic forward lean
-                float strideBob = vx < 0.4f ? 0f : Mathf.Abs(Mathf.Sin(animClock * Mathf.PI * 0.25f)) * (0.048f * normSpeed);
+                float strideBob = Mathf.Abs(Mathf.Sin(animClock * Mathf.PI * 0.25f)) * (0.048f * normSpeed);
                 targetY = FeetOffsetY + strideBob;
-                targetAngle = -Mathf.Lerp(0f, 9.5f, normSpeed);
+                targetAngle = -dirSign * Mathf.Lerp(1.5f, 10f, normSpeed);
 
-                // Emit subtle boot dust right on footstrike frames (1 and 5)
                 if (idx != lastSprintFrame && vx > 3.2f)
                 {
                     if (idx == 1 || idx == 5) EmitDust(2);
                     lastSprintFrame = idx;
                 }
-                spawnTrail = vx > 9.8f;
+                spawnTrail = vx > 9.5f || inSandy;
             }
 
             SetSpriteSmooth(chosen);
 
-            // Apply damped squash & stretch (volume-preserving)
-            float finalScaleX = baseScaleX * (1f - squashAmount * 0.65f);
+            // Apply directional facing flip + damped squash & stretch
+            float finalScaleX = dirSign * baseScaleX * (1f - squashAmount * 0.65f);
             float finalScaleY = baseScaleY * (1f + squashAmount);
 
-            float ease = 1f - Mathf.Exp(-20f * dt);
+            float ease = 1f - Mathf.Exp(-22f * udt);
             spriteNode.localPosition = Vector3.Lerp(spriteNode.localPosition, new Vector3(0f, targetY, 0f), ease);
+            // Snap sign immediately on turn so runner never squishes through 0 X-scale!
+            if (Mathf.Sign(spriteNode.localScale.x) != dirSign)
+                spriteNode.localScale = new Vector3(finalScaleX, spriteNode.localScale.y, 1f);
             spriteNode.localScale = Vector3.Lerp(spriteNode.localScale, new Vector3(finalScaleX, finalScaleY, 1f), ease);
             spriteNode.localRotation = Quaternion.Slerp(spriteNode.localRotation, Quaternion.Euler(0f, 0f, targetAngle), ease);
 
-            // Spawn crisp neon-purple motion afterimages during high-speed traversal / parkour / melee
-            afterimageTimer -= dt;
+            // SANDEVISTAN 14-Slot Spectral Chromatic Afterimage Ribbon OR High-Speed Purple Trail
+            afterimageTimer -= udt;
             if (spawnTrail && afterimageTimer <= 0f)
             {
-                Color ghostTint = (runner && runner.core && runner.core.Phased)
-                    ? new Color(0.92f, 0.72f, 1.0f, 0.50f)
-                    : new Color(0.74f, 0.26f, 1.0f, 0.38f);
-                SpawnAfterimage(ghostTint);
-                afterimageTimer = 0.055f;
+                if (inSandy)
+                {
+                    Color sandyCol = SandevistanSpectrum[sandyColorStep % SandevistanSpectrum.Length];
+                    sandyColorStep++;
+                    SpawnAfterimage(sandyCol, 1.0f);
+                    afterimageTimer = 0.024f; // dense Edgerunners ribbon!
+                }
+                else
+                {
+                    Color ghostTint = (runner && runner.core && runner.core.Phased)
+                        ? new Color(0.92f, 0.72f, 1.0f, 0.52f)
+                        : new Color(0.74f, 0.26f, 1.0f, 0.40f);
+                    SpawnAfterimage(ghostTint, 0.85f);
+                    afterimageTimer = 0.052f;
+                }
             }
 
-            // Silhouette color (pure #000000 default; glowing neon-purple ghost when Phased)
             Color targetColor = Art.Ink;
-            if (runner && runner.core)
-            {
-                if (runner.core.Phased) targetColor = new Color(0.78f, 0.36f, 1.0f, 0.62f);
-                else if (runner.core.Siphoning) targetColor = new Color(0.08f, 0.02f, 0.12f, 1f);
-            }
-            bodyRenderer.color = Color.Lerp(bodyRenderer.color, targetColor, 1f - Mathf.Exp(-16f * dt));
+            if (runner && runner.core && runner.core.Phased)
+                targetColor = new Color(0.78f, 0.36f, 1.0f, 0.62f);
+            bodyRenderer.color = Color.Lerp(bodyRenderer.color, targetColor, 1f - Mathf.Exp(-18f * udt));
 
-            // Keep runner rim backlight & visor glint aligned cleanly with posture
             if (rimHalo)
             {
-                rimHalo.transform.localPosition = new Vector3(0.04f, low ? -0.34f : 0.12f, 0f);
-                float pulse = 0.52f + Mathf.Sin(Time.time * 4f) * 0.06f + Mathf.Clamp01(vx / 14f) * 0.14f;
-                rimHalo.color = (runner && runner.core && runner.core.Siphoning)
-                    ? new Color(1.0f, 0.24f, 0.56f, 0.66f)
+                rimHalo.transform.localPosition = new Vector3(dirSign * 0.04f, low ? -0.34f : 0.12f, 0f);
+                float pulse = 0.54f + Mathf.Sin(Time.unscaledTime * (inSandy ? 14f : 4f)) * 0.08f + Mathf.Clamp01(vx / 14f) * 0.14f;
+                rimHalo.color = inSandy
+                    ? Color.Lerp(Art.NeonPurple, Art.Signal, Mathf.PingPong(Time.unscaledTime * 5f, 1f)) * new Color(1, 1, 1, 0.78f)
                     : new Color(0.76f, 0.44f, 1.0f, pulse);
             }
             if (visorGlint)
             {
                 visorGlint.enabled = !rolling;
                 visorGlint.transform.localPosition = low
-                    ? new Vector3(0.32f, -0.36f, 0f)
-                    : new Vector3(0.22f, 0.62f + (targetY - FeetOffsetY), 0f);
+                    ? new Vector3(dirSign * 0.32f, -0.36f, 0f)
+                    : new Vector3(dirSign * 0.20f, 0.62f + (targetY - FeetOffsetY), 0f);
             }
 
-            // Held Weapon Sprite synced to equipped weapon + mouse aim + recoil kick
             if (weaponRenderer && weaponPivot)
             {
                 Sprite wSprite = SafeGet(v.weapons, game.weapon);
@@ -518,11 +546,11 @@ namespace KineticShadow.Escape
                 {
                     weaponRenderer.sprite = wSprite;
                     weaponRenderer.color = targetColor;
-                    Vector2 dir = game.aim.sqrMagnitude > 0.001f ? game.aim.normalized : Vector2.right;
+                    Vector2 dir = game.aim.sqrMagnitude > 0.001f ? game.aim.normalized : Vector2.right * dirSign;
                     float deg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-                    recoilKick = Mathf.MoveTowards(recoilKick, 0f, dt * 8f);
+                    recoilKick = Mathf.MoveTowards(recoilKick, 0f, udt * 8f);
 
-                    Vector3 gripPos = low ? new Vector3(0.22f, -0.34f, 0f) : new Vector3(0.18f, 0.22f + (targetY - FeetOffsetY), 0f);
+                    Vector3 gripPos = low ? new Vector3(dirSign * 0.22f, -0.34f, 0f) : new Vector3(dirSign * 0.16f, 0.22f + (targetY - FeetOffsetY), 0f);
                     gripPos -= (Vector3)(dir * (recoilKick * 0.15f));
                     weaponPivot.localPosition = Vector3.Lerp(weaponPivot.localPosition, gripPos, ease);
                     weaponPivot.localRotation = Quaternion.Slerp(weaponPivot.localRotation, Quaternion.Euler(0f, 0f, deg + recoilKick * 12f), ease);
@@ -535,9 +563,13 @@ namespace KineticShadow.Escape
 
         void UpdateEnemyAnimation(KineticSpriteVault v, float dt, float vx, float vy)
         {
-            bool attacking = Time.time < attackUntil;
-            Sprite chosen;
+            bool attacking = Time.unscaledTime < attackUntil;
+            if (agent && agent.role == Role.Chaser && body && Mathf.Abs(body.linearVelocity.x) > 0.5f)
+            {
+                facingLeft = body.linearVelocity.x < 0f;
+            }
 
+            Sprite chosen;
             if (agent.role == Role.Shield)
             {
                 if (!agent.Heavy) chosen = SafeGet(v.shieldEnforcer, 2);
@@ -560,16 +592,14 @@ namespace KineticShadow.Escape
             float scaleY = low ? EnemyVisualScale * 0.74f : EnemyVisualScale;
             float bob = (!airborne && vx > 0.5f) ? Mathf.Abs(Mathf.Sin(animClock * 1.5f)) * 0.06f : 0f;
             float lean = airborne ? Mathf.Clamp(vy * 0.9f, -12f, 12f) : (facingLeft ? 5f : -5f) * Mathf.Clamp01(vx / 8f);
-            float ease = 1f - Mathf.Exp(-18f * dt);
+            float ease = 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime);
 
             spriteNode.localPosition = Vector3.Lerp(spriteNode.localPosition, new Vector3(0f, FeetOffsetY + bob, 0f), ease);
             spriteNode.localScale = Vector3.Lerp(spriteNode.localScale, new Vector3(scaleX, scaleY, 1f), ease);
             spriteNode.localRotation = Quaternion.Slerp(spriteNode.localRotation, Quaternion.Euler(0f, 0f, lean), ease);
 
             if (visorGlint)
-            {
                 visorGlint.transform.localPosition = new Vector3(facingLeft ? -0.18f : 0.18f, low ? 0.08f : 0.56f + bob, 0f);
-            }
         }
 
         static Sprite SafeGet(Sprite[] arr, int index)

@@ -14,7 +14,7 @@ namespace KineticShadow.Escape
         {
             game=owner;
             if(!game.Playing) return;
-            chaser=Spawn(Role.Chaser,-9,.92f);
+            chaser=Spawn(Role.Chaser,-11.5f,.92f);
             Spawn(Role.Interceptor,20,.92f);
             Spawn(Role.Drone,31,4.1f);
             Spawn(Role.Shield,43,.92f);

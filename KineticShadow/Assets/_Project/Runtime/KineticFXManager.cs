@@ -4,6 +4,10 @@ using UnityEngine.Rendering.Universal;
 
 namespace KineticShadow.Escape
 {
+    /// <summary>
+    /// Full cyberpunk FX, Sandevistan post-processing, directional trauma camera shake,
+    /// hit-stop micro-freezes, expanding shockwave rings, and physics spark bursts.
+    /// </summary>
     public sealed class KineticFXManager : MonoBehaviour
     {
         public Art art;
@@ -12,89 +16,277 @@ namespace KineticShadow.Escape
         Bloom bloom;
         ChromaticAberration fringe;
         Vignette vignette;
+        LensDistortion lens;
         Light2D flash;
         SpriteRenderer halo;
-        float impact, pulse;
-        public Vector3 Shake => game.shake ? (Vector3)Random.insideUnitCircle*impact*.1f:Vector3.zero;
+        ParticleSystem sparkSystem;
+        Sprite ringSprite;
+
+        float trauma, pulse, sandevistanBlend, sandevistanPulse;
+        Vector2 shakeDir;
+
+        // Pooled expanding shockwave rings
+        readonly SpriteRenderer[] ringPool = new SpriteRenderer[8];
+        readonly float[] ringAge = new float[8];
+        readonly float[] ringMaxScale = new float[8];
+        int ringCursor;
+
+        public Vector3 Shake
+        {
+            get
+            {
+                if (!game || !game.shake || trauma <= 0.001f) return Vector3.zero;
+                float t = trauma * trauma;
+                float n = Time.unscaledTime * 42f;
+                float x = (Mathf.PerlinNoise(n, 0.3f) - 0.5f) * 0.55f * t + shakeDir.x * t * 0.14f;
+                float y = (Mathf.PerlinNoise(0.7f, n) - 0.5f) * 0.55f * t + shakeDir.y * t * 0.14f;
+                return new Vector3(x, y, 0f);
+            }
+        }
+
+        public float CameraZoomOffset
+        {
+            get
+            {
+                if (!game || !game.runner) return 0f;
+                float speed = game.runner.Body ? game.runner.Body.linearVelocity.magnitude : 0f;
+                float speedZoom = Mathf.InverseLerp(8f, 22f, speed) * 0.75f;
+                float sandyZoom = -sandevistanBlend * 0.55f;
+                return speedZoom + sandyZoom;
+            }
+        }
+
         public void Init(EscapeGame owner)
         {
-            game=owner;
-            art=gameObject.AddComponent<Art>();
+            game = owner;
+            art = gameObject.AddComponent<Art>();
             art.Init(game.unlit);
-            var sky=Art.Node(transform,"Overcast").gameObject.AddComponent<Light2D>();
-            sky.lightType=Light2D.LightType.Global;
-            sky.color=new Color(.78f,.68f,.96f);
-            sky.intensity=.85f;
-            flash=Art.Node(transform,"Pulse").gameObject.AddComponent<Light2D>();
-            flash.lightType=Light2D.LightType.Point;
-            flash.pointLightOuterRadius=5.2f;
-            flash.intensity=0;
-            halo=Art.Shape(flash.transform,art.glow,0,0,2.8f,2.8f,Color.clear,7);
-            volume=gameObject.AddComponent<Volume>();
-            volume.isGlobal=true;
-            volume.priority=10;
-            volume.profile=ScriptableObject.CreateInstance<VolumeProfile>();
-            bloom=volume.profile.Add<Bloom>(true);
-            bloom.threshold.value=.68f;
-            bloom.scatter.value=.72f;
-            vignette=volume.profile.Add<Vignette>(true);
-            vignette.smoothness.value=.58f;
-            fringe=volume.profile.Add<ChromaticAberration>(true);
+
+            var sky = Art.Node(transform, "Overcast").gameObject.AddComponent<Light2D>();
+            sky.lightType = Light2D.LightType.Global;
+            sky.color = new Color(0.78f, 0.68f, 0.96f);
+            sky.intensity = 0.85f;
+
+            flash = Art.Node(transform, "Pulse").gameObject.AddComponent<Light2D>();
+            flash.lightType = Light2D.LightType.Point;
+            flash.pointLightOuterRadius = 5.6f;
+            flash.intensity = 0;
+            halo = Art.Shape(flash.transform, art.glow, 0, 0, 3.0f, 3.0f, Color.clear, 7);
+
+            volume = gameObject.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 10;
+            volume.profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            bloom = volume.profile.Add<Bloom>(true);
+            bloom.threshold.value = 0.66f;
+            bloom.scatter.value = 0.74f;
+            vignette = volume.profile.Add<Vignette>(true);
+            vignette.smoothness.value = 0.58f;
+            fringe = volume.profile.Add<ChromaticAberration>(true);
+            lens = volume.profile.Add<LensDistortion>(true);
+
+            ringSprite = CreateRingSprite();
+            for (int i = 0; i < ringPool.Length; i++)
+            {
+                var r = Art.Shape(transform, ringSprite, 0, 0, 1, 1, Color.clear, 14);
+                r.gameObject.name = "Shockwave_" + i;
+                r.enabled = false;
+                ringPool[i] = r;
+                ringAge[i] = 1f;
+            }
+
+            SetupSparks();
         }
-        public void Impact(Vector2 position,float impulse)
+
+        Sprite CreateRingSprite()
         {
-            impact=Mathf.Max(impact,Mathf.Clamp01(impulse/18));
-            if(impulse>8) Flash(position,Art.Signal);
+            const int s = 128;
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            var px = new Color32[s * s];
+            for (int y = 0; y < s; y++)
+            for (int x = 0; x < s; x++)
+            {
+                float d = new Vector2(x - 63.5f, y - 63.5f).magnitude / 63.5f;
+                float ring = Mathf.Exp(-Mathf.Pow((d - 0.86f) / 0.065f, 2f));
+                byte a = (byte)Mathf.Clamp(Mathf.RoundToInt(ring * 255f), 0, 255);
+                px[y * s + x] = new Color32(255, 255, 255, a);
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return Sprite.Create(tex, new Rect(0, 0, s, s), Vector2.one * 0.5f, s, 0, SpriteMeshType.FullRect);
         }
-        public void Flash(Vector2 position,Color tint)
+
+        void SetupSparks()
         {
-            flash.transform.position=position;
-            flash.color=tint;
-            pulse=1;
+            var go = Art.Node(transform, "Sparks").gameObject;
+            sparkSystem = go.AddComponent<ParticleSystem>();
+            sparkSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = sparkSystem.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.18f, 0.45f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(4.5f, 13.5f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.035f, 0.08f);
+            main.gravityModifier = 1.6f;
+            main.maxParticles = 240;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var emission = sparkSystem.emission;
+            emission.rateOverTime = 0f;
+            var shape = sparkSystem.shape;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = 0.08f;
+            var r = sparkSystem.GetComponent<ParticleSystemRenderer>();
+            r.renderMode = ParticleSystemRenderMode.Stretch;
+            r.velocityScale = 0.045f;
+            r.lengthScale = 1.8f;
+            r.sharedMaterial = art.streak;
+            r.sortingOrder = 16;
         }
-        public LineRenderer Line(Transform t,float width,Color color)
+
+        public void HitStop(float unscaledSeconds)
         {
-            var line=Art.Node(t,"Trace").gameObject.AddComponent<LineRenderer>();
-            line.sharedMaterial=art.streak;
-            line.startWidth=line.endWidth=width;
-            line.startColor=line.endColor=color;
-            line.sortingOrder=9;
-            line.positionCount=2;
-            line.enabled=false;
+            if (game && game.clock) game.clock.HitStop(unscaledSeconds);
+        }
+
+        public void SandevistanBurst(Vector2 position)
+        {
+            sandevistanPulse = 1f;
+            trauma = Mathf.Max(trauma, 0.72f);
+            Flash(position, Art.NeonPurple);
+            Shockwave(position, Art.NeonPurple, 7.5f);
+            Shockwave(position, Art.NeonLavender, 4.5f);
+            Sparks(position, Art.NeonPurple, 24);
+            HitStop(0.045f);
+        }
+
+        public void Shockwave(Vector2 position, Color tint, float maxScale = 4.2f)
+        {
+            var r = ringPool[ringCursor];
+            if (!r) return;
+            r.transform.position = new Vector3(position.x, position.y, 0f);
+            r.transform.localScale = Vector3.one * 0.35f;
+            r.color = tint * 1.4f;
+            r.enabled = true;
+            ringAge[ringCursor] = 0f;
+            ringMaxScale[ringCursor] = maxScale;
+            ringCursor = (ringCursor + 1) % ringPool.Length;
+        }
+
+        public void Sparks(Vector2 position, Color tint, int count = 10)
+        {
+            if (!sparkSystem) return;
+            sparkSystem.transform.position = new Vector3(position.x, position.y, 0f);
+            var main = sparkSystem.main;
+            main.startColor = tint * 1.45f;
+            sparkSystem.Emit(count);
+        }
+
+        public void Impact(Vector2 position, float impulse, Vector2 direction = default)
+        {
+            float power = Mathf.Clamp01(impulse / 16f);
+            trauma = Mathf.Clamp01(Mathf.Max(trauma, power * 0.95f));
+            if (direction.sqrMagnitude > 0.01f) shakeDir = direction.normalized;
+            else shakeDir = Random.insideUnitCircle.normalized;
+
+            if (impulse > 6f)
+            {
+                Color c = impulse > 14f ? Art.Signal : Art.NeonPurple;
+                Flash(position, c);
+                Sparks(position, c, Mathf.Clamp(Mathf.RoundToInt(impulse), 6, 22));
+            }
+            if (impulse > 12f)
+            {
+                Shockwave(position, impulse > 18f ? Art.Signal : Art.NeonPurple, Mathf.Clamp(impulse * 0.28f, 2.5f, 6.5f));
+                HitStop(0.032f);
+            }
+        }
+
+        public void Flash(Vector2 position, Color tint)
+        {
+            flash.transform.position = position;
+            flash.color = tint;
+            pulse = 1f;
+        }
+
+        public LineRenderer Line(Transform t, float width, Color color)
+        {
+            var line = Art.Node(t, "Trace").gameObject.AddComponent<LineRenderer>();
+            line.sharedMaterial = art.streak;
+            line.startWidth = line.endWidth = width;
+            line.startColor = line.endColor = color;
+            line.sortingOrder = 9;
+            line.positionCount = 2;
+            line.enabled = false;
             return line;
         }
-        public TrailRenderer Trail(Transform t,float seconds,float width)
+
+        public TrailRenderer Trail(Transform t, float seconds, float width)
         {
-            var tr=t.gameObject.AddComponent<TrailRenderer>();
-            tr.sharedMaterial=art.streak;
-            tr.time=seconds;
-            tr.startWidth=width;
-            tr.endWidth=0;
-            tr.startColor=Art.Signal;
-            tr.endColor=Color.clear;
-            tr.sortingOrder=3;
-            tr.minVertexDistance=.07f;
+            var tr = t.gameObject.AddComponent<TrailRenderer>();
+            tr.sharedMaterial = art.streak;
+            tr.time = seconds;
+            tr.startWidth = width;
+            tr.endWidth = 0;
+            tr.startColor = Art.NeonPurple;
+            tr.endColor = Color.clear;
+            tr.sortingOrder = 3;
+            tr.minVertexDistance = 0.06f;
             return tr;
         }
+
         void Update()
         {
-            float dt=Time.unscaledDeltaTime;
-            impact=Mathf.MoveTowards(impact,0,dt*4);
-            pulse=Mathf.MoveTowards(pulse,0,dt*6);
-            flash.intensity=pulse*3;
-            halo.color=flash.color*(pulse*1.5f);
-            float surge=Mathf.Max(impact,game.clock.Slow?.72f:0);
-            bloom.intensity.value=.68f+surge*.70f;
-            fringe.intensity.value=surge*.48f;
-            vignette.intensity.value=.30f+.18f*surge;
-            if(!game.runner) return;
-            var tr=game.runner.GetComponent<TrailRenderer>();
-            float speed=Mathf.InverseLerp(4.5f,17f,game.runner.Body.linearVelocity.magnitude);
-            tr.startWidth=.16f*speed;
-            Color trailTint = game.runner.core && game.runner.core.Phased
-                ? Art.NeonLavender * 2.1f
-                : Color.Lerp(Art.NeonPurple * 1.4f, Art.Signal * 2.1f, speed);
-            tr.startColor=Color.Lerp(Color.clear,trailTint,speed);
+            float dt = Time.unscaledDeltaTime;
+            trauma = Mathf.MoveTowards(trauma, 0f, dt * 2.4f);
+            pulse = Mathf.MoveTowards(pulse, 0f, dt * 5.8f);
+            sandevistanPulse = Mathf.MoveTowards(sandevistanPulse, 0f, dt * 3.4f);
+            bool inSandy = game && game.clock && game.clock.Slow;
+            sandevistanBlend = Mathf.MoveTowards(sandevistanBlend, inSandy ? 1f : 0f, dt * 7f);
+
+            flash.intensity = pulse * 3.6f;
+            halo.color = flash.color * (pulse * 1.6f);
+
+            // Animate expanding shockwave rings in unscaled time so they stay smooth even in Sandevistan!
+            for (int i = 0; i < ringPool.Length; i++)
+            {
+                if (!ringPool[i] || !ringPool[i].enabled) continue;
+                ringAge[i] += dt * 3.4f;
+                if (ringAge[i] >= 1f)
+                {
+                    ringPool[i].enabled = false;
+                    continue;
+                }
+                float eased = 1f - Mathf.Pow(1f - ringAge[i], 3f);
+                float sc = Mathf.Lerp(0.35f, ringMaxScale[i], eased);
+                ringPool[i].transform.localScale = new Vector3(sc, sc, 1f);
+                Color c = ringPool[i].color;
+                c.a = (1f - ringAge[i]) * 0.85f;
+                ringPool[i].color = c;
+            }
+
+            float surge = Mathf.Max(trauma, sandevistanBlend * 0.85f);
+            bloom.intensity.value = 0.68f + surge * 0.85f;
+            fringe.intensity.value = trauma * 0.55f + sandevistanBlend * 0.42f + sandevistanPulse * 0.45f;
+            vignette.intensity.value = 0.30f + trauma * 0.14f + sandevistanBlend * 0.22f;
+            vignette.color.value = Color.Lerp(Color.black, new Color(0.24f, 0.04f, 0.38f), sandevistanBlend * 0.65f);
+            lens.intensity.value = -sandevistanPulse * 0.28f - sandevistanBlend * 0.08f;
+
+            if (!game || !game.runner) return;
+            var tr = game.runner.GetComponent<TrailRenderer>();
+            if (!tr) return;
+            float speed = Mathf.InverseLerp(4.5f, 18f, game.runner.Body.linearVelocity.magnitude);
+            tr.startWidth = (inSandy ? 0.22f : 0.16f) * Mathf.Max(speed, inSandy ? 0.55f : 0f);
+            Color trailTint = inSandy
+                ? Color.Lerp(Art.NeonPurple * 2.2f, Art.Signal * 2.2f, Mathf.PingPong(Time.unscaledTime * 6f, 1f))
+                : game.runner.core && game.runner.core.Phased
+                    ? Art.NeonLavender * 2.2f
+                    : Color.Lerp(Art.NeonPurple * 1.4f, Art.Signal * 2.1f, speed);
+            tr.startColor = Color.Lerp(Color.clear, trailTint, Mathf.Max(speed, inSandy ? 0.65f : 0f));
+        }
+
+        void OnDestroy()
+        {
+            if (ringSprite && ringSprite.texture) Destroy(ringSprite.texture);
+            if (ringSprite) Destroy(ringSprite);
         }
     }
 }

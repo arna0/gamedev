@@ -310,6 +310,38 @@ namespace KineticShadow.Escape
             Rect(t, 108, 2, 0.15f, 4, Art.NeonPurple, 2);
             Rect(t, 109.1f, 4, 2.36f, 0.15f, Art.NeonPurple, 2);
             Art.Shape(t, art.glow, 108.5f, 2.5f, 4.4f, 7.0f, new Color(0.76f, 0.26f, 1f, 0.34f), 0);
+
+            // === HACKATHON CORE PHYSICS ELEMENTS ===
+            game.curvePlatforms.Clear();
+            // 1. AnimationCurve-driven Kinematic Rigidbody2D.MovePosition platforms (bendable live via Tab or click in Sandevistan!)
+            game.curvePlatforms.Add(KineticCurvePlatform.Spawn(
+                game, t, "CURVE CATAPULT 01",
+                new Vector2(9.2f, 0.30f), new Vector2(9.2f, 3.65f), new Vector2(2.4f, 0.34f),
+                2.2f, 0.32f, 1.15f));
+            game.curvePlatforms.Add(KineticCurvePlatform.Spawn(
+                game, t, "CURVE SHUTTLE 02",
+                new Vector2(23.5f + shift, 0.55f), new Vector2(28.0f + shift, 2.65f), new Vector2(2.6f, 0.34f),
+                2.4f, 0.45f, 0.95f));
+            game.curvePlatforms.Add(KineticCurvePlatform.Spawn(
+                game, t, "CURVE ELEVATOR 03",
+                new Vector2(61.0f, 0.35f), new Vector2(61.0f, 3.90f), new Vector2(2.4f, 0.34f),
+                2.1f, 0.28f, 1.25f));
+
+            // 2. High-Speed Magnetic Accelerator Rails (Density Anchor '4' on rail triggers explosive derail!)
+            MagneticAcceleratorRail.Spawn(game, t, 37.5f + shift, 1.45f, 7.2f);
+            MagneticAcceleratorRail.Spawn(game, t, 81.5f, 1.45f, 6.8f);
+
+            // 3. Dynamic Physics Crates & Explosive Kinetic Barrels (shoot/kick/slam into enemies & glass!)
+            KineticProp.Spawn(game, t, new Vector2(4.4f, 0.55f), new Vector2(0.85f, 0.85f), 1.4f, false);
+            KineticProp.Spawn(game, t, new Vector2(17.5f, 0.65f), new Vector2(0.72f, 1.05f), 1.6f, true);
+            KineticProp.Spawn(game, t, new Vector2(29.8f + shift, 0.65f), new Vector2(0.72f, 1.05f), 1.5f, true);
+            KineticProp.Spawn(game, t, new Vector2(40.5f, 0.55f), new Vector2(0.88f, 0.88f), 1.6f, false);
+            KineticProp.Spawn(game, t, new Vector2(68.2f, 0.65f), new Vector2(0.72f, 1.05f), 1.5f, true);
+            KineticProp.Spawn(game, t, new Vector2(93.5f, 0.65f), new Vector2(0.72f, 1.05f), 1.5f, true);
+
+            // 4. Hanging HingeJoint2D Wrecking Pendulums under overhead trusses
+            KineticPendulum.Spawn(game, t, 18.8f, 5.65f, 3.2f);
+            KineticPendulum.Spawn(game, t, 46.2f, 5.65f, 3.1f);
         }
 
         void Block(Transform t, string label, float x, float y, float w, float h, int layer = Layers.Ground)

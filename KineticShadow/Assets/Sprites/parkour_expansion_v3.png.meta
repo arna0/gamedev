@@ -1,0 +1,601 @@
+fileFormatVersion: 2
+guid: 950c71d3f2c886a4a8731a27631b1501
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 3429518468629962298
+    second: parkour_expansion_v3_0
+  - first:
+      213: -4908206457417264584
+    second: parkour_expansion_v3_1
+  - first:
+      213: 6647918097759497540
+    second: parkour_expansion_v3_2
+  - first:
+      213: -6167299103672763297
+    second: parkour_expansion_v3_3
+  - first:
+      213: 2405180132146791440
+    second: parkour_expansion_v3_4
+  - first:
+      213: -6896330548475784580
+    second: parkour_expansion_v3_5
+  - first:
+      213: -2307398196298643860
+    second: parkour_expansion_v3_6
+  - first:
+      213: 7993460850151980933
+    second: parkour_expansion_v3_7
+  - first:
+      213: 8637479241937838675
+    second: parkour_expansion_v3_8
+  - first:
+      213: 998746018665823711
+    second: parkour_expansion_v3_9
+  - first:
+      213: -88475008417782852
+    second: parkour_expansion_v3_10
+  - first:
+      213: 8889960678191361833
+    second: parkour_expansion_v3_11
+  - first:
+      213: 7441196599823434161
+    second: parkour_expansion_v3_12
+  - first:
+      213: -8455373330382749500
+    second: parkour_expansion_v3_13
+  - first:
+      213: -3740327828561122410
+    second: parkour_expansion_v3_14
+  - first:
+      213: -6136072585615256813
+    second: parkour_expansion_v3_15
+  - first:
+      213: 6667154889618004386
+    second: parkour_expansion_v3_16
+  - first:
+      213: -3399893646561172565
+    second: parkour_expansion_v3_17
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 185
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Runner_Idle_01
+      rect:
+        serializedVersion: 2
+        x: 306
+        y: 562
+        width: 107
+        height: 155
+      alignment: 9
+      pivot: {x: 0.54, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cffc3506bc2d78043927c58fb16c9b0a
+      internalID: -683063117
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Idle_02
+      rect:
+        serializedVersion: 2
+        x: 507
+        y: 562
+        width: 110
+        height: 155
+      alignment: 9
+      pivot: {x: 0.54, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d1ed4147faa19e04f943d41c268cab11
+      internalID: 472684591
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Idle_03
+      rect:
+        serializedVersion: 2
+        x: 717
+        y: 562
+        width: 105
+        height: 154
+      alignment: 9
+      pivot: {x: 0.54, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ecb8073658bd3774cb24c9bff1f3a020
+      internalID: -1362637840
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Idle_04
+      rect:
+        serializedVersion: 2
+        x: 916
+        y: 562
+        width: 110
+        height: 155
+      alignment: 9
+      pivot: {x: 0.54, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0e7625fe76f2b6648b79e10f021c4876
+      internalID: 204206247
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_JumpVault_01
+      rect:
+        serializedVersion: 2
+        x: 101
+        y: 387
+        width: 102
+        height: 113
+      alignment: 9
+      pivot: {x: 0.56, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e55e1c471a4287544b8d176b803e49a1
+      internalID: 651680587
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_JumpVault_02
+      rect:
+        serializedVersion: 2
+        x: 300
+        y: 388
+        width: 125
+        height: 146
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a858cb1fb73b7064a942d4496a4cfe60
+      internalID: -333523947
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_JumpVault_03
+      rect:
+        serializedVersion: 2
+        x: 507
+        y: 413
+        width: 109
+        height: 122
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 825283709da3bb740bc62b7972006a92
+      internalID: 426328430
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_JumpVault_04
+      rect:
+        serializedVersion: 2
+        x: 669
+        y: 387
+        width: 191
+        height: 110
+      alignment: 9
+      pivot: {x: 0.45, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6793477e7a87da447b1b24b21bc040dc
+      internalID: -1417332549
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_JumpVault_05
+      rect:
+        serializedVersion: 2
+        x: 908
+        y: 388
+        width: 146
+        height: 138
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b8ce70ba5fbde924b85152518fe14f46
+      internalID: -1351577571
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_JumpVault_06
+      rect:
+        serializedVersion: 2
+        x: 1115
+        y: 387
+        width: 130
+        height: 102
+      alignment: 9
+      pivot: {x: 0.54, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c8eaf8dc7d6a23a48a4153042fe1b1aa
+      internalID: -1044905911
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_SlideDash_01
+      rect:
+        serializedVersion: 2
+        x: 209
+        y: 235
+        width: 180
+        height: 95
+      alignment: 9
+      pivot: {x: 0.52, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 23d7cc2d9006e6a4596425d5a4576a5f
+      internalID: -384675264
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_SlideDash_02
+      rect:
+        serializedVersion: 2
+        x: 446
+        y: 236
+        width: 194
+        height: 95
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 724192c74062cb74ab23ad6edce549d8
+      internalID: -1799196680
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_SlideDash_03
+      rect:
+        serializedVersion: 2
+        x: 714
+        y: 237
+        width: 165
+        height: 112
+      alignment: 9
+      pivot: {x: 0.54, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e8e93443ddf1ebd47889162f82302f58
+      internalID: 1727636448
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_SlideDash_04
+      rect:
+        serializedVersion: 2
+        x: 949
+        y: 238
+        width: 159
+        height: 112
+      alignment: 9
+      pivot: {x: 0.54, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b36a5396df005ba49bdefa64fbbc0434
+      internalID: 481355512
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Mantle_01
+      rect:
+        serializedVersion: 2
+        x: 321
+        y: 37
+        width: 83
+        height: 164
+      alignment: 9
+      pivot: {x: 0.55, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 68998f3f26b68f945b5d0526cdd53c14
+      internalID: -465680343
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Mantle_02
+      rect:
+        serializedVersion: 2
+        x: 507
+        y: 40
+        width: 90
+        height: 150
+      alignment: 9
+      pivot: {x: 0.54, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e4829317c10baaa44b3af14d12813049
+      internalID: 1359753855
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Mantle_03
+      rect:
+        serializedVersion: 2
+        x: 713
+        y: 37
+        width: 88
+        height: 146
+      alignment: 9
+      pivot: {x: 0.54, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a4fee6d7a85ef1a4b87e6e534186b73e
+      internalID: -924506541
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Mantle_04
+      rect:
+        serializedVersion: 2
+        x: 909
+        y: 37
+        width: 118
+        height: 148
+      alignment: 9
+      pivot: {x: 0.52, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 29921e131e665464b9ad37d382b8a510
+      internalID: -1961116116
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: b9d6be90fe0988f4294df1f603dbb7cb
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Runner_Idle_01: -683063117
+      Runner_Idle_02: 472684591
+      Runner_Idle_03: -1362637840
+      Runner_Idle_04: 204206247
+      Runner_JumpVault_01: 651680587
+      Runner_JumpVault_02: -333523947
+      Runner_JumpVault_03: 426328430
+      Runner_JumpVault_04: -1417332549
+      Runner_JumpVault_05: -1351577571
+      Runner_JumpVault_06: -1044905911
+      Runner_Mantle_01: -465680343
+      Runner_Mantle_02: 1359753855
+      Runner_Mantle_03: -924506541
+      Runner_Mantle_04: -1961116116
+      Runner_SlideDash_01: -384675264
+      Runner_SlideDash_02: -1799196680
+      Runner_SlideDash_03: 1727636448
+      Runner_SlideDash_04: 481355512
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}

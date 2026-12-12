@@ -1,0 +1,77 @@
+using UnityEngine;
+
+namespace KineticShadow.Escape
+{
+    /// <summary>
+    /// High-speed glowing neon-purple Magnetic Accelerator Rail:
+    /// Riding it locks Y-velocity, zeroes gravity, and accelerates the runner to supersonic speed with purple sparks.
+    /// Triggering Density Anchor (4) while riding derails explosively with a massive shockwave!
+    /// </summary>
+    public sealed class MagneticAcceleratorRail : MonoBehaviour
+    {
+        public EscapeGame game;
+        float sparkTimer;
+        KineticRunner rider;
+
+        public static MagneticAcceleratorRail Spawn(EscapeGame owner, Transform parent, float x, float y, float length)
+        {
+            var go = Art.Node(parent, "MagneticRail", x, y).gameObject;
+            go.layer = Layers.Anchor;
+
+            var rail = go.AddComponent<MagneticAcceleratorRail>();
+            rail.game = owner;
+
+            var col = go.AddComponent<BoxCollider2D>();
+            col.size = new Vector2(length, 0.72f);
+            col.isTrigger = true;
+
+            var art = owner.fx.art;
+            Art.Shape(go.transform, art.box, 0f, -0.06f, length, 0.16f, Art.Ink, 3);
+            Art.Shape(go.transform, art.box, 0f, 0.04f, length, 0.065f, Art.NeonPurple * 1.3f, 4);
+            Art.Shape(go.transform, art.glow, 0f, 0f, length * 1.05f, 1.35f, new Color(0.76f, 0.26f, 1f, 0.30f), 2);
+            return rail;
+        }
+
+        void OnTriggerStay2D(Collider2D other)
+        {
+            if (!game || !game.Active) return;
+            if (!other.TryGetComponent(out KineticRunner r)) return;
+            rider = r;
+
+            if (r.core && r.core.Anchored)
+            {
+                Vector2 p = r.Body.position;
+                game.fx.Shockwave(p, Art.Signal, 5.5f);
+                game.fx.Sparks(p, Art.NeonPurple, 18);
+                game.fx.HitStop(0.04f);
+                CombatSystem.Pulse(game, p, 5.0f, 24f);
+                r.Impulse(new Vector2(r.Facing * 9f, -14f));
+                rider = null;
+                return;
+            }
+
+            var v = r.Body.linearVelocity;
+            float dir = Mathf.Abs(v.x) > 1f ? Mathf.Sign(v.x) : r.Facing;
+            r.Body.gravityScale = 0f;
+            float targetY = transform.position.y + 0.92f;
+            float pullY = (targetY - r.Body.position.y) * 14f;
+            r.Body.linearVelocity = new Vector2(Mathf.MoveTowards(v.x, dir * 21f, Time.fixedDeltaTime * 55f), Mathf.Clamp(pullY, -6f, 6f));
+
+            sparkTimer -= Time.fixedDeltaTime;
+            if (sparkTimer <= 0f)
+            {
+                game.fx.Sparks(new Vector2(r.Body.position.x, transform.position.y + 0.08f), Art.NeonPurple, 4);
+                sparkTimer = 0.045f;
+            }
+        }
+
+        void OnTriggerExit2D(Collider2D other)
+        {
+            if (rider && other.TryGetComponent(out KineticRunner r) && r == rider)
+            {
+                r.Body.gravityScale = KineticRunner.Gravity;
+                rider = null;
+            }
+        }
+    }
+}

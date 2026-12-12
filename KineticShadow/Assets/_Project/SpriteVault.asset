@@ -41,6 +41,28 @@ MonoBehaviour:
   - {fileID: 873883088, guid: 6749fc6d108e93742b299f315df00312, type: 3}
   - {fileID: 1814560928, guid: 6749fc6d108e93742b299f315df00312, type: 3}
   - {fileID: 1391453227, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  runnerIdle:
+  - {fileID: -683063117, guid: 950c71d3f2c886a4a8731a27631b1501, type: 3}
+  - {fileID: 472684591, guid: 950c71d3f2c886a4a8731a27631b1501, type: 3}
+  - {fileID: -1362637840, guid: 950c71d3f2c886a4a8731a27631b1501, type: 3}
+  - {fileID: 204206247, guid: 950c71d3f2c886a4a8731a27631b1501, type: 3}
+  runnerJumpVault:
+  - {fileID: 651680587, guid: 950c71d3f2c886a4a8731a27631b1501, type: 3}
+  - {fileID: -333523947, guid: 950c71d3f2c886a4a8731a27631b1501, type: 3}
+  - {fileID: 426328430, guid: 950c71d3f2c886a4a8731a27631b1501, type: 3}
+  - {fileID: -1417332549, guid: 950c71d3f2c886a4a8731a27631b1501, type: 3}
+  - {fileID: -1351577571, guid: 950c71d3f2c886a4a8731a27631b1501, type: 3}
+  - {fileID: -1044905911, guid: 950c71d3f2c886a4a8731a27631b1501, type: 3}
+  runnerSlideDash:
+  - {fileID: -384675264, guid: 950c71d3f2c886a4a8731a27631b1501, type: 3}
+  - {fileID: -1799196680, guid: 950c71d3f2c886a4a8731a27631b1501, type: 3}
+  - {fileID: 1727636448, guid: 950c71d3f2c886a4a8731a27631b1501, type: 3}
+  - {fileID: 481355512, guid: 950c71d3f2c886a4a8731a27631b1501, type: 3}
+  runnerMantle:
+  - {fileID: -465680343, guid: 950c71d3f2c886a4a8731a27631b1501, type: 3}
+  - {fileID: 1359753855, guid: 950c71d3f2c886a4a8731a27631b1501, type: 3}
+  - {fileID: -924506541, guid: 950c71d3f2c886a4a8731a27631b1501, type: 3}
+  - {fileID: -1961116116, guid: 950c71d3f2c886a4a8731a27631b1501, type: 3}
   shieldEnforcer:
   - {fileID: 44995123, guid: 6749fc6d108e93742b299f315df00312, type: 3}
   - {fileID: 72302437, guid: 6749fc6d108e93742b299f315df00312, type: 3}

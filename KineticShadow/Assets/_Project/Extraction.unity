@@ -159,6 +159,7 @@ MonoBehaviour:
   clock: {fileID: 0}
   ui: {fileID: 0}
   city: {fileID: 0}
+  selectedPlatform: {fileID: 0}
   sector: 0
   weapon: 0
   implant: 0

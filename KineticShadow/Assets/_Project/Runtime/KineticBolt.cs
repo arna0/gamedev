@@ -85,7 +85,9 @@ namespace KineticShadow.Escape
                 npc.Strike((rail?60:arc?30:14)*f,body.linearVelocity.normalized*(arc?29:rail?14:4)*f);
             }
             else if(hit.TryGetComponent(out Breakable panel)) panel.Shatter(body.linearVelocity);
+            else if(hit.TryGetComponent(out KineticProp prop)) prop.ApplyKineticHit(body.linearVelocity.normalized * (rail ? 18f : arc ? 12f : 7f));
             else if(rail && hit.gameObject.layer==Layers.Ground) return;
+            else game.fx.Sparks(body.position, rail ? Art.NeonPurple : Art.Signal, 5);
             if(!rail) Consume();
         }
     }

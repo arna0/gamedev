@@ -20,14 +20,19 @@ namespace KineticShadow.Escape
         public string result;
 
         EscapeGame game;
-        RectTransform canvas, panel, cross;
+        RectTransform canvas, panel, cross, curvePanel;
         CanvasGroup group;
-        TMP_Text speed, gap, health, loadout, prompt;
+        TMP_Text speed, gap, health, loadout, prompt, curveTitle, curveValues;
+        Slider curveTimeSlider, curvePeakSlider;
+        readonly Image[] curveDots = new Image[17];
         Image hudWeaponIcon;
         readonly Image[] cooldowns = new Image[6];
         readonly Image[] implantIcons = new Image[6];
         Image energy;
         float transition;
+
+        public bool PointerOverCurvePanel => curvePanel && curvePanel.gameObject.activeSelf &&
+            Mouse.current != null && RectTransformUtility.RectangleContainsScreenPoint(curvePanel, Mouse.current.position.ReadValue(), null);
 
         readonly string[] districts = { "01   The Floodline", "02   Civic Heights", "03   Furnace District" };
         readonly string[] implantSubtitles =
@@ -278,8 +283,8 @@ namespace KineticShadow.Escape
                 case Page.Settings:
                     Link("Rain    " + (game.rain ? "ON" : "OFF"), 340, () => { game.rain = !game.rain; Show(page); }, game.rain);
                     Link("Camera shake    " + (game.shake ? "ON" : "OFF"), 416, () => { game.shake = !game.shake; Show(page); }, game.shake);
-                    Label("Space / W    Jump or wall-kick\nS / Down    Slide or break-fall roll\nLeft click    Fire equipped weapon\nF / Right click    Melee combo or parry\n1-6    Trigger implant   |   E    Favorite\nShift    Synaptic Overclock   |   G    Release tether\nQ    Cycle weapon   |   Esc    Pause",
-                        86, 524, 535, 360, 24, White);
+                    Label("A / D    Move left & right (physics momentum)\nSpace / W    Jump, vault, or wall-kick\nS / Down    Crouch, power-slide, or break-fall roll\nC / Ctrl    Kinetic horizontal dash\nShift / 1    SANDEVISTAN (slow time + hyper-speed + trajectories)\n2-6    Other implants  |  Tab    Live Curve Editor\nLeft Click    Fire (recoil launch)  |  F / RMB    Melee  |  Q    Weapon",
+                        86, 512, 545, 390, 22, White);
                     break;
 
                 case Page.Pause:
@@ -326,7 +331,7 @@ namespace KineticShadow.Escape
             Band(panel, 0, 964, 1920, 116, new Color(0.020f, 0.012f, 0.038f, 0.88f));
             Band(panel, 0, 964, 1920, 2, Hairline);
 
-            string[] shortNames = { "Slow", "Phase", "Siphon", "Anchor", "Tether", "Repel" };
+            string[] shortNames = { "Sandy", "Phase", "Siphon", "Anchor", "Tether", "Repel" };
             for (int i = 0; i < 6; i++)
             {
                 float x = 48 + i * 176;
@@ -339,7 +344,9 @@ namespace KineticShadow.Escape
 
             Band(panel, 48, 1054, 1034, 5, new Color(0.14f, 0.08f, 0.22f, 0.9f));
             energy = Band(panel, 48, 1054, 1034, 5, Purple);
-            prompt = Label("", 1120, 982, 752, 74, 24, White, true, TextAlignmentOptions.MidlineRight);
+            prompt = Label("", 1120, 982, 752, 74, 21, White, true, TextAlignmentOptions.MidlineRight);
+
+            BuildCurveEditorOverlay();
 
             // Razor-sharp tactical neon-purple crosshair
             cross = Rect(panel, "Aim", 0, 0, 0, 0);
@@ -348,6 +355,113 @@ namespace KineticShadow.Escape
             Band(cross, -1.5f, -14, 3, 9, Purple);
             Band(cross, -1.5f, 5, 3, 9, Purple);
             Band(cross, -2, -2, 4, 4, Art.Signal);
+        }
+
+        void BuildCurveEditorOverlay()
+        {
+            curvePanel = Rect(panel, "CurveEditorOverlay", 1450, 102, 430, 310);
+            var bg = curvePanel.gameObject.AddComponent<Image>();
+            bg.color = new Color(0.025f, 0.015f, 0.052f, 0.93f);
+            Band(curvePanel, 0, 0, 430, 3, Purple);
+            Band(curvePanel, 0, 307, 430, 2, Hairline);
+
+            curveTitle = CreatePanelLabel(curvePanel, "CURVE EDITOR // PLATFORM", 18, 12, 310, 32, 18, Purple, true);
+            var closeTxt = CreatePanelLabel(curvePanel, "[X]", 365, 12, 50, 32, 18, Art.Signal, true);
+            closeTxt.raycastTarget = true;
+            var closeBtn = closeTxt.gameObject.AddComponent<Button>();
+            closeBtn.onClick.AddListener(() => game.SelectCurvePlatform(null));
+
+            // Mini live AnimationCurve plot box
+            Band(curvePanel, 18, 52, 394, 96, new Color(0.012f, 0.008f, 0.026f, 0.95f));
+            for (int i = 0; i < curveDots.Length; i++)
+            {
+                curveDots[i] = Band(curvePanel, 24 + i * 23.5f, 100, 8, 8, i == 8 ? Art.Signal : Purple);
+            }
+
+            CreatePanelLabel(curvePanel, "KEY TIME (0.1 - 0.9)", 18, 158, 220, 26, 15, Muted, true);
+            curveTimeSlider = CreateSlider(curvePanel, 18, 186, 394, 0.1f, 0.9f, 0.5f, val =>
+            {
+                if (game.selectedPlatform)
+                {
+                    game.selectedPlatform.SetMiddleKeyframe(val, curvePeakSlider.value);
+                    RedrawCurvePreview(game.selectedPlatform);
+                }
+            });
+
+            CreatePanelLabel(curvePanel, "KINETIC PEAK (-0.4 - 1.5)", 18, 222, 260, 26, 15, Muted, true);
+            curvePeakSlider = CreateSlider(curvePanel, 18, 250, 394, -0.4f, 1.5f, 0.9f, val =>
+            {
+                if (game.selectedPlatform)
+                {
+                    game.selectedPlatform.SetMiddleKeyframe(curveTimeSlider.value, val);
+                    RedrawCurvePreview(game.selectedPlatform);
+                }
+            });
+
+            curveValues = CreatePanelLabel(curvePanel, "TAB cycles platforms  //  ESC closes", 18, 282, 394, 24, 14, Muted, false);
+            curvePanel.gameObject.SetActive(false);
+        }
+
+        TMP_Text CreatePanelLabel(Transform parent, string text, float x, float y, float w, float h, int size, Color color, bool bold)
+        {
+            var label = Rect(parent, "Label", x, y, w, h).gameObject.AddComponent<TextMeshProUGUI>();
+            label.font = game.font;
+            label.fontSize = size;
+            label.color = color;
+            label.text = text;
+            label.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
+            label.alignment = TextAlignmentOptions.MidlineLeft;
+            label.raycastTarget = false;
+            return label;
+        }
+
+        Slider CreateSlider(Transform parent, float x, float y, float w, float min, float max, float val, Action<float> onChange)
+        {
+            var root = Rect(parent, "Slider", x, y, w, 26);
+            Band(root, 0, 10, w, 6, new Color(0.18f, 0.11f, 0.30f, 1f));
+            var handleArea = Rect(root, "HandleArea", 0, 0, w, 26);
+            var handleRt = Rect(handleArea, "Handle", 0, 3, 18, 20);
+            var handleImg = handleRt.gameObject.AddComponent<Image>();
+            handleImg.color = Purple;
+            handleImg.raycastTarget = true;
+
+            var slider = root.gameObject.AddComponent<Slider>();
+            slider.minValue = min;
+            slider.maxValue = max;
+            slider.value = val;
+            slider.handleRect = handleRt;
+            slider.targetGraphic = handleImg;
+            slider.onValueChanged.AddListener(v => onChange(v));
+            return slider;
+        }
+
+        public void SyncCurveEditor(KineticCurvePlatform platform)
+        {
+            if (!curvePanel) return;
+            bool show = platform != null && Current == Page.Run;
+            curvePanel.gameObject.SetActive(show);
+            Cursor.visible = show || Current != Page.Run;
+            if (!show) return;
+
+            curveTitle.text = "CURVE // " + platform.label;
+            curveTimeSlider.SetValueWithoutNotify(platform.midTime);
+            curvePeakSlider.SetValueWithoutNotify(platform.midValue);
+            RedrawCurvePreview(platform);
+        }
+
+        void RedrawCurvePreview(KineticCurvePlatform platform)
+        {
+            if (!platform || platform.movementCurve == null) return;
+            for (int i = 0; i < curveDots.Length; i++)
+            {
+                float t = i / (float)(curveDots.Length - 1);
+                float v = Mathf.Clamp(platform.movementCurve.Evaluate(t), -0.45f, 1.55f);
+                float normY = Mathf.InverseLerp(-0.45f, 1.55f, v);
+                float py = Mathf.Lerp(138f, 58f, normY);
+                curveDots[i].rectTransform.anchoredPosition = new Vector2(24f + i * 23.5f, -py);
+            }
+            if (curveValues)
+                curveValues.text = $"MID KEY: T={platform.midTime:0.00}  V={platform.midValue:0.00}  //  TAB next";
         }
 
         void Update()
@@ -374,10 +488,15 @@ namespace KineticShadow.Escape
             }
 
             float x = game.Distance;
-            prompt.text = x < 8 ? "Space / W to jump" : x < 14 ? "Hold S to slide" : x < 21 ? "F to strike or parry" :
-                x < 25 + game.sector * 1.25f ? "Jump the gap  //  5 to tether" : x < 33 + game.sector * 1.25f ? "2 to phase through glass" :
-                x < 44 ? "Slide under the shield" : x < 50 ? "Hold S to slide" : x < 61 ? "Jump the gap" : x < 68 ? "Run up the wall" :
-                x < 79 ? "Slide under the gate" : x < 89 ? "Jump the gap" : "Reach extraction";
+            bool inSandy = game.clock && game.clock.Slow;
+            prompt.text = inSandy
+                ? "SANDEVISTAN ACTIVE  //  Aim recoil arc or click Purple Platform"
+                : x < 8 ? "A/D Move  |  Space Jump  |  C Dash  |  Shift Sandevistan"
+                : x < 16 ? "TAB Curve Catapult  |  S Slide  |  F Melee"
+                : x < 34 ? "Shoot barrels  |  2 Phase glass  |  5 Tether"
+                : x < 48 ? "Ride Magnetic Rail  |  4 Anchor explosive derail"
+                : x < 72 ? "TAB bend Curve Elevator  |  Wall-run & Wall-kick"
+                : "Reach extraction at 108 m";
 
             for (int i = 0; i < 6; i++)
             {

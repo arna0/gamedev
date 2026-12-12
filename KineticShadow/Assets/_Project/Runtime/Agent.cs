@@ -97,15 +97,16 @@ namespace KineticShadow.Escape
                 if(!disarmed) Track(runner,delta);
                 return;
             }
-            if(role==Role.Shield || role==Role.Interceptor && Mathf.Abs(delta.x)>10) return;
+            if(role==Role.Shield || role==Role.Interceptor && Mathf.Abs(delta.x)>12) return;
             bool chase=role==Role.Chaser;
-            float speed=chase?Mathf.Clamp(7.3f+(delta.x-8)*.8f,5.8f,16): -5.6f;
+            float chaseSign = delta.x >= 0 ? 1f : -1f;
+            float speed=chase? chaseSign * Mathf.Clamp(6.2f+(Mathf.Abs(delta.x)-8)*.75f, 4.8f, 13.5f) : chaseSign * 5.2f;
             Vector2 v=Body.linearVelocity;
             Body.AddForce(Vector2.right*Mathf.Clamp((speed-v.x)*10,-40,40));
             int mask=chase ? 1<<Layers.Ground : Layers.Solid;
             bool landed=Physics2D.Raycast(p,Vector2.down,1.02f,mask);
             rig.airborne=!landed;
-            var direction=chase?Vector2.right:Vector2.left;
+            var direction=Vector2.right*chaseSign;
             bool obstacle=Physics2D.Raycast(p-Vector2.up*.5f,direction,1.7f,mask);
             bool gap=!Physics2D.Raycast(p+direction*1.6f,Vector2.down,2,mask);
             bool overhead=Physics2D.Raycast(p+Vector2.up*.5f,direction,2,mask);
