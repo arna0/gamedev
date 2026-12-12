@@ -14,9 +14,9 @@ namespace KineticShadow.Escape
         Collider2D hull;
         LineRenderer sight;
         Transform shield;
-        SpriteRenderer eye;
+        SpriteRenderer eye, machineSprite;
         bool disarmed;
-        float health, nextAction, stagger, hoverY, jumpReady, lockAt;
+        float health, nextAction, stagger, hoverY, jumpReady, lockAt, firedUntil;
         public const float KineticThreshold=12;
 
         public void Init(EscapeGame owner,Role species)
@@ -36,22 +36,27 @@ namespace KineticShadow.Escape
                 hoverY=Body.position.y;
                 hull=gameObject.AddComponent<BoxCollider2D>();
                 ((BoxCollider2D)hull).size=new Vector2(1,.5f);
-                Art.Shape(transform,art.taper,0,0,.96f,.5f,Color.black,5);
-                if(role==Role.Drone)
+                var v = owner.sprites;
+                Sprite initial = v ? (role==Role.Drone ? (v.sniperDrone!=null && v.sniperDrone.Length>0 ? v.sniperDrone[0] : null)
+                    : (v.autoTurret!=null && v.autoTurret.Length>0 ? v.autoTurret[0] : null)) : null;
+                if (initial)
                 {
-                    for(int i=-1;i<=1;i+=2)
-                    {
-                        Art.Shape(transform,art.box,.51f*i,.15f,.5f,.09f,Color.black,6,20*i);
-                        Art.Shape(transform,art.oval,.68f*i,.29f,.63f,.075f,Color.black,6);
-                    }
+                    var node = Art.Node(transform, role==Role.Drone ? "SniperDroneSprite" : "AutoTurretSprite");
+                    // Drone/Turret silhouettes in sheet face RIGHT; flipX faces LEFT toward approaching runner
+                    float sc = role==Role.Drone ? 2.15f : 2.35f;
+                    node.localScale = new Vector3(-sc, sc, 1f);
+                    machineSprite = node.gameObject.AddComponent<SpriteRenderer>();
+                    machineSprite.sprite = initial;
+                    machineSprite.color = Color.black;
+                    machineSprite.sortingOrder = 6;
+                    if (owner.unlit) machineSprite.sharedMaterial = owner.unlit;
                 }
                 else
                 {
-                    Art.Shape(transform,art.box,0,.58f,.28f,1,Color.black,5);
-                    Art.Shape(transform,art.box,-.48f,0,.58f,.13f,Color.black,5);
+                    Art.Shape(transform,art.taper,0,0,.96f,.5f,Color.black,5);
                 }
-                eye=Art.Shape(transform,art.oval,-.25f,0,.14f,.12f,Art.Signal,6);
-                sight=owner.fx.Line(transform,.023f,Art.Signal);
+                eye=Art.Shape(transform,art.glow,-.32f,0,.36f,.36f,Art.Signal,7);
+                sight=owner.fx.Line(transform,.025f,Art.Signal);
                 return;
             }
             var box=gameObject.AddComponent<CapsuleCollider2D>();
@@ -64,7 +69,8 @@ namespace KineticShadow.Escape
                 box.size=new Vector2(.76f,.88f);
                 box.offset=Vector2.up*.46f;
                 Body.bodyType=RigidbodyType2D.Kinematic;
-                shield=Art.Shape(transform,art.taper,-.36f,.54f,.45f,1.15f,Color.black,7,-9).transform;
+                // Shield silhouette is built into ShieldEnforcer_01..03 sprite; keep a subtle glowing neon shield edge line
+                shield=Art.Shape(transform,art.box,-.42f,.42f,.045f,1.15f,new Color(0f,.92f,1f,.85f),8,-6).transform;
             }
             rig=gameObject.AddComponent<FluidKineticAnimator>();
             rig.Init(game,Body,role!=Role.Chaser);
@@ -133,6 +139,7 @@ namespace KineticShadow.Escape
             {
                 sight.enabled=false;
                 lockAt=0;
+                UpdateMachineFrame(Time.time < firedUntil ? 2 : 0);
                 return;
             }
             if(lockAt==0) lockAt=Time.time+(role==Role.Drone?1.05f:.68f);
@@ -142,12 +149,23 @@ namespace KineticShadow.Escape
             sight.SetPosition(0,Body.position);
             sight.SetPosition(1,Body.position+aim.normalized*18);
             eye.color=Time.time>lockAt-.2f ? Color.white:Art.Signal;
+            UpdateMachineFrame(Time.time < firedUntil ? 2 : 1);
             if(Time.time<lockAt) return;
             KineticBolt.Spawn(game,Body.position,aim,Shot.Hostile,this);
             game.fx.Flash(Body.position,Art.Signal);
+            firedUntil = Time.time + .18f;
+            UpdateMachineFrame(2);
             nextAction=Time.time+1.25f;
             lockAt=0;
             sight.enabled=false;
+        }
+
+        void UpdateMachineFrame(int idx)
+        {
+            if(!machineSprite || !game || !game.sprites) return;
+            var arr = role==Role.Drone ? game.sprites.sniperDrone : game.sprites.autoTurret;
+            if(arr!=null && arr.Length>0)
+                machineSprite.sprite = arr[Mathf.Clamp(idx, 0, arr.Length-1)];
         }
 
         public void Contact(KineticRunner r,Collision2D hit)

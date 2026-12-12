@@ -152,6 +152,7 @@ MonoBehaviour:
   font: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   lit: {fileID: 2100000, guid: 3651382cd239c2f4ab66c93b18b7e7fd, type: 2}
   unlit: {fileID: 2100000, guid: 0f3f092c479ad534395dfad7433a910f, type: 2}
+  sprites: {fileID: 11400000, guid: f8fffa1db2e7e7f4391a029d74ce6afd, type: 2}
   runner: {fileID: 0}
   director: {fileID: 0}
   fx: {fileID: 0}

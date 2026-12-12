@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7529f316a7fa4cd49af712c8e4ea6aa4, type: 3}
+  m_Name: SpriteVault
+  m_EditorClassIdentifier: Assembly-CSharp::KineticShadow.Escape.KineticSpriteVault
+  runnerSprint:
+  - {fileID: 532545409, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: 1538191080, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: -875065810, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: -1241370666, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: 1786103414, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: -445609398, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: 1113163446, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: -64158775, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  runnerWall:
+  - {fileID: 1912727253, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: 108333882, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: -2144171712, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: -1200564331, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: -1931842066, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: -24303999, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  runnerRoll:
+  - {fileID: -305412215, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: -2087542892, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: 2087461603, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: -2068384447, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: 446296759, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  runnerMelee:
+  - {fileID: 117676975, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: 1958878840, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: 1397361728, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: 873883088, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: 1814560928, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: 1391453227, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  shieldEnforcer:
+  - {fileID: 44995123, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: 72302437, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: -208711905, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  sniperDrone:
+  - {fileID: -997012796, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: -867760360, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: -858719680, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  cyberInterceptor:
+  - {fileID: 1516185649, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: 1616349952, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: -665669028, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  autoTurret:
+  - {fileID: 1783966843, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: 29253614, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  - {fileID: 1810539810, guid: 6749fc6d108e93742b299f315df00312, type: 3}
+  implants:
+  - {fileID: -1162496455, guid: 9beb709b3aee73e4d8dcae6b4e21b97c, type: 3}
+  - {fileID: 1546234238, guid: 9beb709b3aee73e4d8dcae6b4e21b97c, type: 3}
+  - {fileID: 475819074, guid: 9beb709b3aee73e4d8dcae6b4e21b97c, type: 3}
+  - {fileID: -993367409, guid: 9beb709b3aee73e4d8dcae6b4e21b97c, type: 3}
+  - {fileID: 1784654432, guid: 9beb709b3aee73e4d8dcae6b4e21b97c, type: 3}
+  - {fileID: 1448434363, guid: 9beb709b3aee73e4d8dcae6b4e21b97c, type: 3}
+  weapons:
+  - {fileID: 612507733, guid: 9beb709b3aee73e4d8dcae6b4e21b97c, type: 3}
+  - {fileID: 1908419546, guid: 9beb709b3aee73e4d8dcae6b4e21b97c, type: 3}
+  - {fileID: -1174146454, guid: 9beb709b3aee73e4d8dcae6b4e21b97c, type: 3}
+  - {fileID: 1309004681, guid: 9beb709b3aee73e4d8dcae6b4e21b97c, type: 3}
+  - {fileID: 80774644, guid: 9beb709b3aee73e4d8dcae6b4e21b97c, type: 3}
+  mainMenuKeyArt: {fileID: 21300000, guid: d1f3cb5c99397b846b9897b1e9f374bb, type: 3}

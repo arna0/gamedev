@@ -27,6 +27,7 @@ namespace KineticShadow.Escape
         public Camera view;
         public TMP_FontAsset font;
         public Material lit, unlit;
+        public KineticSpriteVault sprites;
         public KineticRunner runner;
         public NPCDirector director;
         public KineticFXManager fx;
@@ -46,7 +47,11 @@ namespace KineticShadow.Escape
         void Awake()
         {
             Layers.Configure();
+#if UNITY_WEBGL && !UNITY_EDITOR
+            Application.targetFrameRate = -1;
+#else
             Application.targetFrameRate = 60;
+#endif
             clock = gameObject.AddComponent<TimeController>();
             fx = gameObject.AddComponent<KineticFXManager>();
             fx.Init(this);

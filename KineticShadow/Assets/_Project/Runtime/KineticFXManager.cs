@@ -23,20 +23,22 @@ namespace KineticShadow.Escape
             art.Init(game.unlit);
             var sky=Art.Node(transform,"Overcast").gameObject.AddComponent<Light2D>();
             sky.lightType=Light2D.LightType.Global;
-            sky.intensity=.82f;
+            sky.color=new Color(.62f,.76f,.92f);
+            sky.intensity=.62f;
             flash=Art.Node(transform,"Pulse").gameObject.AddComponent<Light2D>();
             flash.lightType=Light2D.LightType.Point;
-            flash.pointLightOuterRadius=4;
+            flash.pointLightOuterRadius=4.6f;
             flash.intensity=0;
-            halo=Art.Shape(flash.transform,art.glow,0,0,2,2,Color.clear,7);
+            halo=Art.Shape(flash.transform,art.glow,0,0,2.4f,2.4f,Color.clear,7);
             volume=gameObject.AddComponent<Volume>();
             volume.isGlobal=true;
             volume.priority=10;
             volume.profile=ScriptableObject.CreateInstance<VolumeProfile>();
             bloom=volume.profile.Add<Bloom>(true);
-            bloom.threshold.value=.88f;
+            bloom.threshold.value=.72f;
+            bloom.scatter.value=.68f;
             vignette=volume.profile.Add<Vignette>(true);
-            vignette.smoothness.value=.65f;
+            vignette.smoothness.value=.58f;
             fringe=volume.profile.Add<ChromaticAberration>(true);
         }
         public void Impact(Vector2 position,float impulse)
@@ -81,15 +83,16 @@ namespace KineticShadow.Escape
             pulse=Mathf.MoveTowards(pulse,0,dt*6);
             flash.intensity=pulse*3;
             halo.color=flash.color*(pulse*1.5f);
-            float surge=Mathf.Max(impact,game.clock.Slow?.62f:0);
-            bloom.intensity.value=.24f+surge*.5f;
-            fringe.intensity.value=surge*.46f;
-            vignette.intensity.value=.22f+.13f*surge;
+            float surge=Mathf.Max(impact,game.clock.Slow?.68f:0);
+            bloom.intensity.value=.58f+surge*.65f;
+            fringe.intensity.value=surge*.52f;
+            vignette.intensity.value=.36f+.18f*surge;
             if(!game.runner) return;
             var tr=game.runner.GetComponent<TrailRenderer>();
             float speed=Mathf.InverseLerp(5,18,game.runner.Body.linearVelocity.magnitude);
-            tr.startWidth=.14f*speed;
-            tr.startColor=Color.Lerp(Color.clear,Art.Signal*2,speed);
+            tr.startWidth=.15f*speed;
+            Color trailTint = game.runner.core && game.runner.core.Phased ? Art.NeonCyan * 2f : Color.Lerp(Art.NeonCyan, Art.Signal * 2f, speed);
+            tr.startColor=Color.Lerp(Color.clear,trailTint,speed);
         }
     }
 }

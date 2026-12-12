@@ -65,12 +65,32 @@ namespace KineticShadow.Escape
             game.font=AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
             game.lit=MaterialFor("Lit");
             game.unlit=MaterialFor("Unlit");
+            game.sprites=AssetDatabase.LoadAssetAtPath<KineticSpriteVault>("Assets/_Project/SpriteVault.asset");
             if(!game.font || !game.lit || !game.unlit || renderer.lightBlendStyles.Length==0)
                 throw new System.InvalidOperationException("Missing rendering resources");
             if(!EditorSceneManager.SaveScene(scene,Scene)) throw new System.IO.IOException(Scene);
             EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(Scene,true)};
             AssetDatabase.SaveAssets();
             Debug.Log("EXTRACTION SETUP OK");
+        }
+
+        /// <summary>
+        /// Non-interactive helper to bind SpriteVault onto EscapeGame in Extraction.unity without modal dialogs.
+        /// </summary>
+        public static string BindSpriteVaultInExtractionScene()
+        {
+            var scene = EditorSceneManager.OpenScene(Scene, OpenSceneMode.Single);
+            var game = Object.FindFirstObjectByType<EscapeGame>();
+            var vault = AssetDatabase.LoadAssetAtPath<KineticSpriteVault>("Assets/_Project/SpriteVault.asset");
+            if (!game || !vault)
+                throw new System.InvalidOperationException($"Missing EscapeGame ({game != null}) or SpriteVault ({vault != null}).");
+            game.sprites = vault;
+            EditorUtility.SetDirty(game);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene, Scene);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Scene, true) };
+            AssetDatabase.SaveAssets();
+            return $"Bound SpriteVault ({vault.runnerSprint?.Length ?? 0} sprint, {vault.implants?.Length ?? 0} implants, {vault.weapons?.Length ?? 0} weapons, keyArt={vault.mainMenuKeyArt != null}) to EscapeGame in {Scene}.";
         }
 
         static Material MaterialFor(string name)

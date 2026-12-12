@@ -21,7 +21,7 @@ namespace KineticShadow.Escape
         void Update()
         {
             float t=1-Mathf.Exp(-Time.unscaledDeltaTime*20);
-            label.color=Color.Lerp(label.color,hover||selected?Color.white:idle,t);
+            label.color=Color.Lerp(label.color,hover||selected?Art.NeonCyan:idle,t);
             label.rectTransform.anchoredPosition=Vector2.Lerp(label.rectTransform.anchoredPosition,
                 home+Vector2.right*(hover||selected?14:0),t);
         }

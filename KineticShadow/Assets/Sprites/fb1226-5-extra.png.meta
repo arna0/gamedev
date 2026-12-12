@@ -1,0 +1,650 @@
+fileFormatVersion: 2
+guid: 9beb709b3aee73e4d8dcae6b4e21b97c
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 7403339816990523217
+    second: fb1226-5-extra_0
+  - first:
+      213: -5328244836621241042
+    second: fb1226-5-extra_1
+  - first:
+      213: 7776536225075871002
+    second: fb1226-5-extra_2
+  - first:
+      213: 7778566080720638036
+    second: fb1226-5-extra_3
+  - first:
+      213: -7666336009183334358
+    second: fb1226-5-extra_4
+  - first:
+      213: -6957346183888237174
+    second: fb1226-5-extra_5
+  - first:
+      213: 9191979064248940877
+    second: fb1226-5-extra_6
+  - first:
+      213: 7844762543042666618
+    second: fb1226-5-extra_7
+  - first:
+      213: -2059613299388986717
+    second: fb1226-5-extra_8
+  - first:
+      213: 143351975989053846
+    second: fb1226-5-extra_9
+  - first:
+      213: 291763794643750108
+    second: fb1226-5-extra_10
+  - first:
+      213: -4697023472438701277
+    second: fb1226-5-extra_11
+  - first:
+      213: 5448291401016627260
+    second: fb1226-5-extra_12
+  - first:
+      213: -5382389073968425556
+    second: fb1226-5-extra_13
+  - first:
+      213: 3500583357996165277
+    second: fb1226-5-extra_14
+  - first:
+      213: 8789779124264118762
+    second: fb1226-5-extra_15
+  - first:
+      213: -3507764272370503517
+    second: fb1226-5-extra_16
+  - first:
+      213: -931584347403070228
+    second: fb1226-5-extra_17
+  - first:
+      213: 5957264496041356434
+    second: fb1226-5-extra_18
+  - first:
+      213: 4482517106770921702
+    second: fb1226-5-extra_19
+  - first:
+      213: 3072007929884144281
+    second: fb1226-5-extra_20
+  - first:
+      213: 5451014897770388724
+    second: fb1226-5-extra_21
+  - first:
+      213: -2295561829823871477
+    second: fb1226-5-extra_22
+  - first:
+      213: 1139106326531658693
+    second: fb1226-5-extra_23
+  - first:
+      213: 1671468394871828247
+    second: fb1226-5-extra_24
+  - first:
+      213: -5048816078654992747
+    second: fb1226-5-extra_25
+  - first:
+      213: 5357846913403489334
+    second: fb1226-5-extra_26
+  - first:
+      213: 7234796056178123435
+    second: fb1226-5-extra_27
+  - first:
+      213: 5646920901998164709
+    second: fb1226-5-extra_28
+  - first:
+      213: -7731816979353812364
+    second: fb1226-5-extra_29
+  - first:
+      213: 3807636241801315997
+    second: fb1226-5-extra_30
+  - first:
+      213: -8025955733451396405
+    second: fb1226-5-extra_31
+  - first:
+      213: 4904951525631156762
+    second: fb1226-5-extra_32
+  - first:
+      213: 276536441696002584
+    second: fb1226-5-extra_33
+  - first:
+      213: -4713323518228927929
+    second: fb1226-5-extra_34
+  - first:
+      213: -1272883646881248535
+    second: fb1226-5-extra_35
+  - first:
+      213: 462174642256706626
+    second: fb1226-5-extra_36
+  - first:
+      213: 7477416863310453769
+    second: fb1226-5-extra_37
+  - first:
+      213: -2875283166462473902
+    second: fb1226-5-extra_38
+  - first:
+      213: 6787897856098625396
+    second: fb1226-5-extra_39
+  - first:
+      213: 3506791160407672485
+    second: fb1226-5-extra_40
+  - first:
+      213: -1073683629783571400
+    second: fb1226-5-extra_41
+  - first:
+      213: -1911786416410010771
+    second: fb1226-5-extra_42
+  - first:
+      213: 2999666378993382689
+    second: fb1226-5-extra_43
+  - first:
+      213: 6190517110470333015
+    second: fb1226-5-extra_44
+  - first:
+      213: -362066155578307728
+    second: fb1226-5-extra_45
+  - first:
+      213: -9096798340133502222
+    second: fb1226-5-extra_46
+  - first:
+      213: -2202131092362215001
+    second: fb1226-5-extra_47
+  - first:
+      213: -1228211725226376201
+    second: fb1226-5-extra_48
+  - first:
+      213: -6861770649175925492
+    second: fb1226-5-extra_49
+  - first:
+      213: -5248402298916989183
+    second: fb1226-5-extra_50
+  - first:
+      213: 1439351109077682076
+    second: fb1226-5-extra_51
+  - first:
+      213: -8505424431050626877
+    second: fb1226-5-extra_52
+  - first:
+      213: -1095570369399855044
+    second: fb1226-5-extra_53
+  - first:
+      213: 211142363919045207
+    second: fb1226-5-extra_54
+  - first:
+      213: -3639054052300514999
+    second: fb1226-5-extra_55
+  - first:
+      213: 5331504731614236059
+    second: fb1226-5-extra_56
+  - first:
+      213: 3765579671941211375
+    second: fb1226-5-extra_57
+  - first:
+      213: -1360580965058483025
+    second: fb1226-5-extra_58
+  - first:
+      213: -9059200612620506781
+    second: fb1226-5-extra_59
+  - first:
+      213: 8279831682238827685
+    second: fb1226-5-extra_60
+  - first:
+      213: 8607964401946425559
+    second: fb1226-5-extra_61
+  - first:
+      213: -6789521778481121532
+    second: fb1226-5-extra_62
+  - first:
+      213: -310737345815157338
+    second: fb1226-5-extra_63
+  - first:
+      213: -2682313067129724196
+    second: fb1226-5-extra_64
+  - first:
+      213: -8714808993126986305
+    second: fb1226-5-extra_65
+  - first:
+      213: -8287726068482926623
+    second: fb1226-5-extra_66
+  - first:
+      213: -8507225048814466514
+    second: fb1226-5-extra_67
+  - first:
+      213: -3852349215804020290
+    second: fb1226-5-extra_68
+  - first:
+      213: -540674181904310990
+    second: fb1226-5-extra_69
+  - first:
+      213: -2350233767061930047
+    second: fb1226-5-extra_70
+  - first:
+      213: 3698224632460747047
+    second: fb1226-5-extra_71
+  - first:
+      213: -1072090477994586353
+    second: fb1226-5-extra_72
+  - first:
+      213: -3507214967150260795
+    second: fb1226-5-extra_73
+  - first:
+      213: -2328960759052846484
+    second: fb1226-5-extra_74
+  - first:
+      213: 5778284060654288112
+    second: fb1226-5-extra_75
+  - first:
+      213: 834003287244230039
+    second: fb1226-5-extra_76
+  - first:
+      213: 2039574710903131616
+    second: fb1226-5-extra_77
+  - first:
+      213: 9202410114146480135
+    second: fb1226-5-extra_78
+  - first:
+      213: -6465534893306818350
+    second: fb1226-5-extra_79
+  - first:
+      213: 8745412742344601517
+    second: fb1226-5-extra_80
+  - first:
+      213: 5146862159211878766
+    second: fb1226-5-extra_81
+  - first:
+      213: 1416051433639940002
+    second: fb1226-5-extra_82
+  - first:
+      213: -2650883617152851483
+    second: fb1226-5-extra_83
+  - first:
+      213: -3934120460063244080
+    second: fb1226-5-extra_84
+  - first:
+      213: -6250809910213932600
+    second: fb1226-5-extra_85
+  - first:
+      213: 6930555686120806525
+    second: fb1226-5-extra_86
+  - first:
+      213: 3650032054575784101
+    second: fb1226-5-extra_87
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Implant_01_SynapticOverclock
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 266
+        width: 113
+        height: 207
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: abe94db97f6444644959545b86f773b4
+      internalID: -1162496455
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Implant_02_PhaseShiftCapacitor
+      rect:
+        serializedVersion: 2
+        x: 190
+        y: 288
+        width: 144
+        height: 168
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e0e69b2c6d8807f428056e6c48f8272e
+      internalID: 1546234238
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Implant_03_MomentumSiphon
+      rect:
+        serializedVersion: 2
+        x: 359
+        y: 289
+        width: 142
+        height: 148
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 721d00b77cdd6034997a8ac33dcbc24f
+      internalID: 475819074
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Implant_04_DensityAnchor
+      rect:
+        serializedVersion: 2
+        x: 549
+        y: 265
+        width: 94
+        height: 209
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 72260c73ec80a4642a4bb3eb8f57c439
+      internalID: -993367409
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Implant_05_GravTether
+      rect:
+        serializedVersion: 2
+        x: 693
+        y: 290
+        width: 134
+        height: 162
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5b9ce1eb409c92445b3f9967453980de
+      internalID: 1784654432
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Implant_06_KineticRepulsor
+      rect:
+        serializedVersion: 2
+        x: 872
+        y: 268
+        width: 110
+        height: 206
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a5617fedcb2c7904e8f893fd349681b1
+      internalID: 1448434363
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Weapon_01_PneumaticBurstPistol
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 61
+        width: 118
+        height: 80
+      alignment: 9
+      pivot: {x: 0.36, y: 0.3}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 84747c9892380eb4ebfe51f82cf1cf81
+      internalID: 612507733
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Weapon_02_ArcShotgun
+      rect:
+        serializedVersion: 2
+        x: 197
+        y: 65
+        width: 211
+        height: 77
+      alignment: 9
+      pivot: {x: 0.38, y: 0.36}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2ec51ef45de4fa04e8304461354c71d5
+      internalID: 1908419546
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Weapon_03_RailSlugCarbine
+      rect:
+        serializedVersion: 2
+        x: 432
+        y: 60
+        width: 234
+        height: 86
+      alignment: 9
+      pivot: {x: 0.36, y: 0.36}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 922336cc88ec726479a262d5cf18930e
+      internalID: -1174146454
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Weapon_04_MonowireWhip
+      rect:
+        serializedVersion: 2
+        x: 696
+        y: 56
+        width: 123
+        height: 95
+      alignment: 9
+      pivot: {x: 0.22, y: 0.28}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2d1d32bc298f6d04e947196470bca5b8
+      internalID: 1309004681
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Weapon_05_KineticDisruptorCharge
+      rect:
+        serializedVersion: 2
+        x: 879
+        y: 56
+        width: 89
+        height: 94
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5af585f8bf8778a48b99e46a6142e991
+      internalID: 80774644
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 8ff05a6d3c6f8054d91ab1ca3ee0daa3
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Implant_01_SynapticOverclock: -1162496455
+      Implant_02_PhaseShiftCapacitor: 1546234238
+      Implant_03_MomentumSiphon: 475819074
+      Implant_04_DensityAnchor: -993367409
+      Implant_05_GravTether: 1784654432
+      Implant_06_KineticRepulsor: 1448434363
+      Weapon_01_PneumaticBurstPistol: 612507733
+      Weapon_02_ArcShotgun: 1908419546
+      Weapon_03_RailSlugCarbine: -1174146454
+      Weapon_04_MonowireWhip: 1309004681
+      Weapon_05_KineticDisruptorCharge: 80774644
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}

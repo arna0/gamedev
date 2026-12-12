@@ -1,0 +1,1398 @@
+fileFormatVersion: 2
+guid: 6749fc6d108e93742b299f315df00312
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -6715613341332081648
+    second: d8f1fe-2-new_version_0
+  - first:
+      213: 3666763796418693458
+    second: d8f1fe-2-new_version_1
+  - first:
+      213: 4962594043014905793
+    second: d8f1fe-2-new_version_2
+  - first:
+      213: 6810877637454011325
+    second: d8f1fe-2-new_version_3
+  - first:
+      213: 8011761762822575038
+    second: d8f1fe-2-new_version_4
+  - first:
+      213: -1277373070374855756
+    second: d8f1fe-2-new_version_5
+  - first:
+      213: 831821282651378180
+    second: d8f1fe-2-new_version_6
+  - first:
+      213: -5043107390434931265
+    second: d8f1fe-2-new_version_7
+  - first:
+      213: -8214629671381141096
+    second: d8f1fe-2-new_version_8
+  - first:
+      213: 9170784882178168285
+    second: d8f1fe-2-new_version_9
+  - first:
+      213: -6122385165407681029
+    second: d8f1fe-2-new_version_10
+  - first:
+      213: 6554051530852845099
+    second: d8f1fe-2-new_version_11
+  - first:
+      213: 2595772726262977323
+    second: d8f1fe-2-new_version_12
+  - first:
+      213: -470750196912611168
+    second: d8f1fe-2-new_version_13
+  - first:
+      213: -1096373440916054033
+    second: d8f1fe-2-new_version_14
+  - first:
+      213: -6434504367477038207
+    second: d8f1fe-2-new_version_15
+  - first:
+      213: 930579702732590597
+    second: d8f1fe-2-new_version_16
+  - first:
+      213: -2355809727351367070
+    second: d8f1fe-2-new_version_17
+  - first:
+      213: 8269663522585012780
+    second: d8f1fe-2-new_version_18
+  - first:
+      213: 3144862797220064317
+    second: d8f1fe-2-new_version_19
+  - first:
+      213: 7765665582249786911
+    second: d8f1fe-2-new_version_20
+  - first:
+      213: 159231409771891404
+    second: d8f1fe-2-new_version_21
+  - first:
+      213: -8059656007402903059
+    second: d8f1fe-2-new_version_22
+  - first:
+      213: -5864436416579370889
+    second: d8f1fe-2-new_version_23
+  - first:
+      213: -5654567043349135229
+    second: d8f1fe-2-new_version_24
+  - first:
+      213: -7272799711054972636
+    second: d8f1fe-2-new_version_25
+  - first:
+      213: -7225485390494012160
+    second: d8f1fe-2-new_version_26
+  - first:
+      213: 4934134161590589316
+    second: d8f1fe-2-new_version_27
+  - first:
+      213: 3271673788639465521
+    second: d8f1fe-2-new_version_28
+  - first:
+      213: -9211102050516004851
+    second: d8f1fe-2-new_version_29
+  - first:
+      213: 3746017975583681634
+    second: d8f1fe-2-new_version_30
+  - first:
+      213: -8889951357585312938
+    second: d8f1fe-2-new_version_31
+  - first:
+      213: 3964657611487971122
+    second: d8f1fe-2-new_version_32
+  - first:
+      213: -7351557356092317106
+    second: d8f1fe-2-new_version_33
+  - first:
+      213: -6901989765729541090
+    second: d8f1fe-2-new_version_34
+  - first:
+      213: -5853017031637597711
+    second: d8f1fe-2-new_version_35
+  - first:
+      213: -369361191079908994
+    second: d8f1fe-2-new_version_36
+  - first:
+      213: 4810251192903254753
+    second: d8f1fe-2-new_version_37
+  - first:
+      213: -1224098892086907170
+    second: d8f1fe-2-new_version_38
+  - first:
+      213: -7523441469918323590
+    second: d8f1fe-2-new_version_39
+  - first:
+      213: -510280000347851581
+    second: d8f1fe-2-new_version_40
+  - first:
+      213: 2997163608365373373
+    second: d8f1fe-2-new_version_41
+  - first:
+      213: -7509940492437870985
+    second: d8f1fe-2-new_version_42
+  - first:
+      213: 100044292042881314
+    second: d8f1fe-2-new_version_43
+  - first:
+      213: 6975818453080485357
+    second: d8f1fe-2-new_version_44
+  - first:
+      213: 2210005166974871050
+    second: d8f1fe-2-new_version_45
+  - first:
+      213: 3912002136536702733
+    second: d8f1fe-2-new_version_46
+  - first:
+      213: -4052979948492180807
+    second: d8f1fe-2-new_version_47
+  - first:
+      213: -2064425110175382881
+    second: d8f1fe-2-new_version_48
+  - first:
+      213: 7318610439200557759
+    second: d8f1fe-2-new_version_49
+  - first:
+      213: -3332987738683966887
+    second: d8f1fe-2-new_version_50
+  - first:
+      213: 710420593213181313
+    second: d8f1fe-2-new_version_51
+  - first:
+      213: 1752682515219249181
+    second: d8f1fe-2-new_version_52
+  - first:
+      213: 4682147490052948407
+    second: d8f1fe-2-new_version_53
+  - first:
+      213: -1345800651243604869
+    second: d8f1fe-2-new_version_54
+  - first:
+      213: -4472702255600261401
+    second: d8f1fe-2-new_version_55
+  - first:
+      213: 215796186097830121
+    second: d8f1fe-2-new_version_56
+  - first:
+      213: 7046571539552081179
+    second: d8f1fe-2-new_version_57
+  - first:
+      213: 5456458090472096278
+    second: d8f1fe-2-new_version_58
+  - first:
+      213: -6266421293883743074
+    second: d8f1fe-2-new_version_59
+  - first:
+      213: -2204930006496596015
+    second: d8f1fe-2-new_version_60
+  - first:
+      213: 3570360860537030690
+    second: d8f1fe-2-new_version_61
+  - first:
+      213: 7021201898245503403
+    second: d8f1fe-2-new_version_62
+  - first:
+      213: -1057616717458779523
+    second: d8f1fe-2-new_version_63
+  - first:
+      213: 1211601527203662210
+    second: d8f1fe-2-new_version_64
+  - first:
+      213: -2671224110665593323
+    second: d8f1fe-2-new_version_65
+  - first:
+      213: 4113998599928759323
+    second: d8f1fe-2-new_version_66
+  - first:
+      213: -2416993570184071017
+    second: d8f1fe-2-new_version_67
+  - first:
+      213: 2423055728415765106
+    second: d8f1fe-2-new_version_68
+  - first:
+      213: -8479401326567818114
+    second: d8f1fe-2-new_version_69
+  - first:
+      213: -1274621054469365491
+    second: d8f1fe-2-new_version_70
+  - first:
+      213: -4961335616121818798
+    second: d8f1fe-2-new_version_71
+  - first:
+      213: -910566503088277003
+    second: d8f1fe-2-new_version_72
+  - first:
+      213: -3106055193930040547
+    second: d8f1fe-2-new_version_73
+  - first:
+      213: 4106306836098847445
+    second: d8f1fe-2-new_version_74
+  - first:
+      213: -7160532708615901355
+    second: d8f1fe-2-new_version_75
+  - first:
+      213: -1515020123111972966
+    second: d8f1fe-2-new_version_76
+  - first:
+      213: -6774763330974509866
+    second: d8f1fe-2-new_version_77
+  - first:
+      213: -7764155603891004269
+    second: d8f1fe-2-new_version_78
+  - first:
+      213: 2205108222632558755
+    second: d8f1fe-2-new_version_79
+  - first:
+      213: 9082868948208815330
+    second: d8f1fe-2-new_version_80
+  - first:
+      213: -4679314454244315968
+    second: d8f1fe-2-new_version_81
+  - first:
+      213: -7603564622132768728
+    second: d8f1fe-2-new_version_82
+  - first:
+      213: 7114873558190719711
+    second: d8f1fe-2-new_version_83
+  - first:
+      213: -635780619983036160
+    second: d8f1fe-2-new_version_84
+  - first:
+      213: -2854609724696943906
+    second: d8f1fe-2-new_version_85
+  - first:
+      213: 3342177716820165851
+    second: d8f1fe-2-new_version_86
+  - first:
+      213: 8074205205541051861
+    second: d8f1fe-2-new_version_87
+  - first:
+      213: 1718706332653379614
+    second: d8f1fe-2-new_version_88
+  - first:
+      213: 5608146893433110223
+    second: d8f1fe-2-new_version_89
+  - first:
+      213: 5073698300235309785
+    second: d8f1fe-2-new_version_90
+  - first:
+      213: 554702442621602431
+    second: d8f1fe-2-new_version_91
+  - first:
+      213: 2696748975691431522
+    second: d8f1fe-2-new_version_92
+  - first:
+      213: -300632108663308326
+    second: d8f1fe-2-new_version_93
+  - first:
+      213: 4325660309629844428
+    second: d8f1fe-2-new_version_94
+  - first:
+      213: 3492988645879121544
+    second: d8f1fe-2-new_version_95
+  - first:
+      213: 3413582009472158154
+    second: d8f1fe-2-new_version_96
+  - first:
+      213: -5076773693650572767
+    second: d8f1fe-2-new_version_97
+  - first:
+      213: 1902674686854404764
+    second: d8f1fe-2-new_version_98
+  - first:
+      213: 3390135245834827517
+    second: d8f1fe-2-new_version_99
+  - first:
+      213: 546680814595506122
+    second: d8f1fe-2-new_version_100
+  - first:
+      213: 453961857072205495
+    second: d8f1fe-2-new_version_101
+  - first:
+      213: -3393056462006707113
+    second: d8f1fe-2-new_version_102
+  - first:
+      213: -7334644038160249741
+    second: d8f1fe-2-new_version_103
+  - first:
+      213: -233789130451268467
+    second: d8f1fe-2-new_version_104
+  - first:
+      213: 1957595307715047364
+    second: d8f1fe-2-new_version_105
+  - first:
+      213: 6029351971362233127
+    second: d8f1fe-2-new_version_106
+  - first:
+      213: -1417442933992685747
+    second: d8f1fe-2-new_version_107
+  - first:
+      213: -5195622549308637855
+    second: d8f1fe-2-new_version_108
+  - first:
+      213: -5863593963272756428
+    second: d8f1fe-2-new_version_109
+  - first:
+      213: -934447153636420238
+    second: d8f1fe-2-new_version_110
+  - first:
+      213: 3720882812726861283
+    second: d8f1fe-2-new_version_111
+  - first:
+      213: 8806989720379156687
+    second: d8f1fe-2-new_version_112
+  - first:
+      213: 5052263798854092162
+    second: d8f1fe-2-new_version_113
+  - first:
+      213: 4526904734214589055
+    second: d8f1fe-2-new_version_114
+  - first:
+      213: -2138407503821009950
+    second: d8f1fe-2-new_version_115
+  - first:
+      213: 7693690743679128486
+    second: d8f1fe-2-new_version_116
+  - first:
+      213: -1901831496253334767
+    second: d8f1fe-2-new_version_117
+  - first:
+      213: -5510134159372781407
+    second: d8f1fe-2-new_version_118
+  - first:
+      213: 9036574424680462312
+    second: d8f1fe-2-new_version_119
+  - first:
+      213: -4581223672605969158
+    second: d8f1fe-2-new_version_120
+  - first:
+      213: 8672534654689184366
+    second: d8f1fe-2-new_version_121
+  - first:
+      213: -9145894498784698864
+    second: d8f1fe-2-new_version_122
+  - first:
+      213: -8453039925391483595
+    second: d8f1fe-2-new_version_123
+  - first:
+      213: -177294829593003572
+    second: d8f1fe-2-new_version_124
+  - first:
+      213: 2524110360051828054
+    second: d8f1fe-2-new_version_125
+  - first:
+      213: -928982180409850429
+    second: d8f1fe-2-new_version_126
+  - first:
+      213: 1327528002206949530
+    second: d8f1fe-2-new_version_127
+  - first:
+      213: 6998831790654284134
+    second: d8f1fe-2-new_version_128
+  - first:
+      213: -6484732314763266936
+    second: d8f1fe-2-new_version_129
+  - first:
+      213: -7309539257108574735
+    second: d8f1fe-2-new_version_130
+  - first:
+      213: -1509691759623178677
+    second: d8f1fe-2-new_version_131
+  - first:
+      213: -3529030926805692494
+    second: d8f1fe-2-new_version_132
+  - first:
+      213: 2080486717045577595
+    second: d8f1fe-2-new_version_133
+  - first:
+      213: 7854647376823901136
+    second: d8f1fe-2-new_version_134
+  - first:
+      213: 3790453356612523284
+    second: d8f1fe-2-new_version_135
+  - first:
+      213: -8472051084143135898
+    second: d8f1fe-2-new_version_136
+  - first:
+      213: -8747946030215866988
+    second: d8f1fe-2-new_version_137
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Runner_Sprint_01
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 417
+        width: 76
+        height: 83
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b64e48ea5fe16d047b810dfe0ad92e07
+      internalID: 532545409
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Sprint_02
+      rect:
+        serializedVersion: 2
+        x: 166
+        y: 417
+        width: 75
+        height: 82
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 688bb7d4ac37f7b47876e4bef703e371
+      internalID: 1538191080
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Sprint_03
+      rect:
+        serializedVersion: 2
+        x: 284
+        y: 417
+        width: 83
+        height: 85
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6213485d8d2fcea4d9286ebf96a13882
+      internalID: -875065810
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Sprint_04
+      rect:
+        serializedVersion: 2
+        x: 412
+        y: 418
+        width: 76
+        height: 85
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f78b62ff0d89e104b8132e2da84fa9a3
+      internalID: -1241370666
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Sprint_05
+      rect:
+        serializedVersion: 2
+        x: 531
+        y: 417
+        width: 79
+        height: 81
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: df5269b5129a1e44ca7aedc02569ad35
+      internalID: 1786103414
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Sprint_06
+      rect:
+        serializedVersion: 2
+        x: 654
+        y: 417
+        width: 83
+        height: 82
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 887abf71264376a4baf12d7df501f264
+      internalID: -445609398
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Sprint_07
+      rect:
+        serializedVersion: 2
+        x: 778
+        y: 417
+        width: 83
+        height: 77
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6f1e875737eb45042bd043579e7c052b
+      internalID: 1113163446
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Sprint_08
+      rect:
+        serializedVersion: 2
+        x: 903
+        y: 417
+        width: 81
+        height: 83
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 03f61ca36152bd8418ca95f0aa2ffe45
+      internalID: -64158775
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Wall_01
+      rect:
+        serializedVersion: 2
+        x: 22
+        y: 290
+        width: 58
+        height: 81
+      alignment: 9
+      pivot: {x: 0.85, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e6ed723f72c089b489ac5d734f186c50
+      internalID: 1912727253
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Wall_02
+      rect:
+        serializedVersion: 2
+        x: 119
+        y: 290
+        width: 48
+        height: 81
+      alignment: 9
+      pivot: {x: 0.85, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b41abc9b0d6935847a70325de95596fb
+      internalID: 108333882
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Wall_03
+      rect:
+        serializedVersion: 2
+        x: 206
+        y: 290
+        width: 47
+        height: 81
+      alignment: 9
+      pivot: {x: 0.85, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b0772f3a58e7f83489557bd329629093
+      internalID: -2144171712
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Wall_04
+      rect:
+        serializedVersion: 2
+        x: 283
+        y: 290
+        width: 64
+        height: 81
+      alignment: 9
+      pivot: {x: 0.85, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 79212d7e0c6c8224687e83b10c1325a9
+      internalID: -1200564331
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Wall_05
+      rect:
+        serializedVersion: 2
+        x: 376
+        y: 300
+        width: 72
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 48dd23035ab2e1045b2d453b62c40291
+      internalID: -1931842066
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Wall_06
+      rect:
+        serializedVersion: 2
+        x: 471
+        y: 293
+        width: 52
+        height: 74
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dbdf80b0174e93e4d90574500d7bace6
+      internalID: -24303999
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Roll_01
+      rect:
+        serializedVersion: 2
+        x: 561
+        y: 288
+        width: 89
+        height: 51
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0f592c3577d33f4438398f1c13b7537f
+      internalID: -305412215
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Roll_02
+      rect:
+        serializedVersion: 2
+        x: 675
+        y: 290
+        width: 45
+        height: 52
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fb1562b29ba5ee444894c339a50f9e0a
+      internalID: -2087542892
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Roll_03
+      rect:
+        serializedVersion: 2
+        x: 750
+        y: 290
+        width: 69
+        height: 58
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5423373a556cddb4db1ae5da6c87693b
+      internalID: 2087461603
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Roll_04
+      rect:
+        serializedVersion: 2
+        x: 839
+        y: 290
+        width: 73
+        height: 43
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d0061380832b9ce4db4503a5122dafea
+      internalID: -2068384447
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Roll_05
+      rect:
+        serializedVersion: 2
+        x: 931
+        y: 290
+        width: 67
+        height: 70
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e5383d51c61aef146b80ade13b1ec5af
+      internalID: 446296759
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Melee_01
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 141
+        width: 78
+        height: 103
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1ed2c36a921b85f499baeb626aa777c7
+      internalID: 117676975
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Melee_02
+      rect:
+        serializedVersion: 2
+        x: 196
+        y: 141
+        width: 129
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 52b2c814afcc6f3429c1a85819b20d0e
+      internalID: 1958878840
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Melee_03
+      rect:
+        serializedVersion: 2
+        x: 362
+        y: 161
+        width: 131
+        height: 68
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5ac13ec471bc0664f973ab4eda2f0c8a
+      internalID: 1397361728
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Melee_04
+      rect:
+        serializedVersion: 2
+        x: 553
+        y: 140
+        width: 85
+        height: 99
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 45c88e5e76afea745b818c9ea94c8820
+      internalID: 873883088
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Melee_05
+      rect:
+        serializedVersion: 2
+        x: 709
+        y: 141
+        width: 108
+        height: 98
+      alignment: 9
+      pivot: {x: 0.42, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2a6d22607f6a3754b81f01e1a54ee8a5
+      internalID: 1814560928
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Runner_Melee_06
+      rect:
+        serializedVersion: 2
+        x: 874
+        y: 140
+        width: 108
+        height: 104
+      alignment: 9
+      pivot: {x: 0.45, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 07aa6c5e0a654d74095d43c5b6f2f5dc
+      internalID: 1391453227
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ShieldEnforcer_01
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 14
+        width: 52
+        height: 67
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6ae72786f1bc67a47af6f15d1e0bd3e0
+      internalID: 44995123
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ShieldEnforcer_02
+      rect:
+        serializedVersion: 2
+        x: 95
+        y: 14
+        width: 56
+        height: 70
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b510a927ce96dd944aeb04e7230d83d1
+      internalID: 72302437
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ShieldEnforcer_03
+      rect:
+        serializedVersion: 2
+        x: 169
+        y: 15
+        width: 78
+        height: 69
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f7d8b81273f10b44597ed11b2735afdd
+      internalID: -208711905
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SniperDrone_01
+      rect:
+        serializedVersion: 2
+        x: 272
+        y: 33
+        width: 75
+        height: 39
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4c47e4c920e23294799b2f1b19600130
+      internalID: -997012796
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SniperDrone_02
+      rect:
+        serializedVersion: 2
+        x: 348
+        y: 33
+        width: 65
+        height: 39
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9440bf060c3f2e84cb10ec1917865987
+      internalID: -867760360
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SniperDrone_03
+      rect:
+        serializedVersion: 2
+        x: 423
+        y: 35
+        width: 86
+        height: 36
+      alignment: 9
+      pivot: {x: 0.45, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c0381e6b211570641996b141bb19e3cf
+      internalID: -858719680
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CyberInterceptor_01
+      rect:
+        serializedVersion: 2
+        x: 529
+        y: 15
+        width: 65
+        height: 56
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a228e3243eb976d4da59e5631596a2fb
+      internalID: 1516185649
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CyberInterceptor_02
+      rect:
+        serializedVersion: 2
+        x: 609
+        y: 14
+        width: 57
+        height: 74
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fb11b26de9eada34d896ddf54f25adcb
+      internalID: 1616349952
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CyberInterceptor_03
+      rect:
+        serializedVersion: 2
+        x: 677
+        y: 13
+        width: 81
+        height: 54
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4dd6335cf8e8b37449d4bfdd3c769405
+      internalID: -665669028
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AutoTurret_01
+      rect:
+        serializedVersion: 2
+        x: 786
+        y: 15
+        width: 64
+        height: 53
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fd7369b2a61c172478d87a4d18d06a0e
+      internalID: 1783966843
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AutoTurret_02
+      rect:
+        serializedVersion: 2
+        x: 862
+        y: 14
+        width: 49
+        height: 49
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f1fe1dfdbcb3d4240b325fcf64ffe272
+      internalID: 29253614
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AutoTurret_03
+      rect:
+        serializedVersion: 2
+        x: 931
+        y: 15
+        width: 80
+        height: 48
+      alignment: 9
+      pivot: {x: 0.4, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8253ebdcd0f7d9c4a886a4d8d6205144
+      internalID: 1810539810
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 9088ac9915f917843919dc17ed7a55b8
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      AutoTurret_01: 1783966843
+      AutoTurret_02: 29253614
+      AutoTurret_03: 1810539810
+      CyberInterceptor_01: 1516185649
+      CyberInterceptor_02: 1616349952
+      CyberInterceptor_03: -665669028
+      Runner_Melee_01: 117676975
+      Runner_Melee_02: 1958878840
+      Runner_Melee_03: 1397361728
+      Runner_Melee_04: 873883088
+      Runner_Melee_05: 1814560928
+      Runner_Melee_06: 1391453227
+      Runner_Roll_01: -305412215
+      Runner_Roll_02: -2087542892
+      Runner_Roll_03: 2087461603
+      Runner_Roll_04: -2068384447
+      Runner_Roll_05: 446296759
+      Runner_Sprint_01: 532545409
+      Runner_Sprint_02: 1538191080
+      Runner_Sprint_03: -875065810
+      Runner_Sprint_04: -1241370666
+      Runner_Sprint_05: 1786103414
+      Runner_Sprint_06: -445609398
+      Runner_Sprint_07: 1113163446
+      Runner_Sprint_08: -64158775
+      Runner_Wall_01: 1912727253
+      Runner_Wall_02: 108333882
+      Runner_Wall_03: -2144171712
+      Runner_Wall_04: -1200564331
+      Runner_Wall_05: -1931842066
+      Runner_Wall_06: -24303999
+      ShieldEnforcer_01: 44995123
+      ShieldEnforcer_02: 72302437
+      ShieldEnforcer_03: -208711905
+      SniperDrone_01: -997012796
+      SniperDrone_02: -867760360
+      SniperDrone_03: -858719680
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}
