@@ -42,8 +42,8 @@ namespace KineticShadow.Escape
         readonly float[] menuSparkPhase = new float[10];
         TMP_Text menuStatusRight;
 
-        // Gameplay HUD elements (1-2 Equipped Implant Slots + Flow + SI Physics Telemetry)
-        TMP_Text speed, physicsReadout, health, loadout, gap, prompt, flowBadge, curveTitle, curveValues;
+        // Gameplay HUD elements (1-2 Equipped Implant Slots + Flow + SI Physics Telemetry + Fall Advisory)
+        TMP_Text speed, physicsReadout, health, loadout, gap, prompt, flowBadge, fallWarning, curveTitle, curveValues;
         Slider curveTimeSlider, curvePeakSlider;
         readonly Image[] curveDots = new Image[17];
         Image hudWeaponIcon;
@@ -314,10 +314,10 @@ namespace KineticShadow.Escape
             Band(panel, 474, 0, 26, 896, new Color(0.015f, 0.015f, 0.022f, 0.58f));
             Band(panel, 500, 0, 24, 896, new Color(0.015f, 0.015f, 0.022f, 0.22f));
 
-            // Top-right tactical HUD pill cleanly covering 100% of static "BUILD 1.0.4..." text
-            Band(panel, 1326, 18, 566, 70, new Color(0.036f, 0.040f, 0.060f, 0.96f));
-            Band(panel, 1326, 18, 566, 2, Purple);
-            menuStatusRight = Label("", 1336, 26, 542, 54, 17, White, true, TextAlignmentOptions.MidlineRight);
+            // Top-right 100% OPAQUE tactical HUD pill covering 100% of static "BUILD 1.0.4..." text!
+            Band(panel, 1318, 12, 582, 82, new Color(0.022f, 0.024f, 0.036f, 1.0f));
+            Band(panel, 1318, 12, 582, 2, Purple);
+            menuStatusRight = Label("", 1330, 22, 554, 62, 17, White, true, TextAlignmentOptions.MidlineRight);
 
             // Bottom strip covering 100% of static JPG bottom boxes
             Band(panel, 0, 894, 1920, 186, new Color(0.015f, 0.015f, 0.022f, 1.0f));
@@ -411,7 +411,7 @@ namespace KineticShadow.Escape
             menuNpcImg = menuDroneImg = menuDroneLaser = runnerVisorImg = null;
             showcaseModelRt = introTopBar = introBotBar = introKeyArtRt = null;
             sandyOverlayGroup = introKeyArtGroup = speedLinesGroup = null;
-            menuStatusRight = flowBadge = null;
+            menuStatusRight = flowBadge = fallWarning = null;
 
             Current = page;
             panel = Rect(canvas, page.ToString(), 0, 0, 1920, 1080);
@@ -626,9 +626,9 @@ namespace KineticShadow.Escape
             Band(panel, 0, 0, 1920, 84, new Color(0.018f, 0.018f, 0.028f, 0.88f));
             Band(panel, 0, 84, 1920, 2, Hairline);
 
-            speed = Label("", 40, 8, 250, 68, 30, White, true);
-            physicsReadout = Label("", 296, 8, 560, 68, 20, Muted, true);
-            health = Label("", 870, 8, 200, 68, 24, White, true);
+            speed = Label("", 36, 8, 236, 68, 29, White, true);
+            physicsReadout = Label("", 276, 8, 608, 68, 19, Muted, true);
+            health = Label("", 894, 8, 180, 68, 23, White, true);
 
             var v = game ? game.sprites : null;
             Sprite initWeapon = (v && v.weapons != null && game.weapon < v.weapons.Length) ? v.weapons[game.weapon] : null;
@@ -667,8 +667,9 @@ namespace KineticShadow.Escape
             Band(panel, 48, 1056, 676, 5, new Color(0.14f, 0.12f, 0.20f, 0.9f));
             energy = Band(panel, 48, 1056, 676, 5, Purple);
 
-            flowBadge = Label("", 760, 982, 340, 74, 22, Purple, true, TextAlignmentOptions.Midline);
-            prompt = Label("", 1110, 982, 764, 74, 20, White, true, TextAlignmentOptions.MidlineRight);
+            flowBadge = Label("", 746, 982, 316, 74, 20, Purple, true, TextAlignmentOptions.Midline);
+            prompt = Label("", 1076, 982, 798, 74, 19, White, true, TextAlignmentOptions.MidlineRight);
+            fallWarning = Label("", 560, 892, 800, 46, 22, Art.Signal, true, TextAlignmentOptions.Midline);
 
             BuildCurveEditorOverlay();
 
@@ -898,7 +899,7 @@ namespace KineticShadow.Escape
             }
 
             if (menuStatusRight)
-                menuStatusRight.SetText("BUILD 2.1 // SECTOR 0{0:0} // 60 FPS // AUDIO: {1:0}%", (float)(game.sector + 1), game.audioEnabled ? 100f : 0f);
+                menuStatusRight.SetText("BUILD 2.2 // SECTOR 0{0:0} // 60 FPS // AUDIO: {1:0}%", (float)(game.sector + 1), game.audioEnabled ? 100f : 0f);
         }
 
         void Update()
@@ -932,8 +933,22 @@ namespace KineticShadow.Escape
             speed.SetText("VEL {0:1} m/s", spd);
             speed.color = spd > 13f ? Art.Signal : spd > 8.5f ? Purple : White;
 
-            physicsReadout.SetText("m {0:0} kg   |   p {1:0} N·s   |   Ek {2:1} kJ   |   g {3:2}", massKg, pNs, ekKJ, gMs2);
-            physicsReadout.color = r.core.Anchored ? Art.Signal : (ekKJ >= 2.4f ? Art.NeonLavender : Muted);
+            float mu = r.SurfaceMu;
+            physicsReadout.SetText("m {0:0} kg  |  p {1:0} N·s  |  Ek {2:1} kJ  |  g {3:2}  |  μ {4:2}", massKg, pNs, ekKJ, gMs2, mu);
+            physicsReadout.color = r.core.Anchored ? Art.Signal : (ekKJ >= 2.4f ? Art.SafeGreen : Muted);
+
+            if (fallWarning)
+            {
+                float fallKJ = r.FallImpactKJ;
+                if (fallKJ >= 2.0f)
+                    fallWarning.SetText("FALL IMPACT {0:1} kJ  —  TAP [S] TO ROLL-CONVERT 85% ENERGY!", fallKJ);
+                else if (game.clock && game.clock.Slow)
+                    fallWarning.SetText("RECOIL Δv = {0:1} m/s  •  SECTOR g = {1:2} m/s²  •  CLICK PURPLE CURVE",
+                        r.combat.kit[game.weapon].RecoilMomentumNs / Mathf.Max(10f, massKg), gMs2);
+                else
+                    fallWarning.text = "";
+                fallWarning.color = fallKJ >= 2.0f ? Art.Signal : Art.NeonLavender;
+            }
 
             health.SetText("CORE {0} / 3", r.Integrity);
             health.color = r.Integrity <= 1 ? Art.Signal : White;

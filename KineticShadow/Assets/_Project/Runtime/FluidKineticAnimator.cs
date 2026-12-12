@@ -4,41 +4,81 @@ using UnityEngine.Rendering.Universal;
 namespace KineticShadow.Escape
 {
     /// <summary>
-    /// Vector-Grade Ultra-Smooth Silhouette Sprite Animator (100% Real Sliced Models — ZERO character redesign!):
-    /// - Drives exact real sprites from REFF45B007.png, parkour_expansion_v3.png, d8f1fe-2-new_version.png, and fb1226-5-extra.png.
-    /// - Adds Vector-style silky frame interpolation via micro cross-fade ghosting (prevents abrupt snapping),
-    ///   biomechanical stride-bob & velocity pitch, spring takeoff/landing squash-stretch, dynamic flowing scarf
-    ///   ribbon behind the hood, wet-rooftop footstep splash particles, melee slash arcs, and full-sprite
-    ///   Sandevistan chromatic clones!
+    /// TRUE 60-FPS NEKKI / VECTOR SILHOUETTE SKELETAL MOTION ENGINE (ZERO slideshow sprite-flipping!):
+    /// - Continuous exponential pose-blending across every single joint angle (Pelvis, Spine, Head,
+    ///   Thigh L/R, Knee L/R, Foot L/R, UpperArm L/R, Elbow L/R, Jacket Coat-Tail, Twin Verlet Scarf)
+    /// - Preserves the EXACT iconic Hooded Runner & Tactical Enforcer pure-#000000 silhouette design!
+    /// - True biomechanical 60-FPS Sprint Cycle (full leg crossover, push-off extension, flight phase,
+    ///   high-knee drive, opposite arm swing), Speed Vault, Power Slide, 360° Break-Fall Roll,
+    ///   Wall-Run, Wall-Kick, Ledge Mantle, Kinetic Dash, Density Drop, 3-Hit Melee Combo, and
+    ///   additive upper-body Weapon Aiming holding real sliced weapons from fb1226-5-extra.png!
+    /// - Full-silhouette 60-FPS Sandevistan chromatic clones + wet-rooftop foot-splash droplets!
     /// </summary>
     public sealed class FluidKineticAnimator : MonoBehaviour
     {
         public readonly Transform[] bones = new Transform[8];
-        public readonly float[] lengths = { 0.45f, 0.44f, 0.45f, 0.44f, 0.31f, 0.29f, 0.31f, 0.29f };
+        public readonly float[] lengths = { 0.43f, 0.42f, 0.43f, 0.42f, 0.30f, 0.28f, 0.30f, 0.28f };
 
-        Transform root, spritePivot, weaponAnchor, scarfRoot;
-        SpriteRenderer mainRenderer, blendRenderer, weaponRenderer, rimHalo, slashArc;
+        struct Pose
+        {
+            public float pelvisX, pelvisY, pelvisRot;
+            public float spineAngle, headAngle, coatAngle;
+            public float thighL, kneeL, footL;
+            public float thighR, kneeR, footR;
+            public float armL, elbowL;
+            public float armR, elbowR;
+
+            public static Pose Lerp(in Pose a, in Pose b, float t) => new Pose
+            {
+                pelvisX = Mathf.Lerp(a.pelvisX, b.pelvisX, t),
+                pelvisY = Mathf.Lerp(a.pelvisY, b.pelvisY, t),
+                pelvisRot = Mathf.LerpAngle(a.pelvisRot, b.pelvisRot, t),
+                spineAngle = Mathf.LerpAngle(a.spineAngle, b.spineAngle, t),
+                headAngle = Mathf.LerpAngle(a.headAngle, b.headAngle, t),
+                coatAngle = Mathf.LerpAngle(a.coatAngle, b.coatAngle, t),
+                thighL = Mathf.LerpAngle(a.thighL, b.thighL, t),
+                kneeL = Mathf.LerpAngle(a.kneeL, b.kneeL, t),
+                footL = Mathf.LerpAngle(a.footL, b.footL, t),
+                thighR = Mathf.LerpAngle(a.thighR, b.thighR, t),
+                kneeR = Mathf.LerpAngle(a.kneeR, b.kneeR, t),
+                footR = Mathf.LerpAngle(a.footR, b.footR, t),
+                armL = Mathf.LerpAngle(a.armL, b.armL, t),
+                elbowL = Mathf.LerpAngle(a.elbowL, b.elbowL, t),
+                armR = Mathf.LerpAngle(a.armR, b.armR, t),
+                elbowR = Mathf.LerpAngle(a.elbowR, b.elbowR, t)
+            };
+        }
+
+        // Articulated hierarchy
+        Transform root, pelvis, spine, head, coatTail;
+        Transform hipL, kneeL, ankleL, hipR, kneeR, ankleR;
+        Transform shoulderL, elbowL, shoulderR, elbowR, weaponAnchor, scarfAnchor;
+
+        SpriteRenderer[] bodyParts;
+        SpriteRenderer[] spineLights;
+        SpriteRenderer weaponRenderer, rimHalo, slashArc, visorDot;
         Light2D rimLight;
         ParticleSystem footDust, waterSplash;
 
-        // Subtle flowing scarf tail ribbon trailing naturally from the runner's hood/neck
-        LineRenderer scarfTail;
-        readonly Vector2[] scarfNodes = new Vector2[6];
-        readonly Vector2[] scarfPrev = new Vector2[6];
+        // Twin Verlet flowing cyberpunk scarf ribbons (matching the iconic double-tail scarf!)
+        readonly LineRenderer[] scarfLines = new LineRenderer[2];
+        readonly Vector2[][] scarfPos = { new Vector2[7], new Vector2[5] };
+        readonly Vector2[][] scarfPrev = { new Vector2[7], new Vector2[5] };
 
-        // Pooled real-sprite Sandevistan chromatic afterimages (12 crisp clones!)
-        readonly SpriteRenderer[] ghostPool = new SpriteRenderer[12];
-        readonly float[] ghostLife = new float[12];
+        // Pooled 60-FPS full-silhouette Sandevistan chromatic clones (12 snapshots x 8 primary silhouette limbs)
+        struct GhostSnap { public SpriteRenderer[] segs; public float life; }
+        readonly GhostSnap[] ghosts = new GhostSnap[12];
+        Transform[] ghostSources;
         int ghostCursor, sandyColorStep;
         float ghostTimer;
 
         static readonly Color[] SandevistanSpectrum =
         {
-            new(0.80f, 0.22f, 1.00f, 0.86f), // Electric Neon Purple
-            new(1.00f, 0.16f, 0.80f, 0.84f), // Hot Cyber Magenta
-            new(0.56f, 0.16f, 1.00f, 0.84f), // Deep Ultraviolet
-            new(1.00f, 0.20f, 0.46f, 0.80f), // Signal Crimson-Violet
-            new(0.88f, 0.62f, 1.00f, 0.84f)  // Pale Lavender
+            new(0.80f, 0.22f, 1.00f, 0.86f),
+            new(1.00f, 0.16f, 0.80f, 0.84f),
+            new(0.56f, 0.16f, 1.00f, 0.84f),
+            new(1.00f, 0.20f, 0.46f, 0.80f),
+            new(0.88f, 0.62f, 1.00f, 0.84f)
         };
 
         Rigidbody2D body;
@@ -49,17 +89,15 @@ namespace KineticShadow.Escape
 
         public bool low, rolling, wall, airborne;
 
-        float runCycle, idleCycle, actionTime, attackUntil, landAbsorbUntil, introSandyFlashUntil;
-        float blendFade, slashFade;
-        float smoothVx, smoothVy, vxVel, vyVel, smoothLean, smoothBob, peakFallSpeed;
-        Vector2 springScale = Vector2.one, springScaleVel;
+        Pose currentPose;
+        float gaitPhase, idleTime, actionTime, attackUntil, landCompress, landVel, peakFall;
+        float smoothVx, smoothVy, vxVel, vyVel, slashFade, introSandyFlashUntil, recoilKick;
         bool wasAirborne, facingLeft;
-        int strike, comboStep, lastFootIdx = -1;
-        Sprite lastMainSprite;
+        int strike, comboStep, lastStrideHalf = -1;
         Vector2 aim = Vector2.right;
 
-        float baseScale = 2.08f;
-        const float FeetLocalY = -0.92f;
+        // Ground height of pelvis when standing straight (~0.84m above feet at local Y = -0.90)
+        const float StandPelvisY = -0.06f;
 
         public void ForceSandevistanFlash(float seconds)
         {
@@ -75,12 +113,16 @@ namespace KineticShadow.Escape
             runner = rb.GetComponent<KineticRunner>();
             agent = rb.GetComponent<Agent>();
 
-            root = Art.Node(transform, "ModelRoot");
-            spritePivot = Art.Node(root, "SpritePivot", 0f, FeetLocalY);
+            root = Art.Node(transform, "VectorRig");
+            root.localScale = new Vector3(flipped ? -1f : 1f, 1f, 1f);
+
+            bool isHeavy = agent && agent.role == Role.Shield;
+            bool isInterceptor = agent && agent.role == Role.Interceptor;
+            bool isEnforcer = agent && !isInterceptor;
+            float bulk = isHeavy ? 1.16f : (isEnforcer ? 1.06f : 1.0f);
 
             if (runner)
             {
-                baseScale = 2.15f;
                 rimHalo = Art.Shape(transform, art.glow, 0f, 0.08f, 3.8f, 3.6f,
                     new Color(0.82f, 0.76f, 0.94f, 0.34f), 4);
 
@@ -89,204 +131,243 @@ namespace KineticShadow.Escape
                 rimLight.pointLightOuterRadius = 5.2f;
                 rimLight.pointLightInnerRadius = 1.1f;
                 rimLight.color = new Color(0.84f, 0.66f, 1.0f, 1f);
-                rimLight.intensity = 0.75f;
+                rimLight.intensity = 0.72f;
             }
             else if (agent)
             {
-                baseScale = agent.role == Role.Shield ? 2.55f : (agent.role == Role.Chaser ? 2.22f : 2.30f);
                 Color eHalo = agent.role == Role.Chaser
                     ? new Color(1.0f, 0.28f, 0.44f, 0.32f)
-                    : new Color(0.72f, 0.66f, 0.86f, 0.25f);
+                    : new Color(0.72f, 0.66f, 0.86f, 0.24f);
                 rimHalo = Art.Shape(transform, art.glow, 0f, 0.06f, 3.3f, 3.1f, eHalo, 4);
             }
 
-            // Primary real silhouette sprite renderer
-            mainRenderer = spritePivot.gameObject.AddComponent<SpriteRenderer>();
-            mainRenderer.color = Art.Ink;
-            mainRenderer.sortingOrder = agent ? 6 : 9;
-            if (game.unlit) mainRenderer.sharedMaterial = game.unlit;
+            var list = new System.Collections.Generic.List<SpriteRenderer>(18);
+            int baseOrd = agent ? 6 : 9;
+            SpriteRenderer Part(Transform parent, Sprite sp, float x, float y, float w, float h, int ordOff = 0, float ang = 0f)
+            {
+                var sr = Art.Shape(parent, sp, x, y, w, h, Art.Ink, baseOrd + ordOff, ang, game.unlit);
+                list.Add(sr);
+                return sr;
+            }
 
-            // Micro cross-fade outgoing-frame renderer (eliminates sprite-pop for silky Vector smoothness!)
-            var blendGo = Art.Node(spritePivot, "FrameCrossfade").gameObject;
-            blendRenderer = blendGo.AddComponent<SpriteRenderer>();
-            blendRenderer.color = Color.clear;
-            blendRenderer.sortingOrder = agent ? 5 : 8;
-            if (game.unlit) blendRenderer.sharedMaterial = game.unlit;
-            blendRenderer.enabled = false;
+            pelvis = Art.Node(root, "Pelvis", 0f, StandPelvisY);
+            spine = Art.Node(pelvis, "Spine", 0f, 0.02f);
+            var torsoSr = Part(spine, isEnforcer ? art.armorTorso : art.torso, 0f, 0f, 0.46f * bulk, 0.66f, 1);
+
+            // Flowing cyberpunk jacket coat-tail on the Hooded Runner & Interceptor!
+            if (runner || isInterceptor)
+            {
+                coatTail = Art.Node(pelvis, "CoatTail", -0.09f, 0.08f);
+                Part(coatTail, art.coatTail, 0f, 0f, 0.30f, 0.46f, -1);
+            }
+
+            // Head (exact pointed Hooded Runner silhouette or Enforcer Tactical Helmet)
+            head = Art.Node(spine, "Head", 0.03f, 0.56f);
+            var headSr = Part(head, isEnforcer ? art.enforcerHelmet : art.hood, 0f, 0f, 0.42f * bulk, 0.42f * bulk, 2);
+
+            // Subtle glowing eye/visor accent (crimson on enemies, crisp neon-purple on runner during Sandevistan!)
+            visorDot = Art.Shape(head, art.glow, 0.12f, 0.16f, 0.09f, 0.055f,
+                runner ? new Color(0.84f, 0.38f, 1f, 0.55f) : Art.Signal, baseOrd + 4, 0f, game.unlit);
+
+            // Back Leg (L) — sorted behind torso
+            hipL = Art.Node(pelvis, "HipL", -0.04f, 0.01f);
+            var thighLSr = Part(hipL, art.thigh, 0f, 0f, 0.26f * bulk, 0.48f, -2);
+            kneeL = Art.Node(hipL, "KneeL", 0f, -lengths[0]);
+            var shinLSr = Part(kneeL, art.shin, 0f, 0f, 0.22f * bulk, 0.46f, -2);
+            ankleL = Art.Node(kneeL, "AnkleL", 0f, -lengths[1]);
+            Part(ankleL, art.boot, 0f, 0.02f, 0.28f * bulk, 0.14f, -2);
+
+            // Front Leg (R) — sorted over torso hip seamlessly
+            hipR = Art.Node(pelvis, "HipR", 0.04f, 0.01f);
+            var thighRSr = Part(hipR, art.thigh, 0f, 0f, 0.27f * bulk, 0.48f, 2);
+            kneeR = Art.Node(hipR, "KneeR", 0f, -lengths[2]);
+            var shinRSr = Part(kneeR, art.shin, 0f, 0f, 0.23f * bulk, 0.46f, 2);
+            ankleR = Art.Node(kneeR, "AnkleR", 0f, -lengths[3]);
+            Part(ankleR, art.boot, 0f, 0.02f, 0.28f * bulk, 0.14f, 2);
+
+            // Back Arm (L)
+            shoulderL = Art.Node(spine, "ShoulderL", -0.05f, 0.48f);
+            var uArmLSr = Part(shoulderL, art.upperArm, 0f, 0f, 0.19f * bulk, 0.34f, -3);
+            elbowL = Art.Node(shoulderL, "ElbowL", 0f, -lengths[4]);
+            Part(elbowL, isInterceptor ? art.bladeArm : art.forearm, 0f, 0f, 0.17f * bulk, isInterceptor ? 0.46f : 0.32f, -3);
+
+            // Front Arm (R) + Weapon Mount
+            shoulderR = Art.Node(spine, "ShoulderR", 0.05f, 0.48f);
+            var uArmRSr = Part(shoulderR, art.upperArm, 0f, 0f, 0.20f * bulk, 0.34f, 3);
+            elbowR = Art.Node(shoulderR, "ElbowR", 0f, -lengths[6]);
+            Part(elbowR, isInterceptor ? art.bladeArm : art.forearm, 0f, 0f, 0.18f * bulk, isInterceptor ? 0.46f : 0.32f, 3);
+
+            // Bind bones[0..7] directly for real ragdoll limb physics when Enforcers get knocked out!
+            bones[0] = hipL; bones[1] = kneeL; bones[2] = hipR; bones[3] = kneeR;
+            bones[4] = shoulderL; bones[5] = elbowL; bones[6] = shoulderR; bones[7] = elbowR;
+
+            bodyParts = list.ToArray();
 
             if (runner)
             {
-                // Held weapon sprite from fb1226-5-extra.png aligned cleanly at hands
-                weaponAnchor = Art.Node(spritePivot, "WeaponMount", 0.16f, 0.44f);
+                // 5 glowing Edgerunners dorsal cyber-spine lights along the back during Sandevistan!
+                spineLights = new SpriteRenderer[5];
+                for (int i = 0; i < 5; i++)
+                {
+                    spineLights[i] = Art.Shape(spine, art.box, -0.105f, 0.11f + i * 0.088f, 0.055f, 0.042f,
+                        new Color(0.78f, 0.28f, 1f, 0.22f), baseOrd + 4, 8f, game.unlit);
+                }
+
+                // Real sliced weapon sprite from fb1226-5-extra.png held cleanly in front hand!
+                weaponAnchor = Art.Node(elbowR, "WeaponMount", 0.01f, -0.25f);
                 weaponRenderer = weaponAnchor.gameObject.AddComponent<SpriteRenderer>();
                 weaponRenderer.color = Art.Ink;
-                weaponRenderer.sortingOrder = 10;
-                weaponAnchor.localScale = Vector3.one * 0.18f;
+                weaponRenderer.sortingOrder = baseOrd + 4;
+                weaponAnchor.localScale = Vector3.one * 0.36f;
                 if (game.unlit) weaponRenderer.sharedMaterial = game.unlit;
 
-                // Subtle flowing kinetic scarf accent ribbon trailing off the hood
-                scarfRoot = Art.Node(spritePivot, "ScarfNeckAnchor", -0.06f, 0.64f);
-                InitScarfRibbon();
+                // Iconic Twin-Tail Verlet Cloth Scarf anchored cleanly at hood collar!
+                scarfAnchor = Art.Node(head, "ScarfCollar", -0.11f, 0.04f);
+                InitScarves();
 
-                // Crisp neon-purple melee slash arc FX
-                slashArc = Art.Shape(root, art.beam, 0.72f, 0.12f, 1.35f, 0.42f, Color.clear, 13, 18f);
+                // Neon-purple melee slash arc FX
+                slashArc = Art.Shape(root, art.beam, 0.85f, 0.12f, 1.45f, 0.42f, Color.clear, 13, 18f);
                 slashArc.enabled = false;
 
+                ghostSources = new[]
+                {
+                    torsoSr.transform, headSr.transform,
+                    thighLSr.transform, shinLSr.transform,
+                    thighRSr.transform, shinRSr.transform,
+                    uArmLSr.transform, uArmRSr.transform
+                };
                 InitSandevistanGhosts();
                 InitFootParticles();
             }
 
-            Vector2[] boneOffsets =
-            {
-                new(-0.08f, -0.10f), new(-0.08f, -0.52f), new(0.08f, -0.10f), new(0.08f, -0.52f),
-                new(-0.12f, 0.45f), new(-0.12f, 0.16f), new(0.12f, 0.45f), new(0.12f, 0.16f)
-            };
-            for (int i = 0; i < 8; i++)
-                bones[i] = Art.Node(root, "Bone_" + i, boneOffsets[i].x, boneOffsets[i].y);
-
-            ApplyInitialSprite();
+            currentPose = EvalIdlePose(0f);
+            ApplyPose(currentPose);
         }
 
-        void InitScarfRibbon()
+        void InitScarves()
         {
-            var go = Art.Node(transform, "KineticScarfRibbon").gameObject;
-            scarfTail = go.AddComponent<LineRenderer>();
-            scarfTail.sharedMaterial = art.streak;
-            scarfTail.positionCount = scarfNodes.Length;
-            scarfTail.useWorldSpace = true;
-            scarfTail.startWidth = 0.085f;
-            scarfTail.endWidth = 0.012f;
-            scarfTail.startColor = Art.Ink;
-            scarfTail.endColor = Art.Ink;
-            scarfTail.sortingOrder = 8;
-            scarfTail.numCapVertices = 2;
-            Vector2 p = scarfRoot.position;
-            for (int i = 0; i < scarfNodes.Length; i++)
+            for (int s = 0; s < 2; s++)
             {
-                scarfNodes[i] = p - new Vector2(i * 0.10f, 0f);
-                scarfPrev[i] = scarfNodes[i];
-                scarfTail.SetPosition(i, scarfNodes[i]);
-            }
-        }
-
-        void UpdateScarfRibbon(float dt, int dirSign, bool inSandy, bool hideScarf)
-        {
-            if (!scarfTail || !scarfRoot) return;
-            scarfTail.enabled = !hideScarf;
-            if (hideScarf) return;
-
-            Vector2 anchor = scarfRoot.position;
-            float t = Time.unscaledTime;
-            Vector2 wind = new Vector2(-dirSign * (5.5f + smoothVx * 1.1f),
-                Mathf.Sin(t * (inSandy ? 18f : 8.5f)) * 2.2f - 1.8f - smoothVy * 0.15f);
-
-            scarfNodes[0] = anchor;
-            scarfPrev[0] = anchor;
-            float subDt = Mathf.Clamp(dt, 0.004f, 0.024f);
-            for (int i = 1; i < scarfNodes.Length; i++)
-            {
-                Vector2 cur = scarfNodes[i];
-                Vector2 vel = (cur - scarfPrev[i]) * 0.84f;
-                scarfPrev[i] = cur;
-                float flutter = Mathf.Sin(t * 13f - i * 1.3f) * (1.4f + smoothVx * 0.35f);
-                scarfNodes[i] = cur + vel + (wind + new Vector2(0f, flutter)) * (subDt * subDt);
-            }
-            const float segLen = 0.11f;
-            for (int iter = 0; iter < 3; iter++)
-            {
-                scarfNodes[0] = anchor;
-                for (int i = 1; i < scarfNodes.Length; i++)
+                var go = Art.Node(transform, "ScarfTail_" + s).gameObject;
+                var lr = scarfLines[s] = go.AddComponent<LineRenderer>();
+                lr.sharedMaterial = art.streak;
+                lr.positionCount = scarfPos[s].Length;
+                lr.useWorldSpace = true;
+                lr.startWidth = s == 0 ? 0.082f : 0.055f;
+                lr.endWidth = 0.012f;
+                lr.startColor = lr.endColor = Art.Ink;
+                lr.sortingOrder = 8;
+                lr.numCapVertices = 2;
+                Vector2 p = scarfAnchor.position;
+                for (int i = 0; i < scarfPos[s].Length; i++)
                 {
-                    Vector2 d = scarfNodes[i] - scarfNodes[i - 1];
-                    float mag = d.magnitude;
-                    if (mag > 0.0001f) scarfNodes[i] = scarfNodes[i - 1] + d * (segLen / mag);
+                    scarfPos[s][i] = scarfPrev[s][i] = p - new Vector2(i * 0.11f, s * 0.04f);
+                    lr.SetPosition(i, scarfPos[s][i]);
                 }
             }
-            for (int i = 0; i < scarfNodes.Length; i++)
-                scarfTail.SetPosition(i, scarfNodes[i]);
+        }
 
+        void UpdateScarves(float dt, int dirSign, bool inSandy)
+        {
+            if (!scarfAnchor) return;
+            Vector2 anchor = scarfAnchor.position;
+            float t = Time.unscaledTime;
+            float subDt = Mathf.Clamp(dt, 0.004f, 0.022f);
             bool phased = runner.core && runner.core.Phased;
-            scarfTail.startColor = phased ? new Color(0.78f, 0.36f, 1f, 0.60f) : Art.Ink;
-            scarfTail.endColor = inSandy ? Art.NeonPurple : (phased ? new Color(0.78f, 0.36f, 1f, 0.35f) : Art.Ink);
-        }
 
-        void ApplyInitialSprite()
-        {
-            var v = game ? game.sprites : null;
-            if (!v || !mainRenderer) return;
-            if (runner)
-                mainRenderer.sprite = FirstValid(v.runnerIdle, v.runnerRun6, v.runnerSprint);
-            else if (agent)
+            for (int s = 0; s < 2; s++)
             {
-                mainRenderer.sprite = agent.role switch
-                {
-                    Role.Shield => FirstValid(v.shieldEnforcer),
-                    Role.Interceptor => FirstValid(v.cyberInterceptor),
-                    _ => v.enforcerPatrol ? v.enforcerPatrol : FirstValid(v.enforcerSprint, v.runnerRun6)
-                };
-            }
-            lastMainSprite = mainRenderer.sprite;
-            spritePivot.localScale = new Vector3((facingLeft ? -1f : 1f) * baseScale, baseScale, 1f);
-        }
+                var lr = scarfLines[s];
+                if (!lr) continue;
+                var pos = scarfPos[s];
+                var prev = scarfPrev[s];
+                float segLen = s == 0 ? 0.115f : 0.10f;
+                Vector2 wind = new Vector2(-dirSign * (6.2f + smoothVx * 1.15f),
+                    Mathf.Sin(t * (inSandy ? 19f : 9f) + s * 1.6f) * 2.4f - (1.6f + s * 0.9f) - smoothVy * 0.16f);
 
-        static Sprite FirstValid(params Sprite[][] sets)
-        {
-            foreach (var arr in sets)
-                if (arr != null && arr.Length > 0 && arr[0] != null) return arr[0];
-            return null;
+                pos[0] = prev[0] = anchor + new Vector2(0f, -s * 0.03f);
+                for (int i = 1; i < pos.Length; i++)
+                {
+                    Vector2 cur = pos[i];
+                    Vector2 vel = (cur - prev[i]) * 0.85f;
+                    prev[i] = cur;
+                    float flutter = Mathf.Sin(t * 14f - i * 1.25f + s * 2.2f) * (1.6f + smoothVx * 0.36f);
+                    pos[i] = cur + vel + (wind + new Vector2(0f, flutter)) * (subDt * subDt);
+                }
+                for (int it = 0; it < 3; it++)
+                {
+                    pos[0] = anchor + new Vector2(0f, -s * 0.03f);
+                    for (int i = 1; i < pos.Length; i++)
+                    {
+                        Vector2 d = pos[i] - pos[i - 1];
+                        float mag = d.magnitude;
+                        if (mag > 0.0001f) pos[i] = pos[i - 1] + d * (segLen / mag);
+                    }
+                }
+                for (int i = 0; i < pos.Length; i++) lr.SetPosition(i, pos[i]);
+
+                lr.startColor = phased ? new Color(0.78f, 0.36f, 1f, 0.62f) : Art.Ink;
+                lr.endColor = inSandy ? Art.NeonPurple : (phased ? new Color(0.78f, 0.36f, 1f, 0.35f) : Art.Ink);
+            }
         }
 
         void InitSandevistanGhosts()
         {
-            for (int i = 0; i < ghostPool.Length; i++)
+            Sprite[] shapes = { art.torso, art.hood, art.thigh, art.shin, art.thigh, art.shin, art.upperArm, art.upperArm };
+            for (int i = 0; i < ghosts.Length; i++)
             {
-                var go = Art.Node(game.stage, "SandySpriteGhost_" + i).gameObject;
-                var sr = go.AddComponent<SpriteRenderer>();
-                sr.sortingOrder = 5;
-                if (game.unlit) sr.sharedMaterial = game.unlit;
-                sr.enabled = false;
-                ghostPool[i] = sr;
-                ghostLife[i] = 0f;
+                var holder = Art.Node(game.stage, "SandyGhost_" + i);
+                var arr = new SpriteRenderer[shapes.Length];
+                for (int k = 0; k < shapes.Length; k++)
+                {
+                    arr[k] = Art.Shape(holder, shapes[k], 0, 0, 1, 1, Color.clear, 5, 0, game.unlit);
+                    arr[k].enabled = false;
+                }
+                ghosts[i] = new GhostSnap { segs = arr, life = 0f };
             }
         }
 
         public void SpawnSpriteGhost(Color tint, float life = 1f)
         {
-            if (!mainRenderer || !mainRenderer.sprite) return;
-            var sr = ghostPool[ghostCursor];
-            if (!sr) return;
-            sr.sprite = mainRenderer.sprite;
-            sr.flipX = mainRenderer.flipX;
-            sr.transform.SetPositionAndRotation(spritePivot.position, spritePivot.rotation);
-            sr.transform.localScale = spritePivot.lossyScale;
-            sr.color = tint;
-            sr.enabled = true;
-            ghostLife[ghostCursor] = life;
-            ghostCursor = (ghostCursor + 1) % ghostPool.Length;
+            if (ghostSources == null || ghosts[ghostCursor].segs == null) return;
+            var segs = ghosts[ghostCursor].segs;
+            for (int k = 0; k < segs.Length && k < ghostSources.Length; k++)
+            {
+                if (!segs[k] || !ghostSources[k]) continue;
+                segs[k].transform.SetPositionAndRotation(ghostSources[k].position, ghostSources[k].rotation);
+                segs[k].transform.localScale = ghostSources[k].lossyScale;
+                segs[k].color = tint;
+                segs[k].enabled = true;
+            }
+            ghosts[ghostCursor].life = life;
+            ghostCursor = (ghostCursor + 1) % ghosts.Length;
         }
 
         void TickSandevistanGhosts(float udt, bool inSandy)
         {
-            float decay = inSandy ? 2.0f : 4.8f;
-            for (int i = 0; i < ghostPool.Length; i++)
+            float decay = inSandy ? 2.1f : 5.0f;
+            for (int i = 0; i < ghosts.Length; i++)
             {
-                var sr = ghostPool[i];
-                if (!sr || ghostLife[i] <= 0f) continue;
-                ghostLife[i] = Mathf.Max(0f, ghostLife[i] - udt * decay);
-                if (ghostLife[i] <= 0.01f)
+                if (ghosts[i].life <= 0f || ghosts[i].segs == null) continue;
+                ghosts[i].life = Mathf.Max(0f, ghosts[i].life - udt * decay);
+                bool alive = ghosts[i].life > 0.01f;
+                for (int k = 0; k < ghosts[i].segs.Length; k++)
                 {
-                    sr.enabled = false;
-                    continue;
+                    var sr = ghosts[i].segs[k];
+                    if (!sr) continue;
+                    sr.enabled = alive;
+                    if (alive)
+                    {
+                        Color c = sr.color;
+                        c.a = ghosts[i].life * (inSandy ? 0.72f : 0.36f);
+                        sr.color = c;
+                    }
                 }
-                Color c = sr.color;
-                c.a = ghostLife[i] * (inSandy ? 0.74f : 0.38f);
-                sr.color = c;
             }
         }
 
         void InitFootParticles()
         {
-            // Misty foot dust puff
             var go = Art.Node(transform, "FootDust", 0f, -0.88f).gameObject;
             footDust = go.AddComponent<ParticleSystem>();
             footDust.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -301,7 +382,6 @@ namespace KineticShadow.Escape
             var sh = footDust.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 35f; sh.radius = 0.10f; sh.rotation = new Vector3(-25f, -90f, 0f);
             var r = footDust.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = art.streak; r.sortingOrder = 7;
 
-            // Crisp wet-rooftop rain splash droplets kicked up by running, sliding, and landings!
             var splashGo = Art.Node(transform, "WaterSplash", 0f, -0.90f).gameObject;
             waterSplash = splashGo.AddComponent<ParticleSystem>();
             waterSplash.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -320,23 +400,21 @@ namespace KineticShadow.Escape
             sr.sharedMaterial = art.streak; sr.sortingOrder = 11;
         }
 
-        public void EmitSplash(int count)
-        {
-            if (waterSplash) waterSplash.Emit(count);
-        }
+        public void EmitSplash(int count) { if (waterSplash) waterSplash.Emit(count); }
 
         public void Attack(Vector2 axis, int pose)
         {
             aim = axis.sqrMagnitude > 0.001f ? axis.normalized : Vector2.right;
             strike = pose;
             actionTime = 0f;
-            attackUntil = Time.unscaledTime + (pose == 0 ? 0.24f : 0.34f);
-            if (pose > 0)
+            attackUntil = Time.unscaledTime + (pose == 0 ? 0.24f : 0.32f);
+            if (pose == 0) recoilKick = 1f;
+            else
             {
                 comboStep = (comboStep + 1) % 3;
                 if (runner)
                 {
-                    SpawnSpriteGhost(SandevistanSpectrum[0], 0.92f);
+                    SpawnSpriteGhost(SandevistanSpectrum[0], 0.90f);
                     if (slashArc)
                     {
                         slashArc.enabled = true;
@@ -353,30 +431,299 @@ namespace KineticShadow.Escape
         public void StopPose()
         {
             if (rimHalo) rimHalo.enabled = false;
-            if (blendRenderer) blendRenderer.enabled = false;
-            if (agent && mainRenderer && game && game.sprites && game.sprites.enforcerKnockback != null && game.sprites.enforcerKnockback.Length > 0 && agent.role == Role.Chaser)
-                mainRenderer.sprite = game.sprites.enforcerKnockback[0];
+            if (visorDot) visorDot.enabled = false;
             enabled = false;
         }
 
-        void SetSpriteWithCrossfade(Sprite next, Color tint)
+        // === TRUE 60-FPS BIOMECHANICAL POSE EVALUATORS ===
+        // Convention: limbs point straight down (-Y) at 0 deg; +angle swings limb FORWARD (+X); -angle swings BACKWARD (-X).
+        // Knees bend BACKWARD (-angle); Elbows bend FORWARD (+angle).
+
+        static Pose EvalIdlePose(float t)
         {
-            if (next == null) return;
-            if (next != lastMainSprite && lastMainSprite != null && blendRenderer)
+            float breathe = Mathf.Sin(t * 2.5f);
+            return new Pose
             {
-                blendRenderer.sprite = lastMainSprite;
-                blendRenderer.flipX = mainRenderer.flipX;
-                blendRenderer.enabled = true;
-                blendFade = 0.42f;
+                pelvisY = StandPelvisY - 0.05f + breathe * 0.016f,
+                spineAngle = -9f + breathe * 1.8f,
+                headAngle = 8f - breathe * 1.2f,
+                coatAngle = -14f + Mathf.Sin(t * 3.8f) * 5f,
+                thighL = -16f, kneeL = -16f, footL = 18f,
+                thighR = 22f, kneeR = -22f, footR = 2f,
+                armL = -24f, elbowL = 32f,
+                armR = 16f, elbowR = 46f
+            };
+        }
+
+        static Pose EvalSprintPose(float phase, float speed01)
+        {
+            // Asymmetric athletic sprinting cycle: high front knee drive + explosive rear extension!
+            float sL = Mathf.Sin(phase), cL = Mathf.Cos(phase);
+            float sR = Mathf.Sin(phase + Mathf.PI), cR = Mathf.Cos(phase + Mathf.PI);
+
+            float strideAmp = Mathf.Lerp(26f, 64f, speed01);
+            float thL = sL * strideAmp + Mathf.Lerp(4f, 12f, speed01);
+            float thR = sR * strideAmp + Mathf.Lerp(4f, 12f, speed01);
+
+            // Real human running knee flexion: bends sharply (~105 deg) during rear-to-front recovery, extends nearly straight on push-off!
+            float knL = -Mathf.Lerp(14f, 108f, Mathf.Clamp01(0.50f - 0.55f * cL + 0.25f * Mathf.Max(0f, -sL))) * Mathf.Lerp(0.55f, 1f, speed01);
+            float knR = -Mathf.Lerp(14f, 108f, Mathf.Clamp01(0.50f - 0.55f * cR + 0.25f * Mathf.Max(0f, -sR))) * Mathf.Lerp(0.55f, 1f, speed01);
+
+            // Ankle articulation: toe-off plantarflexion at rear, dorsiflexion before heel strike
+            float ftL = Mathf.Lerp(-26f, 22f, 0.5f + 0.5f * sL);
+            float ftR = Mathf.Lerp(-26f, 22f, 0.5f + 0.5f * sR);
+
+            // Opposite arm pumping with bent athletic elbows (85-105 deg)
+            float armAmp = Mathf.Lerp(24f, 62f, speed01);
+            float aL = sR * armAmp - 6f;
+            float aR = sL * armAmp - 6f;
+            float elL = Mathf.Lerp(58f, 108f, 0.5f + 0.5f * sR);
+            float elR = Mathf.Lerp(58f, 108f, 0.5f + 0.5f * sL);
+
+            // Double-frequency vertical center-of-mass bounce (lowest on stance absorption, highest in flight phase!)
+            float bounce = Mathf.Abs(Mathf.Sin(phase)) * Mathf.Lerp(0.03f, 0.11f, speed01) - Mathf.Lerp(0.03f, 0.08f, speed01);
+
+            return new Pose
+            {
+                pelvisY = StandPelvisY + bounce,
+                spineAngle = -Mathf.Lerp(12f, 29f, speed01) + Mathf.Sin(phase * 2f) * 2.5f,
+                headAngle = Mathf.Lerp(10f, 22f, speed01),
+                coatAngle = -Mathf.Lerp(26f, 64f, speed01) + Mathf.Sin(phase * 2f) * 8f,
+                thighL = thL, kneeL = knL, footL = ftL,
+                thighR = thR, kneeR = knR, footR = ftR,
+                armL = aL, elbowL = elL,
+                armR = aR, elbowR = elR
+            };
+        }
+
+        static Pose EvalAirPose(float vy, float vx)
+        {
+            float rise01 = Mathf.InverseLerp(-10f, 11f, vy);
+            float apex01 = 1f - Mathf.Clamp01(Mathf.Abs(vy) / 5.5f);
+            // Explosive lead knee drive on takeoff -> compact athletic tuck at apex -> reaching landing leg on descent!
+            return new Pose
+            {
+                pelvisY = StandPelvisY + 0.04f,
+                spineAngle = Mathf.Lerp(-12f, -26f, rise01) - apex01 * 10f,
+                headAngle = 14f,
+                coatAngle = -42f - Mathf.Clamp(vx * 2f, 0f, 30f),
+                thighL = Mathf.Lerp(-24f, -46f, rise01) + apex01 * 56f,
+                kneeL = Mathf.Lerp(-22f, -96f, rise01) - apex01 * 24f,
+                footL = -16f,
+                thighR = Mathf.Lerp(34f, 84f, rise01),
+                kneeR = Mathf.Lerp(-26f, -104f, rise01),
+                footR = 12f,
+                armL = Mathf.Lerp(82f, -48f, rise01),
+                elbowL = Mathf.Lerp(32f, 88f, rise01),
+                armR = Mathf.Lerp(112f, 68f, rise01),
+                elbowR = Mathf.Lerp(26f, 74f, rise01)
+            };
+        }
+
+        static Pose EvalVaultPose(float u)
+        {
+            // Smooth 3-phase Vector Speed/Kong Vault: hand-plant -> horizontal leg sweep -> clear off!
+            float sweep = Mathf.Sin(u * Mathf.PI);
+            return new Pose
+            {
+                pelvisY = StandPelvisY + 0.06f + sweep * 0.14f,
+                pelvisRot = -sweep * 26f,
+                spineAngle = -38f - sweep * 24f,
+                headAngle = 32f,
+                coatAngle = -72f,
+                thighL = Mathf.Lerp(-48f, 76f, u), kneeL = -88f * sweep - 24f, footL = -22f,
+                thighR = Mathf.Lerp(42f, 92f, u), kneeR = -96f * sweep - 20f, footR = -18f,
+                armL = Mathf.Lerp(45f, -72f, u), elbowL = 22f,
+                armR = Mathf.Lerp(65f, -55f, u), elbowR = 18f
+            };
+        }
+
+        static Pose EvalSlidePose(float vx)
+        {
+            float spd = Mathf.Clamp01(vx / 10f);
+            return new Pose
+            {
+                pelvisY = -0.58f,
+                spineAngle = 42f + spd * 10f, // Leaning back cleanly like Vector power slide!
+                headAngle = -34f,
+                coatAngle = -68f,
+                thighL = 28f, kneeL = -126f, footL = -12f, // Rear leg tucked flat under hip
+                thighR = 88f, kneeR = -12f, footR = 24f,  // Lead leg extended straight forward!
+                armL = -54f, elbowL = 26f,                 // Trailing palm skimming rooftop sparks
+                armR = 46f, elbowR = 54f
+            };
+        }
+
+        static Pose EvalCrouchPose(float t)
+        {
+            return new Pose
+            {
+                pelvisY = -0.44f + Mathf.Sin(t * 3f) * 0.012f,
+                spineAngle = -42f,
+                headAngle = 34f,
+                coatAngle = -28f,
+                thighL = 42f, kneeL = -118f, footL = 44f,
+                thighR = 72f, kneeR = -102f, footR = 28f,
+                armL = -24f, elbowL = 62f,
+                armR = 38f, elbowR = 64f
+            };
+        }
+
+        static Pose EvalRollPose(float u)
+        {
+            // Continuous 360-degree tucked break-fall forward somersault!
+            float tuck = Mathf.Sin(u * Mathf.PI);
+            return new Pose
+            {
+                pelvisY = Mathf.Lerp(-0.34f, -0.46f, tuck),
+                pelvisRot = -u * 360f,
+                spineAngle = -44f * tuck - 18f,
+                headAngle = -28f * tuck,
+                coatAngle = -55f,
+                thighL = 88f * tuck + 18f, kneeL = -132f * tuck - 24f, footL = 10f,
+                thighR = 96f * tuck + 24f, kneeR = -138f * tuck - 20f, footR = 10f,
+                armL = 74f * tuck, elbowL = 105f * tuck + 20f,
+                armR = 84f * tuck, elbowR = 110f * tuck + 20f
+            };
+        }
+
+        static Pose EvalWallRunPose(float t)
+        {
+            float step = Mathf.Sin(t * 16f);
+            return new Pose
+            {
+                pelvisX = -0.10f,
+                pelvisY = StandPelvisY + 0.05f,
+                spineAngle = -28f,
+                headAngle = 20f,
+                coatAngle = -52f,
+                thighL = 38f + step * 34f, kneeL = -78f - Mathf.Max(0f, step) * 28f, footL = 18f,
+                thighR = 38f - step * 34f, kneeR = -78f - Mathf.Max(0f, -step) * 28f, footR = 18f,
+                armL = 115f - step * 26f, elbowL = 42f,
+                armR = 115f + step * 26f, elbowR = 42f
+            };
+        }
+
+        static Pose EvalWallKickPose(float u)
+        {
+            return new Pose
+            {
+                pelvisY = StandPelvisY + 0.08f,
+                spineAngle = Mathf.Lerp(18f, -24f, u),
+                headAngle = 10f,
+                coatAngle = -60f,
+                thighL = Mathf.Lerp(-52f, 24f, u), kneeL = Mathf.Lerp(-16f, -72f, u), footL = -24f,
+                thighR = Mathf.Lerp(64f, 48f, u), kneeR = Mathf.Lerp(-92f, -44f, u), footR = 16f,
+                armL = Mathf.Lerp(-44f, 64f, u), elbowL = 45f,
+                armR = Mathf.Lerp(78f, -22f, u), elbowR = 54f
+            };
+        }
+
+        static Pose EvalMantlePose(float u)
+        {
+            // Smooth 4-stage ledge grab -> pull-up -> knee drive -> push up onto roof!
+            return new Pose
+            {
+                pelvisY = Mathf.Lerp(-0.34f, StandPelvisY + 0.05f, u),
+                spineAngle = Mathf.Lerp(-16f, -34f, Mathf.Sin(u * Mathf.PI)),
+                headAngle = 22f,
+                coatAngle = -35f,
+                thighL = Mathf.Lerp(-14f, 28f, u), kneeL = Mathf.Lerp(-48f, -68f, u), footL = 10f,
+                thighR = Mathf.Lerp(16f, 84f, Mathf.Sin(u * Mathf.PI * 0.85f)), kneeR = -96f, footR = 18f,
+                armL = Mathf.Lerp(158f, 24f, u), elbowL = Mathf.Lerp(22f, 78f, Mathf.Sin(u * Mathf.PI)),
+                armR = Mathf.Lerp(152f, 34f, u), elbowR = Mathf.Lerp(26f, 84f, Mathf.Sin(u * Mathf.PI))
+            };
+        }
+
+        static Pose EvalDashPose()
+        {
+            return new Pose
+            {
+                pelvisY = StandPelvisY - 0.14f,
+                spineAngle = -48f,
+                headAngle = 38f,
+                coatAngle = -82f,
+                thighL = -58f, kneeL = -42f, footL = -30f,
+                thighR = 64f, kneeR = -88f, footR = 12f,
+                armL = -78f, elbowL = 22f,
+                armR = 58f, elbowR = 62f
+            };
+        }
+
+        static Pose EvalAnchorDropPose()
+        {
+            return new Pose
+            {
+                pelvisY = StandPelvisY - 0.10f,
+                spineAngle = -38f,
+                headAngle = -14f,
+                coatAngle = 82f, // Coat whips straight upward from meteor dive velocity!
+                thighL = 78f, kneeL = -124f, footL = -16f,
+                thighR = 86f, kneeR = -128f, footR = -16f,
+                armL = 44f, elbowL = 96f,
+                armR = 52f, elbowR = 102f
+            };
+        }
+
+        static Pose EvalMeleePose(int style, int combo, float u)
+        {
+            float snap = Mathf.Sin(Mathf.Clamp01(u) * Mathf.PI);
+            if (style == 2) // Low sweep kick
+            {
+                return new Pose
+                {
+                    pelvisY = -0.54f, spineAngle = 36f, headAngle = -24f, coatAngle = -64f,
+                    thighL = 18f, kneeL = -120f, footL = 0f,
+                    thighR = 96f * snap + 22f, kneeR = -8f, footR = 18f,
+                    armL = -64f, elbowL = 20f, armR = 54f, elbowR = 56f
+                };
             }
-            mainRenderer.sprite = next;
-            mainRenderer.color = tint;
-            lastMainSprite = next;
+            if (style == 3 || combo == 1) // Flying high kick!
+            {
+                return new Pose
+                {
+                    pelvisY = StandPelvisY + 0.08f, spineAngle = 26f * snap - 10f, headAngle = -10f, coatAngle = -65f,
+                    thighL = -34f, kneeL = -62f, footL = -18f,
+                    thighR = 108f * snap + 16f, kneeR = -12f, footR = 24f,
+                    armL = -58f, elbowL = 42f, armR = 38f, elbowR = 88f
+                };
+            }
+            // Crisp forward kinetic punch cross
+            return new Pose
+            {
+                pelvisY = StandPelvisY - 0.08f, spineAngle = -26f - snap * 12f, headAngle = 22f, coatAngle = -48f,
+                thighL = -36f, kneeL = -24f, footL = 12f,
+                thighR = 46f, kneeR = -44f, footR = 4f,
+                armL = -42f, elbowL = 86f,
+                armR = 96f * snap + 24f, elbowR = Mathf.Lerp(82f, 10f, snap)
+            };
+        }
+
+        void ApplyPose(in Pose p)
+        {
+            pelvis.localPosition = new Vector3(p.pelvisX, p.pelvisY + landCompress, 0f);
+            pelvis.localRotation = Quaternion.Euler(0f, 0f, p.pelvisRot);
+            spine.localRotation = Quaternion.Euler(0f, 0f, p.spineAngle);
+            head.localRotation = Quaternion.Euler(0f, 0f, p.headAngle);
+            if (coatTail) coatTail.localRotation = Quaternion.Euler(0f, 0f, p.coatAngle);
+
+            hipL.localRotation = Quaternion.Euler(0f, 0f, p.thighL);
+            kneeL.localRotation = Quaternion.Euler(0f, 0f, p.kneeL);
+            ankleL.localRotation = Quaternion.Euler(0f, 0f, p.footL);
+
+            hipR.localRotation = Quaternion.Euler(0f, 0f, p.thighR);
+            kneeR.localRotation = Quaternion.Euler(0f, 0f, p.kneeR);
+            ankleR.localRotation = Quaternion.Euler(0f, 0f, p.footR);
+
+            shoulderL.localRotation = Quaternion.Euler(0f, 0f, p.armL);
+            elbowL.localRotation = Quaternion.Euler(0f, 0f, p.elbowL);
+            shoulderR.localRotation = Quaternion.Euler(0f, 0f, p.armR);
+            elbowR.localRotation = Quaternion.Euler(0f, 0f, p.elbowR);
         }
 
         void Update()
         {
-            if (!game || game.Paused || !mainRenderer || !game.sprites) return;
+            if (!game || game.Paused) return;
 
             bool inSandy = (game.clock && game.clock.Slow) || Time.unscaledTime < introSandyFlashUntil;
             float udt = Time.unscaledDeltaTime;
@@ -386,6 +733,7 @@ namespace KineticShadow.Escape
             float rawVy = body ? body.linearVelocity.y : 0f;
             smoothVx = Mathf.SmoothDamp(smoothVx, rawVx, ref vxVel, 0.045f, 140f, udt);
             smoothVy = Mathf.SmoothDamp(smoothVy, rawVy, ref vyVel, 0.045f, 140f, udt);
+            recoilKick = Mathf.MoveTowards(recoilKick, 0f, udt * 6.5f);
 
             int dirSign = runner ? runner.Facing : (facingLeft ? -1 : 1);
             if (agent && body && Mathf.Abs(body.linearVelocity.x) > 0.35f)
@@ -393,243 +741,160 @@ namespace KineticShadow.Escape
                 facingLeft = body.linearVelocity.x < 0f;
                 dirSign = facingLeft ? -1 : 1;
             }
+            root.localScale = new Vector3(dirSign, 1f, 1f);
 
-            // Takeoff stretch & landing cushion + wet rooftop splash!
+            // Landing knee compression & wet-rooftop water splashes
             if (airborne)
             {
                 if (!wasAirborne && rawVy > 3.5f && runner)
                 {
-                    springScale = new Vector2(0.88f, 1.13f);
                     if (footDust) footDust.Emit(5);
                     if (waterSplash) waterSplash.Emit(6);
                 }
-                peakFallSpeed = Mathf.Max(peakFallSpeed, -rawVy);
+                peakFall = Mathf.Max(peakFall, -rawVy);
             }
             else if (wasAirborne)
             {
-                float f = Mathf.Clamp01(peakFallSpeed / 15f);
-                springScale = new Vector2(Mathf.Lerp(1.07f, 1.18f, f), Mathf.Lerp(0.93f, 0.83f, f));
-                if (peakFallSpeed > 6.5f) landAbsorbUntil = Time.unscaledTime + 0.14f;
+                float f = Mathf.Clamp01(peakFall / 15f);
+                landCompress = -Mathf.Lerp(0.06f, 0.28f, f);
                 if (runner)
                 {
                     if (footDust) footDust.Emit(Mathf.RoundToInt(Mathf.Lerp(4, 11, f)));
                     if (waterSplash) waterSplash.Emit(Mathf.RoundToInt(Mathf.Lerp(5, 14, f)));
-                    if (game.audioFx && peakFallSpeed > 3.5f) game.audioFx.PlayLand(f);
+                    if (game.audioFx && peakFall > 3.5f) game.audioFx.PlayLand(f);
                 }
-                peakFallSpeed = 0f;
+                peakFall = 0f;
             }
             wasAirborne = airborne;
+            landCompress = Mathf.SmoothDamp(landCompress, 0f, ref landVel, 0.085f, 20f, udt);
 
-            springScale.x = Mathf.SmoothDamp(springScale.x, 1f, ref springScaleVel.x, 0.075f, 22f, udt);
-            springScale.y = Mathf.SmoothDamp(springScale.y, 1f, ref springScaleVel.y, 0.075f, 22f, udt);
-
-            // Decay smooth micro-crossfade ghost & melee slash arc
-            if (blendFade > 0f && blendRenderer)
-            {
-                blendFade = Mathf.Max(0f, blendFade - udt * 10.5f);
-                if (blendFade <= 0.01f) blendRenderer.enabled = false;
-                else
-                {
-                    Color bc = mainRenderer.color;
-                    bc.a = blendFade;
-                    blendRenderer.color = bc;
-                }
-            }
             if (slashFade > 0f && slashArc)
             {
                 slashFade = Mathf.Max(0f, slashFade - udt * 7.5f);
                 if (slashFade <= 0.01f) slashArc.enabled = false;
                 else
                 {
-                    Color sc = slashArc.color;
-                    sc.a = slashFade;
-                    slashArc.color = sc;
+                    Color sc = slashArc.color; sc.a = slashFade; slashArc.color = sc;
                     float stretch = 1f + (1f - slashFade) * 0.45f;
-                    slashArc.transform.localScale = new Vector3(1.35f * stretch, 0.42f * slashFade, 1f);
+                    slashArc.transform.localScale = new Vector3(1.45f * stretch, 0.42f * slashFade, 1f);
                 }
             }
 
-            idleCycle += dt;
+            idleTime += dt;
             actionTime += dt;
 
-            if (runner) UpdateRunnerSprite(dt, udt, dirSign, inSandy);
-            else if (agent) UpdateEnemySprite(dt, dirSign);
-        }
+            // Advance continuous 60-FPS gait phase locked to real physical horizontal speed (ZERO foot sliding!)
+            float speed01 = Mathf.Clamp01(smoothVx / 11.8f);
+            if (!airborne && !low && !rolling && !wall && smoothVx > 0.35f)
+            {
+                // Stride wavelength ~2.45m per full 2*PI cycle -> true grounded foot velocity!
+                gaitPhase += dt * (smoothVx * 2.55f);
+                int strideHalf = Mathf.FloorToInt(gaitPhase / Mathf.PI) & 1;
+                if (strideHalf != lastStrideHalf && smoothVx > 2.0f && runner)
+                {
+                    lastStrideHalf = strideHalf;
+                    if (footDust) footDust.Emit(2);
+                    if (waterSplash) waterSplash.Emit(3);
+                    if (game.audioFx && game.Active) game.audioFx.PlayStep();
+                }
+            }
 
-        void UpdateRunnerSprite(float dt, float udt, int dirSign, bool inSandy)
-        {
-            var v = game.sprites;
-            var motion = runner.Motion;
+            // Select target pose & silky exponential blend rate!
+            Pose target;
+            float blendRate = 22f;
             bool attacking = Time.unscaledTime < attackUntil;
-            bool anchored = runner.core && runner.core.Anchored;
-            bool isDashing = motion == KineticRunner.Move.Dash;
-            bool isVaulting = motion == KineticRunner.Move.Vault;
-            bool isMantling = motion == KineticRunner.Move.Mantle;
-            bool isWallKick = motion == KineticRunner.Move.WallKick;
-            bool isSliding = motion == KineticRunner.Move.Slide;
-            bool introCrouch = runner.IntroCrouching;
+            bool anchored = runner && runner.core && runner.core.Anchored;
+            var motion = runner ? runner.Motion : KineticRunner.Move.Idle;
+            bool isDashing = runner && motion == KineticRunner.Move.Dash;
+            bool isVaulting = runner && motion == KineticRunner.Move.Vault;
+            bool isMantling = runner && motion == KineticRunner.Move.Mantle;
+            bool isWallKick = runner && motion == KineticRunner.Move.WallKick;
+            bool isSliding = (runner && motion == KineticRunner.Move.Slide) || (low && smoothVx > 2.2f);
+            bool hideWeapon = false;
 
-            Sprite chosen = null;
-            float targetLean = 0f;
-            float targetBob = 0f;
-            bool hideWeaponOverlay = false;
+            if (anchored) { target = EvalAnchorDropPose(); blendRate = 26f; hideWeapon = true; }
+            else if (rolling) { target = EvalRollPose(Mathf.Clamp01(runner ? runner.MoveElapsed / 0.42f : actionTime * 2.4f)); blendRate = 38f; hideWeapon = true; }
+            else if (attacking && strike > 0) { target = EvalMeleePose(strike, comboStep, actionTime / 0.32f); blendRate = 32f; hideWeapon = true; }
+            else if (isDashing) { target = EvalDashPose(); blendRate = 30f; hideWeapon = true; }
+            else if (isVaulting) { target = EvalVaultPose(Mathf.Clamp01(runner.MoveElapsed / 0.34f)); blendRate = 30f; hideWeapon = true; }
+            else if (isMantling) { target = EvalMantlePose(Mathf.Clamp01(runner.MoveElapsed / 0.34f)); blendRate = 28f; hideWeapon = true; }
+            else if (isWallKick) { target = EvalWallKickPose(Mathf.Clamp01(runner.MoveElapsed / 0.28f)); blendRate = 30f; hideWeapon = true; }
+            else if (wall) { target = EvalWallRunPose(idleTime); blendRate = 24f; hideWeapon = true; }
+            else if (runner && runner.IntroCrouching) { target = EvalCrouchPose(idleTime); blendRate = 18f; }
+            else if (isSliding)
+            {
+                target = EvalSlidePose(smoothVx);
+                blendRate = 26f;
+                hideWeapon = true;
+                if (runner && Time.frameCount % 3 == 0) { if (footDust) footDust.Emit(1); if (waterSplash) waterSplash.Emit(2); }
+            }
+            else if (low) { target = EvalCrouchPose(idleTime); blendRate = 22f; }
+            else if (airborne) { target = EvalAirPose(smoothVy, smoothVx); blendRate = 18f; }
+            else if (smoothVx > 0.38f) { target = EvalSprintPose(gaitPhase, speed01); blendRate = 24f; }
+            else { target = EvalIdlePose(idleTime); blendRate = 16f; }
 
-            if (anchored && v.runnerDensityDrop != null && v.runnerDensityDrop.Length > 0)
+            // Additive upper-body weapon aiming! Legs keep sprinting smoothly at 60 FPS while front arm tracks mouse!
+            if (runner && !hideWeapon && game.Active)
             {
-                int idx = smoothVy < -6f ? 1 : 0;
-                chosen = v.runnerDensityDrop[Mathf.Clamp(idx, 0, v.runnerDensityDrop.Length - 1)];
-                hideWeaponOverlay = true;
-            }
-            else if (rolling && v.runnerRoll != null && v.runnerRoll.Length > 0)
-            {
-                float u = Mathf.Clamp01(runner.MoveElapsed / 0.42f);
-                int idx = Mathf.Clamp(Mathf.FloorToInt(u * v.runnerRoll.Length), 0, v.runnerRoll.Length - 1);
-                chosen = v.runnerRoll[idx];
-                hideWeaponOverlay = true;
-            }
-            else if (attacking && strike > 0 && v.runnerMelee != null && v.runnerMelee.Length > 0)
-            {
-                int baseIdx = (comboStep * 2) % v.runnerMelee.Length;
-                int offset = actionTime > 0.13f ? 1 : 0;
-                chosen = v.runnerMelee[(baseIdx + offset) % v.runnerMelee.Length];
-                hideWeaponOverlay = true;
-            }
-            else if (attacking && strike == 0)
-            {
-                if (smoothVx > 1.2f && !airborne && v.runnerRunShoot != null && v.runnerRunShoot.Length > 0)
-                {
-                    int idx = Mathf.FloorToInt(runCycle) % v.runnerRunShoot.Length;
-                    chosen = v.runnerRunShoot[idx];
-                    hideWeaponOverlay = true;
-                }
-                else if (v.runnerRecoilFire != null && v.runnerRecoilFire.Length > 0)
-                {
-                    int idx = Mathf.Clamp(Mathf.FloorToInt(actionTime * 14f), 0, v.runnerRecoilFire.Length - 1);
-                    chosen = v.runnerRecoilFire[idx];
-                    hideWeaponOverlay = true;
-                }
+                Vector2 localAim = new Vector2(Mathf.Abs(aim.x), aim.y);
+                float aimDeg = Mathf.Atan2(localAim.y, Mathf.Max(0.15f, localAim.x)) * Mathf.Rad2Deg;
+                float clampedAim = Mathf.Clamp(aimDeg, -55f, 65f);
+                float recoilKickDeg = recoilKick * 24f;
+                // Arm points straight down (-90 deg) at 0, so +90 points straight forward!
+                target.armR = 90f + clampedAim - target.spineAngle + recoilKickDeg;
+                target.elbowR = 14f + recoilKick * 18f;
             }
 
-            if (chosen == null)
-            {
-                if (isDashing && v.runnerSlideDash != null && v.runnerSlideDash.Length >= 4)
-                {
-                    chosen = v.runnerSlideDash[Mathf.FloorToInt(idleCycle * 18f) % 2 == 0 ? 2 : 3];
-                    targetLean = -8f;
-                    hideWeaponOverlay = true;
-                }
-                else if (wall && v.runnerWall != null && v.runnerWall.Length >= 3)
-                {
-                    chosen = v.runnerWall[Mathf.FloorToInt(idleCycle * 14f) % 3];
-                    if (footDust && Time.frameCount % 4 == 0) footDust.Emit(1);
-                    hideWeaponOverlay = true;
-                }
-                else if (isWallKick && v.runnerWall != null && v.runnerWall.Length >= 6)
-                {
-                    int wIdx = runner.MoveElapsed < 0.11f ? 3 : (runner.MoveElapsed < 0.20f ? 4 : 5);
-                    chosen = v.runnerWall[wIdx];
-                    hideWeaponOverlay = true;
-                }
-                else if (isMantling && v.runnerMantle != null && v.runnerMantle.Length > 0)
-                {
-                    float u = Mathf.Clamp01(runner.MoveElapsed / 0.34f);
-                    int idx = Mathf.Clamp(Mathf.FloorToInt(u * v.runnerMantle.Length), 0, v.runnerMantle.Length - 1);
-                    chosen = v.runnerMantle[idx];
-                    hideWeaponOverlay = true;
-                }
-                else if (isVaulting && v.runnerJumpVault != null && v.runnerJumpVault.Length >= 5)
-                {
-                    // Full smooth 3-phase Vector Speed Vault progression: takeoff -> horizontal vault -> clear!
-                    float u = Mathf.Clamp01(runner.MoveElapsed / 0.34f);
-                    chosen = u < 0.25f ? v.runnerJumpVault[1] : (u < 0.78f ? v.runnerJumpVault[3] : v.runnerJumpVault[4]);
-                    targetLean = -6f;
-                    hideWeaponOverlay = true;
-                }
-                else if (introCrouch && v.runnerJumpVault != null && v.runnerJumpVault.Length > 0)
-                {
-                    chosen = v.runnerJumpVault[0];
-                }
-                else if ((isSliding || low) && v.runnerSlideDash != null && v.runnerSlideDash.Length >= 2)
-                {
-                    chosen = v.runnerSlideDash[smoothVx > 2.2f ? 1 : 0];
-                    if (smoothVx > 3.2f && Time.frameCount % 3 == 0)
-                    {
-                        if (footDust) footDust.Emit(1);
-                        if (waterSplash) waterSplash.Emit(2);
-                    }
-                    hideWeaponOverlay = true;
-                }
-                else if (airborne && v.runnerJumpVault != null && v.runnerJumpVault.Length >= 5)
-                {
-                    if (smoothVy > 3.2f) { chosen = v.runnerJumpVault[1]; targetLean = 5f; }
-                    else if (smoothVy > -2.5f) { chosen = v.runnerJumpVault[2]; targetLean = 0f; }
-                    else { chosen = v.runnerJumpVault[4]; targetLean = -5f; }
-                }
-                else if (Time.unscaledTime < landAbsorbUntil && smoothVx < 3f && v.runnerJumpVault != null && v.runnerJumpVault.Length >= 6)
-                {
-                    chosen = v.runnerJumpVault[5];
-                }
-                else if (smoothVx > 0.42f && v.runnerRun6 != null && v.runnerRun6.Length > 0)
-                {
-                    // Vector-style speed-locked 6-frame alternating sprint cycle with biomechanical vertical stride cadence!
-                    float speed01 = Mathf.Clamp01(smoothVx / 12.2f);
-                    float fps = Mathf.Lerp(9.5f, 17.5f, speed01);
-                    runCycle += dt * fps;
-                    int idx = Mathf.FloorToInt(runCycle) % v.runnerRun6.Length;
-                    chosen = v.runnerRun6[idx];
+            // Smooth exponential pose interpolation (ZERO frame pop / ZERO slideshow!)
+            float alpha = 1f - Mathf.Exp(-blendRate * udt);
+            currentPose = Pose.Lerp(currentPose, target, alpha);
+            ApplyPose(currentPose);
 
-                    float strideRad = (runCycle / v.runnerRun6.Length) * Mathf.PI * 2f;
-                    targetBob = Mathf.Abs(Mathf.Sin(strideRad)) * Mathf.Lerp(0.03f, 0.085f, speed01);
-                    targetLean = -Mathf.Lerp(2.5f, 8.5f, speed01);
+            if (!runner) return;
 
-                    // Crisp wet-rooftop footstep splash & audio on exact left/right foot strikes (0 & 3)
-                    int footHalf = idx >= 3 ? 1 : 0;
-                    if (footHalf != lastFootIdx && smoothVx > 2.2f)
-                    {
-                        lastFootIdx = footHalf;
-                        if (footDust) footDust.Emit(2);
-                        if (waterSplash) waterSplash.Emit(3);
-                        if (game.audioFx && game.Active) game.audioFx.PlayStep();
-                    }
-                }
-                else if (v.runnerIdle != null && v.runnerIdle.Length > 0)
-                {
-                    int idx = Mathf.FloorToInt(idleCycle * 5.2f) % v.runnerIdle.Length;
-                    chosen = v.runnerIdle[idx];
-                    targetBob = Mathf.Sin(idleCycle * 2.6f) * 0.015f;
-                }
-            }
+            UpdateScarves(udt, dirSign, inSandy);
 
             Color bodyTint = (runner.core && runner.core.Phased)
                 ? new Color(0.78f, 0.36f, 1.0f, 0.62f)
                 : Art.Ink;
-            SetSpriteWithCrossfade(chosen, bodyTint);
+            if (bodyParts != null)
+                for (int i = 0; i < bodyParts.Length; i++)
+                    if (bodyParts[i]) bodyParts[i].color = bodyTint;
 
-            smoothLean = Mathf.Lerp(smoothLean, targetLean, 1f - Mathf.Exp(-16f * udt));
-            smoothBob = Mathf.Lerp(smoothBob, targetBob, 1f - Mathf.Exp(-20f * udt));
-            spritePivot.localPosition = new Vector3(0f, FeetLocalY + smoothBob, 0f);
-            spritePivot.localRotation = Quaternion.Euler(0f, 0f, smoothLean * dirSign);
-            spritePivot.localScale = new Vector3(dirSign * baseScale * springScale.x, baseScale * springScale.y, 1f);
-
-            UpdateScarfRibbon(udt, dirSign, inSandy, rolling || anchored);
-
-            // Held weapon overlay (fb1226-5-extra.png)
-            if (weaponRenderer && weaponAnchor && v.weapons != null && game.weapon < v.weapons.Length)
+            // Glowing Edgerunners 5-node dorsal cyber-spine
+            if (spineLights != null)
             {
-                Sprite wSp = v.weapons[game.weapon];
-                bool showW = wSp != null && !hideWeaponOverlay;
+                for (int s = 0; s < spineLights.Length; s++)
+                {
+                    if (!spineLights[s]) continue;
+                    if (inSandy)
+                    {
+                        float wave = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 18f - s * 0.9f);
+                        spineLights[s].color = Color.Lerp(Art.NeonPurple, Art.Signal, wave) * 1.75f;
+                    }
+                    else
+                    {
+                        spineLights[s].color = new Color(0.78f, 0.28f, 1f, 0.16f);
+                    }
+                }
+            }
+
+            // Held weapon sprite from fb1226-5-extra.png aligned cleanly along front forearm
+            if (weaponRenderer && weaponAnchor && game.sprites && game.sprites.weapons != null && game.weapon < game.sprites.weapons.Length)
+            {
+                Sprite wSp = game.sprites.weapons[game.weapon];
+                bool showW = wSp != null && !hideWeapon;
                 weaponRenderer.enabled = showW;
                 if (showW)
                 {
                     weaponRenderer.sprite = wSp;
                     weaponRenderer.color = bodyTint;
-                    float aimAng = Mathf.Atan2(aim.y, Mathf.Abs(aim.x)) * Mathf.Rad2Deg;
-                    weaponAnchor.localRotation = Quaternion.Euler(0f, 0f, Mathf.Clamp(aimAng, -50f, 50f));
+                    weaponAnchor.localRotation = Quaternion.Euler(0f, 0f, -90f);
                     weaponRenderer.flipX = game.weapon < 3;
                 }
             }
 
-            // Full-sprite Sandevistan chromatic afterimage ribbon (also fires cleanly on Dash, Vault, & High Flow!)
+            // 60-FPS full-silhouette Sandevistan chromatic clones
             TickSandevistanGhosts(udt, inSandy);
             bool spawnGhost = inSandy || isDashing || isVaulting || isWallKick || smoothVx > 11.4f;
             ghostTimer -= udt;
@@ -637,9 +902,9 @@ namespace KineticShadow.Escape
             {
                 Color col = inSandy
                     ? SandevistanSpectrum[sandyColorStep++ % SandevistanSpectrum.Length]
-                    : new Color(0.76f, 0.26f, 1.0f, isDashing ? 0.56f : 0.38f);
+                    : new Color(0.76f, 0.26f, 1.0f, isDashing ? 0.56f : 0.36f);
                 SpawnSpriteGhost(col, inSandy ? 1.0f : 0.72f);
-                ghostTimer = inSandy ? 0.028f : 0.055f;
+                ghostTimer = inSandy ? 0.026f : 0.052f;
             }
 
             if (rimHalo)
@@ -649,46 +914,6 @@ namespace KineticShadow.Escape
                     ? Color.Lerp(Art.NeonPurple, Art.Signal, Mathf.PingPong(Time.unscaledTime * 5f, 1f)) * new Color(1, 1, 1, 0.68f)
                     : new Color(0.84f, 0.78f, 0.94f, pulse);
             }
-        }
-
-        void UpdateEnemySprite(float dt, int dirSign)
-        {
-            var v = game.sprites;
-            bool attacking = Time.unscaledTime < attackUntil;
-            Sprite chosen = null;
-
-            if (agent.role == Role.Shield && v.shieldEnforcer != null && v.shieldEnforcer.Length > 0)
-            {
-                int idx = attacking ? 2 : (smoothVx > 0.5f ? Mathf.FloorToInt(idleCycle * 8f) % 2 : 0);
-                chosen = v.shieldEnforcer[Mathf.Clamp(idx, 0, v.shieldEnforcer.Length - 1)];
-            }
-            else if (agent.role == Role.Interceptor && v.cyberInterceptor != null && v.cyberInterceptor.Length > 0)
-            {
-                int idx = attacking ? 2 : Mathf.FloorToInt(idleCycle * 11f) % v.cyberInterceptor.Length;
-                chosen = v.cyberInterceptor[Mathf.Clamp(idx, 0, v.cyberInterceptor.Length - 1)];
-            }
-            else
-            {
-                if (attacking && v.enforcerBaton != null && v.enforcerBaton.Length > 0)
-                {
-                    chosen = v.enforcerBaton[Mathf.FloorToInt(actionTime * 15f) % v.enforcerBaton.Length];
-                }
-                else if (smoothVx > 0.45f && v.enforcerSprint != null && v.enforcerSprint.Length > 0)
-                {
-                    runCycle += dt * Mathf.Lerp(9f, 15.5f, Mathf.Clamp01(smoothVx / 11.5f));
-                    chosen = v.enforcerSprint[Mathf.FloorToInt(runCycle) % v.enforcerSprint.Length];
-                }
-                else
-                {
-                    chosen = v.enforcerPatrol ? v.enforcerPatrol : FirstValid(v.enforcerSprint);
-                }
-            }
-
-            SetSpriteWithCrossfade(chosen, Art.Ink);
-            float bob = smoothVx > 0.5f ? Mathf.Abs(Mathf.Sin(runCycle * 1.05f)) * 0.05f : 0f;
-            spritePivot.localPosition = new Vector3(0f, FeetLocalY + bob, 0f);
-            spritePivot.localScale = new Vector3(dirSign * baseScale, baseScale, 1f);
-            spritePivot.localRotation = Quaternion.Euler(0f, 0f, -Mathf.Clamp(smoothVx * 0.42f, 0f, 5.5f) * dirSign);
         }
     }
 }

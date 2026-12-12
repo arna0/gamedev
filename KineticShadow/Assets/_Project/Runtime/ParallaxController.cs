@@ -1,14 +1,15 @@
+using TMPro;
 using UnityEngine;
 
 namespace KineticShadow.Escape
 {
     /// <summary>
-    /// Authentic Limbo/Vector Multi-Tier Parkour Rooftop Environment (145 m Extraction Course):
-    /// - Moody overcast charcoal-slate atmosphere matching MainMenuKeyArt.jpg with crisp #000000 silhouettes
-    /// - True Vector parkour architecture: angled rooftop launch ramps, elevated steel catwalks (high/low route
-    ///   branching!), glass skybridges, billboard frames, wall-kick shafts, AC vent vault chains, slide gates,
-    ///   4 bendable AnimationCurve platforms, 3 Magnetic Accelerator Rails, explosive barrels & hanging pendulums!
-    /// - Real per-sector SI gravity (9.81 / 7.85 / 12.26 m/s^2) and Dual-Time Sandevistan synchronization.
+    /// Authentic Limbo/Vector Multi-Tier Parkour Rooftop Environment (145 m Extraction Course)
+    /// with Live Diegetic SI Physics Measurements:
+    /// - Measured Chasm Rangefinders computing exact launch speed v_req from real SectorGravityMs2 (g)!
+    /// - Breakable Glass walls with live 2.4 kJ & Heavy 5.0 kJ kinetic energy thresholds!
+    /// - Cryo-Slick Wet Steel Slide Strips (mu = 0.03) and High-Grip Traction Launch Strips (mu = 1.40)!
+    /// - Multi-level catwalks, launch ramps, billboards, 4 Curve Platforms, 3 Magnetic Rails, barrels & pendulums!
     /// </summary>
     public sealed class ParallaxController : MonoBehaviour
     {
@@ -67,8 +68,7 @@ namespace KineticShadow.Escape
                             Rect(group, x, line, w * 0.92f, 0.04f, new Color(0.06f, 0.06f, 0.09f, 0.85f), z + 2);
                             if (random.Next(5) == 0)
                             {
-                                bool purpleWin = random.Next(3) != 0;
-                                Color winCol = purpleWin
+                                Color winCol = random.Next(3) != 0
                                     ? new Color(0.76f, 0.36f, 1.0f, 0.50f)
                                     : new Color(0.95f, 0.24f, 0.42f, 0.44f);
                                 Rect(group, x - w * Rand(-0.22f, 0.22f), line, w * 0.24f, 0.036f, winCol, z + 3);
@@ -151,22 +151,12 @@ namespace KineticShadow.Escape
             main.maxParticles = 520;
             main.startColor = new Color(0.88f, 0.86f, 0.94f, 0.34f);
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
-            var shape = rain.shape;
-            shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(32, 14, 0.01f);
-            var emission = rain.emission;
-            emission.rateOverTime = 420;
-            var velocity = rain.velocityOverLifetime;
-            velocity.enabled = true;
-            velocity.x = -4.6f;
-            velocity.y = -15.5f;
-            velocity.z = 0;
+            var shape = rain.shape; shape.shapeType = ParticleSystemShapeType.Box; shape.scale = new Vector3(32, 14, 0.01f);
+            var emission = rain.emission; emission.rateOverTime = 420;
+            var velocity = rain.velocityOverLifetime; velocity.enabled = true; velocity.x = -4.6f; velocity.y = -15.5f; velocity.z = 0;
             var renderer = rain.GetComponent<ParticleSystemRenderer>();
-            renderer.renderMode = ParticleSystemRenderMode.Stretch;
-            renderer.velocityScale = 0.02f;
-            renderer.lengthScale = 2.2f;
-            renderer.sharedMaterial = art.streak;
-            renderer.sortingOrder = 15;
+            renderer.renderMode = ParticleSystemRenderMode.Stretch; renderer.velocityScale = 0.02f; renderer.lengthScale = 2.2f;
+            renderer.sharedMaterial = art.streak; renderer.sortingOrder = 15;
             rain.Play();
         }
 
@@ -187,33 +177,50 @@ namespace KineticShadow.Escape
             }
         }
 
-        // Angled Vector Rooftop Launch Ramp (real rotated BoxCollider2D launching sprinting runners smoothly!)
+        void WorldMeasureTag(Transform t, float x, float y, string caption, Color tint)
+        {
+            if (!game.font) return;
+            var go = Art.Node(t, "MeasureTag", x, y).gameObject;
+            var tmp = go.AddComponent<TextMeshPro>();
+            tmp.font = game.font;
+            tmp.fontSize = 2.15f;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.color = tint;
+            tmp.text = caption;
+            tmp.sortingOrder = 18;
+            tmp.raycastTarget = false;
+        }
+
+        void SurfaceStrip(Transform t, string kind, float x, float width, Color tint, string tag)
+        {
+            var r = Art.Shape(t, art.box, x, 0.02f, width, 0.07f, tint, 3);
+            r.name = kind;
+            r.gameObject.layer = Layers.Ground;
+            r.gameObject.AddComponent<BoxCollider2D>();
+            WorldMeasureTag(t, x, -0.34f, tag, tint);
+        }
+
         void JumpRamp(Transform t, float x, float y, float width, float angleDeg)
         {
             var r = Art.Shape(t, art.box, x, y, width, 0.24f, Color.black, 2, angleDeg);
             r.name = "LaunchRamp";
             r.gameObject.layer = Layers.Ground;
             r.gameObject.AddComponent<BoxCollider2D>();
-            // Thin glowing purple kinetic launch lip
             Rect(r.transform, 0f, 0.11f, width, 0.04f, Art.NeonPurple, 3);
-            // Support steel truss strut underneath
             Rect(t, x + width * 0.34f, y - 0.35f, 0.14f, 0.85f, Color.black, 1);
         }
 
-        // Elevated Vector Steel Catwalk (creates exhilarating High-Road / Low-Road parkour choices!)
         void Catwalk(Transform t, float x, float y, float width)
         {
             Block(t, "Catwalk", x, y, width, 0.20f);
             Rect(t, x, y + 0.10f, width, 0.036f, new Color(0.76f, 0.42f, 1f, 0.72f), 3);
-            // Decorative handrail & diagonal steel supports behind the runner
             Rect(t, x, y + 0.56f, width, 0.035f, new Color(0.06f, 0.06f, 0.09f, 0.9f), -4);
             for (float j = -width * 0.45f; j <= width * 0.45f; j += 1.6f)
-            {
                 Rect(t, x + j, y + 0.28f, 0.045f, 0.56f, new Color(0.06f, 0.06f, 0.09f, 0.9f), -4);
-            }
         }
 
-        // Brutalist Rooftop Billboard Frame (pure silhouette architectural depth!)
         void Billboard(Transform t, float x, float baseY)
         {
             Rect(t, x - 1.3f, baseY + 1.4f, 0.12f, 2.8f, new Color(0.05f, 0.05f, 0.08f, 1f), -6);
@@ -225,12 +232,7 @@ namespace KineticShadow.Escape
 
         public void BuildRoute(Transform t, int district)
         {
-            SectorGravityMs2 = district switch
-            {
-                1 => 7.85f,
-                2 => 12.26f,
-                _ => 9.81f
-            };
+            SectorGravityMs2 = district switch { 1 => 7.85f, 2 => 12.26f, _ => 9.81f };
             Physics2D.gravity = new Vector2(0f, -SectorGravityMs2);
 
             game.view.backgroundColor = district switch
@@ -245,7 +247,7 @@ namespace KineticShadow.Escape
 
             float shift = district * 1.25f;
 
-            // === 5 MULTI-TIER ROOFTOP SEGMENTS (145 m VECTOR PARKOUR COURSE!) ===
+            // === 5 MULTI-TIER ROOFTOP SEGMENTS + MEASURED CHASM RANGEFINDERS ===
             float start = -17f;
             float[] roofEnds = { 23.5f + shift, 58f + shift, 86f + shift, 117f + shift, 156f };
             for (int rIdx = 0; rIdx < roofEnds.Length; rIdx++)
@@ -262,15 +264,20 @@ namespace KineticShadow.Escape
                 }
                 if (rIdx < roofEnds.Length - 1)
                 {
-                    // Place angled rooftop launch ramp right before wider gaps!
+                    // High-grip traction strip right before each launch ramp!
+                    SurfaceStrip(t, "GripStrip", end - 4.4f, 3.2f, new Color(0.95f, 0.65f, 0.22f, 0.78f), "GRIP μ=1.40");
                     JumpRamp(t, end - 1.35f, 0.32f, 2.4f, 16f);
-                    float gap = (rIdx == 2 ? 3.2f : 2.55f) + district * 0.35f;
+                    float gap = (rIdx == 2 ? 3.4f : 2.65f) + district * 0.35f;
                     Cable(t, end - 0.3f, -0.45f, gap + 0.6f, 1.15f, 2);
+
+                    // Real SI Projectile Rangefinder Tag: v_req = sqrt(g_eff * gap / sin(2*theta))!
+                    float vReq = Mathf.Sqrt(SectorGravityMs2 * KineticRunner.Gravity * gap * 0.24f);
+                    WorldMeasureTag(t, end + gap * 0.5f, 0.85f, $"GAP {gap:0.1} m  //  v ≥ {vReq:0.1} m/s", Art.NeonLavender);
                     start = end + gap;
                 }
             }
 
-            // Overhead Tether Trusses across the full 145 m skyline
+            // Overhead Tether Trusses
             for (int i = 0; i < 7; i++)
             {
                 float x = i * 24 + 8;
@@ -281,7 +288,7 @@ namespace KineticShadow.Escape
                     Rect(t, x + j, 6.04f, 0.68f, 0.062f, Color.black, 2, j % 2 == 0 ? 35 : -35);
             }
 
-            // Vector High-Road / Low-Road Elevated Catwalks & Rooftop Billboards!
+            // Elevated Catwalks & Billboards
             Catwalk(t, 16.5f, 2.65f, 6.8f);
             Catwalk(t, 68.5f, 2.70f, 10.5f);
             Catwalk(t, 105.5f, 2.80f, 8.8f);
@@ -301,28 +308,27 @@ namespace KineticShadow.Escape
                 for (int j = 0; j < 4; j++) Rect(t, x + shift, 0.2f + 0.11f * j, 0.66f, 0.03f, new Color(0.20f, 0.20f, 0.26f, 0.9f), 4);
             }
 
-            // Security Slide-Under Gates
+            // Security Slide-Under Gates + Cryo-Slick Low-Friction Slide Strips (mu = 0.03)!
             foreach (float x in new[] { 14.5f, 48.5f, 79.0f, 114.5f, 132.0f })
             {
                 Block(t, "Slide gate", x, 3.32f, 1.34f, 4.55f);
                 Rect(t, x, 1.05f, 1.34f, 0.036f, new Color(0.78f, 0.28f, 1f, 0.78f), 3);
                 for (int i = 0; i < 4; i++) Rect(t, x - 0.46f + i * 0.3f, 1.22f, 0.1f, 0.24f, Art.Signal, 3, -28);
+                SurfaceStrip(t, "SlickStrip", x, 4.2f, new Color(0.68f, 0.84f, 1.0f, 0.72f), "SLICK μ=0.03");
             }
 
-            // Breakable Kinetic Glass Barriers (2.4 kJ shatter threshold) + Wall-Kick Shafts
-            Block(t, "Glass", 31.5f + shift, 1.35f, 0.15f, 2.7f, Layers.Destructible);
-            Block(t, "Glass", 71.0f, 4.05f, 0.15f, 2.5f, Layers.Destructible); // High-road skybridge glass!
-            Block(t, "Glass", 91.5f, 1.35f, 0.15f, 2.7f, Layers.Destructible);
-            Block(t, "Glass", 123.5f, 1.35f, 0.15f, 2.7f, Layers.Destructible);
+            // Standard (2.4 kJ) & Heavy Reinforced (5.0 kJ) Kinetic Glass Barriers!
+            Block(t, "Glass", 31.5f + shift, 1.35f, 0.15f, 2.7f, Layers.Destructible, 2.4f);
+            Block(t, "Glass", 71.0f, 4.05f, 0.15f, 2.5f, Layers.Destructible, 2.4f);
+            Block(t, "ReinforcedGlass", 91.5f, 1.35f, 0.20f, 2.7f, Layers.Destructible, 5.0f);
+            Block(t, "ReinforcedGlass", 123.5f, 1.35f, 0.20f, 2.7f, Layers.Destructible, 5.0f);
 
-            // Wall-Run / Wall-Kick Service Walls
             Block(t, "Service wall", 63.0f, 1.35f, 2.1f, 2.7f);
             Block(t, "Service wall", 100.5f, 1.45f, 1.8f, 2.9f);
-            Block(t, "Weak mezzanine", 73.5f, 1.9f, 4.0f, 0.19f, Layers.Destructible);
+            Block(t, "Weak mezzanine", 73.5f, 1.9f, 4.0f, 0.19f, Layers.Destructible, 2.4f);
             Block(t, "Mount", 54.5f, 4.7f, 0.43f, 2.5f);
             Block(t, "Mount", 111.0f, 5.0f, 0.43f, 2.5f);
 
-            // Windowed Transit Gallery
             for (int i = 0; i < 11; i++)
             {
                 float x = 39.5f + i * 2.1f;
@@ -334,7 +340,6 @@ namespace KineticShadow.Escape
                 Rect(t, x - 0.6f, 0.38f, 0.085f, 0.82f, new Color(0.06f, 0.06f, 0.09f, 1f), -12);
             }
 
-            // Extraction Beacon at 145 m!
             Rect(t, EscapeGame.Finish, 2.2f, 0.16f, 4.4f, Art.NeonPurple, 2);
             Rect(t, EscapeGame.Finish + 1.2f, 4.4f, 2.5f, 0.16f, Art.NeonPurple, 2);
             Art.Shape(t, art.glow, EscapeGame.Finish + 0.5f, 2.6f, 4.4f, 6.8f, new Color(0.76f, 0.26f, 1f, 0.32f), 0);
@@ -376,7 +381,7 @@ namespace KineticShadow.Escape
             KineticPendulum.Spawn(game, t, 96.5f, 5.75f, 3.2f);
         }
 
-        void Block(Transform t, string label, float x, float y, float w, float h, int layer = Layers.Ground)
+        void Block(Transform t, string label, float x, float y, float w, float h, int layer = Layers.Ground, float thresholdKJ = 2.4f)
         {
             var r = Art.Shape(t, art.box, x, y, w, h, Color.black, 1);
             r.name = label;
@@ -384,9 +389,12 @@ namespace KineticShadow.Escape
             r.gameObject.AddComponent<BoxCollider2D>();
             if (layer == Layers.Destructible)
             {
-                r.gameObject.AddComponent<Breakable>().game = game;
-                r.color = new Color(0.18f, 0.14f, 0.26f, 0.72f);
-                Rect(r.transform, 0, 0, 0.36f, 0.96f, new Color(0.82f, 0.44f, 1f, 0.82f), 2);
+                var br = r.gameObject.AddComponent<Breakable>();
+                br.game = game;
+                br.shatterThresholdKJ = thresholdKJ;
+                r.color = thresholdKJ >= 4.5f ? new Color(0.28f, 0.08f, 0.18f, 0.80f) : new Color(0.18f, 0.14f, 0.26f, 0.72f);
+                Color coreStripe = thresholdKJ >= 4.5f ? new Color(1.0f, 0.28f, 0.44f, 0.88f) : new Color(0.82f, 0.44f, 1f, 0.82f);
+                Rect(r.transform, 0, 0, 0.36f, 0.96f, coreStripe, 2);
             }
         }
 

@@ -1,17 +1,49 @@
+using TMPro;
 using UnityEngine;
 
 namespace KineticShadow.Escape
 {
     /// <summary>
-    /// Real SI Kinetic-Energy Breakable Glass:
-    /// Computes E_k = 0.5 * massKg * v^2 (in kJ). Only shatters if incoming kinetic energy
-    /// meets or exceeds shatterThresholdKJ (default 2.4 kJ), preserving player momentum on breakthrough
-    /// and displaying floating SI energy telemetry!
+    /// Real SI Kinetic-Energy Breakable Glass with live world-space diegetic threshold indicator:
+    /// Computes E_k = 0.5 * massKg * v^2 (in kJ). Displays a live floating "2.4 kJ" or "5.0 kJ" tag
+    /// that turns neon-green when the runner's current kinetic energy is sufficient to smash straight through,
+    /// and crimson when more momentum / recoil / Density Anchor / Phase-Shift is needed!
     /// </summary>
     public sealed class Breakable : MonoBehaviour
     {
         public EscapeGame game;
         public float shatterThresholdKJ = 2.4f;
+        TextMeshPro tagText;
+
+        void Start()
+        {
+            if (!game || !game.font) return;
+            var go = Art.Node(transform, "EnergyTag", 0f, 1.65f).gameObject;
+            tagText = go.AddComponent<TextMeshPro>();
+            tagText.font = game.font;
+            tagText.fontSize = 2.4f;
+            tagText.fontStyle = FontStyles.Bold;
+            tagText.alignment = TextAlignmentOptions.Center;
+            tagText.textWrappingMode = TextWrappingModes.NoWrap;
+            tagText.sortingOrder = 22;
+            tagText.raycastTarget = false;
+            tagText.text = $"{shatterThresholdKJ:0.1} kJ";
+            tagText.color = Art.NeonLavender;
+        }
+
+        void Update()
+        {
+            if (!tagText || !game || !game.runner) return;
+            float dist = Mathf.Abs(game.runner.Body.position.x - transform.position.x);
+            bool visible = game.Active && dist < 16f;
+            tagText.enabled = visible;
+            if (!visible) return;
+
+            bool ready = game.runner.KineticEnergyKJ >= shatterThresholdKJ
+                || (game.runner.core && (game.runner.core.Anchored || game.runner.core.Phased))
+                || game.runner.Motion == KineticRunner.Move.Dash;
+            tagText.color = ready ? Art.SafeGreen : Art.Signal;
+        }
 
         public bool TryShatter(float massKg, Vector2 velocity, bool forceBreak = false)
         {
@@ -19,8 +51,8 @@ namespace KineticShadow.Escape
             float ekKJ = 0.5f * massKg * velocity.sqrMagnitude / 1000f;
             if (!forceBreak && ekKJ < shatterThresholdKJ)
             {
-                game.fx.Sparks(transform.position, Art.NeonLavender, 6);
-                game.fx.Popup(transform.position + Vector3.up * 0.7f, $"{ekKJ:0.1} / {shatterThresholdKJ:0.1} kJ", Art.NeonLavender);
+                game.fx.Sparks(transform.position, Art.Signal, 8);
+                game.fx.Popup(transform.position + Vector3.up * 0.9f, $"BLOCKED {ekKJ:0.1} / {shatterThresholdKJ:0.1} kJ", Art.Signal);
                 return false;
             }
 
@@ -34,10 +66,10 @@ namespace KineticShadow.Escape
             gameObject.SetActive(false);
             if (game.audioFx) game.audioFx.PlayGlass();
             game.fx.Impact(transform.position, 10f, momentum);
-            game.fx.Shockwave(transform.position, Art.NeonPurple, 3.6f);
-            game.fx.Sparks(transform.position, Art.NeonLavender, 16);
+            game.fx.Shockwave(transform.position, Art.NeonPurple, 3.8f);
+            game.fx.Sparks(transform.position, Art.NeonLavender, 18);
             if (measuredKJ > 0.1f)
-                game.fx.Popup(transform.position + Vector3.up * 0.8f, $"{measuredKJ:0.1} kJ SHATTER", Art.NeonPurple);
+                game.fx.Popup(transform.position + Vector3.up * 0.85f, $"{measuredKJ:0.1} kJ SHATTER!", Art.SafeGreen);
 
             for (int i = 0; i < 12; i++)
             {
