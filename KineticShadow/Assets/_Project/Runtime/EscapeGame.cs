@@ -25,8 +25,9 @@ namespace KineticShadow.Escape
 
     /// <summary>
     /// Root Game Controller for KINETIC SHADOW:
-    /// Manages the animated Main Menu (key art brought to life with rain, mist, monorail & neon pulses),
-    /// seamless 1.55s cinematic run-start intro, Dual-Time Sandevistan, procedural audio, and Curve Editor.
+    /// Manages the animated Main Menu (with live NPCs, drones, rain, mist & beacons),
+    /// 1-2 tactical implant loadout slots (implantA & optional implantB),
+    /// seamless 1.5s cinematic run-start intro, Dual-Time Sandevistan, procedural audio, and Curve Editor.
     /// </summary>
     public sealed class EscapeGame : MonoBehaviour
     {
@@ -50,14 +51,34 @@ namespace KineticShadow.Escape
         public bool Active => Playing && !Paused && !InIntro;
         public bool IsPointerOverCurveUI => ui && ui.PointerOverCurvePanel;
 
-        public int sector, weapon, implant;
+        // Tactical Loadout: 1 Weapon + strictly 1 or 2 chosen Implants!
+        public int sector, weapon;
+        public int implantA = 0; // Slot 1 (SHIFT / 1) — default: Sandevistan
+        public int implantB = 3; // Slot 2 (E / 2) — default: Density Anchor (-1 = single-implant run)
+        public int implant => implantA; // Backwards-compatible alias
+
         public bool shake = true, rain = true, audioEnabled = true;
         public Transform stage;
         public Vector2 aim = Vector2.right;
         public float Distance => runner && runner.Body ? runner.Body.position.x : 0f;
-        public const float Finish = 108f;
+        public const float Finish = 145f;
 
         Coroutine introRoutine;
+
+        public void EquipSlotA(int idx)
+        {
+            idx = Mathf.Clamp(idx, 0, 5);
+            if (implantB == idx) implantB = implantA;
+            implantA = idx;
+        }
+
+        public void EquipSlotB(int idx)
+        {
+            if (idx < 0) { implantB = -1; return; }
+            idx = Mathf.Clamp(idx, 0, 5);
+            if (idx == implantA) return;
+            implantB = (implantB == idx) ? -1 : idx;
+        }
 
         void Awake()
         {
@@ -163,7 +184,6 @@ namespace KineticShadow.Escape
             view.transform.position = startCam;
             view.orthographicSize = 3.15f;
 
-            // Phase 1 (0.00 - 0.48s): KeyArt intro zoom-out cross-fade + cinema letterbox bars slide in while runner crouches
             float t = 0f;
             while (t < 0.48f)
             {
@@ -175,7 +195,6 @@ namespace KineticShadow.Escape
                 yield return null;
             }
 
-            // Phase 2 (0.48s): Neon-purple Sandevistan flash + athletic vault launch onto the wet rooftop!
             ui.SetIntroProgress(1f, 0f);
             runner.IntroCrouching = false;
             if (audioFx) audioFx.PlaySandevistan(true);
@@ -186,7 +205,6 @@ namespace KineticShadow.Escape
             runner.Impulse(new Vector2(6.6f, 8.6f));
             runner.rig.ForceSandevistanFlash(0.65f);
 
-            // Phase 3 (0.48 - 1.44s): Smooth cubic camera pull-out to wide gameplay framing as runner lands
             Vector3 launchCam = view.transform.position;
             float launchSize = view.orthographicSize;
             t = 0f;
@@ -202,7 +220,6 @@ namespace KineticShadow.Escape
                 yield return null;
             }
 
-            // Phase 4: Hand 100% manual keyboard control to the player!
             ui.SetIntroProgress(0f, 0f);
             InIntro = false;
             Playing = true;

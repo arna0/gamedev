@@ -14,6 +14,13 @@ namespace KineticShadow.Escape
         void Release(ImplantCore core);
     }
 
+    /// <summary>
+    /// Tactical 1-2 Implant Loadout Core:
+    /// The runner equips ONLY 1 or 2 chosen cyberware implants before the run:
+    /// - Slot 1 (game.implantA): triggered with SHIFT or 1
+    /// - Slot 2 (game.implantB, optional -1): triggered with E or 2
+    /// Each module is tuned to dramatically reshape physics, survival, and speed-run routes!
+    /// </summary>
     public sealed class ImplantCore : MonoBehaviour
     {
         public sealed class Module : IImplant
@@ -36,17 +43,17 @@ namespace KineticShadow.Escape
         }
 
         public readonly IImplant[] modules = {
-            new Module("Sandevistan","Slow world time to 12% while YOU move at 100%+ real-time speed with live trajectory arcs & momentum banking.",18,4.0f,3.4f,
+            new Module("Sandevistan","Slow world time to 12% while YOU move at 100%+ speed with trajectory arcs & momentum banking.",18,3.6f,3.6f,
                 c=>c.EngageSandevistan(),c=>c.ReleaseSandevistan()),
-            new Module("Phase-Shift","Pass cleanly through glass barriers, lasers, and incoming projectiles.",20,3.8f,1.25f,
+            new Module("Phase-Shift","Turn intangible to pass cleanly through Riot Shields, glass walls, lasers, and hostile bullets.",18,3.2f,1.45f,
                 c=>c.Phase(true),c=>c.Phase(false)),
-            new Module("Momentum Siphon","Convert enemy or projectile collision impulse into explosive forward velocity.",18,3.8f,2.0f,
+            new Module("Momentum Siphon","Convert enemy or bullet impact into a massive forward velocity surge + instant takedown.",16,3.2f,2.4f,
                 c=>c.EngageSiphon(),c=>c.Siphoning=false),
-            new Module("Density Anchor","10x mass (720 kg) mid-air meteor slam that shatters floors and derails magnetic rails explosively.",18,2.8f,1.3f,
+            new Module("Density Anchor","10x mass (720 kg) meteor drop that shatters barriers, flattens squads, and derails rails explosively.",16,2.4f,1.3f,
                 c=>c.Anchor(),c=>c.ReleaseAnchor()),
-            new Module("Grav-Tether","Fire a spring-physics grapple tether to overhead trusses and swing with pendulum momentum.",16,2.5f,1.4f,
+            new Module("Grav-Tether","Fire a spring-physics grapple to overhead trusses to swing high over patrols and wide chasms.",14,2.0f,1.6f,
                 c=>c.Hook(),c=>c.Unhook()),
-            new Module("Kinetic Repulsor","Directional shockwave cone that reflects bullets and blasts crates & enemies away.",20,3.2f,0.18f,
+            new Module("Kinetic Repulsor","Directional shockwave cone that reflects sniper bolts back at drones and blasts squads away.",18,2.8f,0.20f,
                 c=>c.Repulse(),c=>c.wave.enabled=false)
         };
 
@@ -76,8 +83,16 @@ namespace KineticShadow.Escape
             aura.enabled = false;
         }
 
-        public float Charge(int i) => Mathf.Clamp01(1f - (ready[i] - timer) / modules[i].Cooldown);
-        public bool Live(int i) => ends[i] > 0f;
+        public float Charge(int i) => (i < 0 || i >= modules.Length) ? 0f : Mathf.Clamp01(1f - (ready[i] - timer) / modules[i].Cooldown);
+        public bool Live(int i) => (i >= 0 && i < modules.Length) && ends[i] > 0f;
+
+        public bool TriggerOrToggle(int i)
+        {
+            if (i < 0 || i >= modules.Length) return false;
+            // Allow toggling Sandevistan (0) or Grav-Tether (4) off cleanly early!
+            if (Live(i) && (i == 0 || i == 4)) { End(i); return true; }
+            return Trigger(i);
+        }
 
         public bool Trigger(int i)
         {
@@ -94,7 +109,7 @@ namespace KineticShadow.Escape
         public void Tick(float dt)
         {
             timer += dt;
-            Energy = Mathf.Min(100f, Energy + dt * 13f);
+            Energy = Mathf.Min(100f, Energy + dt * 14.5f);
             for (int i = 0; i < modules.Length; i++)
                 if (Live(i) && timer >= ends[i]) End(i);
         }
@@ -106,14 +121,13 @@ namespace KineticShadow.Escape
             var k = Keyboard.current;
             if (k != null)
             {
-                for (int i = 0; i < 6; i++)
-                    if (k[(Key)((int)Key.Digit1 + i)].wasPressedThisFrame) Trigger(i);
-                if (k.eKey.wasPressedThisFrame) Trigger(runner.game.implant);
-                if (k.leftShiftKey.wasPressedThisFrame)
-                {
-                    if (Live(0)) End(0);
-                    else Trigger(0);
-                }
+                // Strictly respect the player's 1-2 equipped implants!
+                int slotA = runner.game.implantA;
+                int slotB = runner.game.implantB;
+                if (k.leftShiftKey.wasPressedThisFrame || k.digit1Key.wasPressedThisFrame)
+                    TriggerOrToggle(slotA);
+                if (slotB >= 0 && (k.eKey.wasPressedThisFrame || k.digit2Key.wasPressedThisFrame))
+                    TriggerOrToggle(slotB);
                 if (k.gKey.wasPressedThisFrame && Tethered) End(4);
             }
             aura.enabled = Siphoning || Phased || Live(0);
@@ -176,11 +190,11 @@ namespace KineticShadow.Escape
         public void Siphon(Agent target, float impulse)
         {
             target.Body.linearVelocity = Vector2.zero;
-            runner.Body.AddForce(Vector2.right * runner.Facing * Mathf.Max(14f, impulse), ForceMode2D.Impulse);
+            runner.Body.AddForce(Vector2.right * runner.Facing * Mathf.Max(15f, impulse), ForceMode2D.Impulse);
             target.Strike(999f, Vector2.zero);
             if (runner.game.audioFx) runner.game.audioFx.PlayDash();
-            runner.game.fx.Shockwave(runner.Body.position, Art.Signal, 4.4f);
-            runner.game.fx.Popup(runner.Body.position + Vector2.up * 1.1f, $"SIPHON +{impulse * 60f:0} N·s", Art.Signal);
+            runner.game.fx.Shockwave(runner.Body.position, Art.Signal, 4.6f);
+            runner.AwardFlowTrick("KINETIC SIPHON", 0.9f);
             runner.game.fx.HitStop(0.045f);
             End(2);
         }
@@ -191,7 +205,7 @@ namespace KineticShadow.Escape
             Anchored = true;
             runner.Body.mass = baseMass * 10f; // 720 kg!
             runner.Body.gravityScale = KineticRunner.Gravity * 5f;
-            runner.Impulse(Vector2.down * (10f + Mathf.Max(0f, runner.Body.linearVelocity.y)));
+            runner.Impulse(Vector2.down * (10.5f + Mathf.Max(0f, runner.Body.linearVelocity.y)));
             runner.game.fx.Shockwave(runner.Body.position, Art.NeonPurple, 2.8f);
             runner.game.fx.Popup(runner.Body.position + Vector2.up * 1.1f, "MASS: 720 kg", Art.Signal);
             return true;
@@ -210,31 +224,33 @@ namespace KineticShadow.Escape
             float slamEk = runner.KineticEnergyKJ;
             End(3);
             if (runner.game.audioFx) runner.game.audioFx.PlaySlam();
-            runner.game.fx.Shockwave(runner.Body.position, Art.Signal, 6.4f);
-            runner.game.fx.Shockwave(runner.Body.position, Art.NeonPurple, 4.2f);
+            runner.game.fx.Shockwave(runner.Body.position, Art.Signal, 6.8f);
+            runner.game.fx.Shockwave(runner.Body.position, Art.NeonPurple, 4.4f);
             runner.game.fx.Popup(runner.Body.position + Vector2.up * 1.0f, $"720 kg SLAM // {Mathf.Max(12f, slamEk):0.1} kJ", Art.Signal);
+            runner.AwardFlowTrick("METEOR SLAM", 0.7f);
             runner.game.fx.HitStop(0.05f);
-            CombatSystem.Pulse(runner.game, runner.Body.position, 5.4f, 26f);
+            CombatSystem.Pulse(runner.game, runner.Body.position, 5.8f, 28f);
         }
 
         bool Hook()
         {
             if (Anchored) return false;
             Vector2 castDir = new Vector2(runner.Facing * 0.72f, 0.70f).normalized;
-            var hit = Physics2D.Raycast(runner.Body.position, castDir, 15f, 1 << Layers.Anchor);
-            if (!hit) hit = Physics2D.Raycast(runner.Body.position, Vector2.up, 15f, 1 << Layers.Anchor);
+            var hit = Physics2D.Raycast(runner.Body.position, castDir, 16f, 1 << Layers.Anchor);
+            if (!hit) hit = Physics2D.Raycast(runner.Body.position, Vector2.up, 16f, 1 << Layers.Anchor);
             if (!hit) return false;
             joint = gameObject.AddComponent<SpringJoint2D>();
             joint.autoConfigureConnectedAnchor = false;
             joint.connectedAnchor = hit.point;
             joint.autoConfigureDistance = false;
-            joint.distance = hit.distance * 0.72f;
-            joint.frequency = 2.2f;
-            joint.dampingRatio = 0.50f;
+            joint.distance = hit.distance * 0.70f;
+            joint.frequency = 2.4f;
+            joint.dampingRatio = 0.48f;
             cable.enabled = true;
-            runner.Impulse(new Vector2(runner.Facing * 3.5f, 3.8f));
+            runner.Impulse(new Vector2(runner.Facing * 4.2f, 4.2f));
             if (runner.game.audioFx) runner.game.audioFx.PlayDash();
-            runner.game.fx.Sparks(hit.point, Art.NeonPurple, 10);
+            runner.game.fx.Sparks(hit.point, Art.NeonPurple, 12);
+            runner.AwardFlowTrick("GRAV-SWING", 0.55f);
             return true;
         }
 
@@ -247,22 +263,22 @@ namespace KineticShadow.Escape
         bool Repulse()
         {
             Vector2 origin = runner.Body.position, axis = runner.game.aim;
-            var hits = Physics2D.OverlapCircleAll(origin, 6.8f, (1 << Layers.Projectile) | (1 << Layers.Squad) | (1 << Layers.Destructible));
+            var hits = Physics2D.OverlapCircleAll(origin, 7.2f, (1 << Layers.Projectile) | (1 << Layers.Squad) | (1 << Layers.Destructible));
             foreach (var hit in hits)
             {
                 Vector2 delta = ((Vector2)hit.bounds.center - origin).normalized;
-                if (Vector2.Dot(delta, axis) < 0.52f) continue;
+                if (Vector2.Dot(delta, axis) < 0.48f) continue;
                 if (hit.TryGetComponent(out KineticBolt bolt)) bolt.Reflect();
-                if (hit.GetComponentInParent<Agent>() is Agent npc) npc.Strike(45f, delta * 26f + Vector2.up * 6f);
-                if (hit.TryGetComponent(out KineticProp prop)) prop.ApplyKineticHit(delta * 22f + Vector2.up * 5f);
-                if (hit.TryGetComponent(out Breakable glass)) glass.TryShatter(95f, delta * 18f, true);
+                if (hit.GetComponentInParent<Agent>() is Agent npc) npc.Strike(48f, delta * 28f + Vector2.up * 6f);
+                if (hit.TryGetComponent(out KineticProp prop)) prop.ApplyKineticHit(delta * 24f + Vector2.up * 5f);
+                if (hit.TryGetComponent(out Breakable glass)) glass.TryShatter(110f, delta * 18f, true);
             }
             if (runner.game.audioFx) runner.game.audioFx.PlaySlam();
-            runner.game.fx.Shockwave(origin + axis * 1.4f, Art.NeonPurple, 5.4f);
+            runner.game.fx.Shockwave(origin + axis * 1.4f, Art.NeonPurple, 5.8f);
             runner.game.fx.Impact(origin, 11f, -axis);
             wave.enabled = true;
             for (int i = 0; i < 17; i++)
-                wave.SetPosition(i, (Vector3)origin + Quaternion.Euler(0, 0, (i - 8) * 6.6f) * (Vector3)axis * 6.0f);
+                wave.SetPosition(i, (Vector3)origin + Quaternion.Euler(0, 0, (i - 8) * 6.6f) * (Vector3)axis * 6.4f);
             return true;
         }
     }

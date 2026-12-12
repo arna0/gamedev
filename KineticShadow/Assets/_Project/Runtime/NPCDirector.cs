@@ -24,14 +24,21 @@ namespace KineticShadow.Escape
         {
             if (spawned || !game) return;
             spawned = true;
-            chaser = Spawn(Role.Chaser, -11.5f, 0.92f);
-            Spawn(Role.Interceptor, 20f, 0.92f);
-            Spawn(Role.Drone, 31f, 4.1f);
-            Spawn(Role.Shield, 43f, 0.92f);
-            Spawn(Role.Turret, 55f, 2.8f);
-            Spawn(Role.Interceptor, 71f, 0.92f);
-            Spawn(Role.Drone, 83f, 4.6f);
-            Spawn(Role.Shield, 96f, 0.92f);
+
+            // Relentless Hunter Chaser + tactical multi-tier squad encounters across the 145 m parkour run!
+            chaser = Spawn(Role.Chaser, -10.5f, 0.92f);
+
+            Spawn(Role.Interceptor, 19.5f, 0.92f);
+            Spawn(Role.Drone, 29.5f, 4.4f);
+            Spawn(Role.Shield, 42.5f, 0.92f);
+            Spawn(Role.Turret, 54.5f, 3.0f);
+            Spawn(Role.Interceptor, 67.5f, 3.65f);   // Elevated catwalk flanker!
+            Spawn(Role.Shield, 74.0f, 0.92f);
+            Spawn(Role.Drone, 84.5f, 4.8f);
+            Spawn(Role.Interceptor, 97.5f, 0.92f);
+            Spawn(Role.Turret, 111.0f, 3.4f);
+            Spawn(Role.Shield, 121.0f, 0.92f);
+            Spawn(Role.Drone, 130.5f, 4.5f);
         }
 
         public Agent Spawn(Role role, float x, float y)

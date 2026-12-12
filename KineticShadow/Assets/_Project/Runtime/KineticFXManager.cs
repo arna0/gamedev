@@ -7,12 +7,14 @@ namespace KineticShadow.Escape
 {
     /// <summary>
     /// Full cyberpunk FX, unmistakable Sandevistan post-processing, directional trauma camera shake,
-    /// hit-stop micro-freezes, expanding shockwave rings, physics spark bursts, and pooled SI world popups.
+    /// hit-stop micro-freezes, expanding shockwave rings, weapon muzzle cones + ejected brass sparks,
+    /// physics spark bursts, and pooled SI world popups.
     /// </summary>
     public sealed class KineticFXManager : MonoBehaviour
     {
         public Art art;
         public float SandevistanBlend => sandevistanBlend;
+        public float SpeedLineAlpha => speedLineAlpha;
 
         EscapeGame game;
         Volume volume;
@@ -22,24 +24,22 @@ namespace KineticShadow.Escape
         LensDistortion lens;
         ColorAdjustments colorGrading;
         Light2D flash;
-        SpriteRenderer halo;
-        ParticleSystem sparkSystem;
+        SpriteRenderer halo, muzzleCone;
+        ParticleSystem sparkSystem, shellSystem;
         Sprite ringSprite;
 
-        float trauma, pulse, sandevistanBlend, sandevistanPulse;
+        float trauma, pulse, muzzleFade, sandevistanBlend, sandevistanPulse, speedLineAlpha;
         Vector2 shakeDir;
 
-        // Pooled expanding shockwave rings
         readonly SpriteRenderer[] ringPool = new SpriteRenderer[10];
         readonly float[] ringAge = new float[10];
         readonly float[] ringMaxScale = new float[10];
         int ringCursor;
 
-        // Pooled world-space SI physics popups (zero GC allocations during gameplay)
-        readonly TextMeshPro[] popupPool = new TextMeshPro[10];
-        readonly float[] popupAge = new float[10];
-        readonly Vector3[] popupVel = new Vector3[10];
-        readonly Color[] popupBaseCol = new Color[10];
+        readonly TextMeshPro[] popupPool = new TextMeshPro[12];
+        readonly float[] popupAge = new float[12];
+        readonly Vector3[] popupVel = new Vector3[12];
+        readonly Color[] popupBaseCol = new Color[12];
         int popupCursor;
 
         public Vector3 Shake
@@ -61,7 +61,7 @@ namespace KineticShadow.Escape
             {
                 if (!game || !game.runner) return 0f;
                 float speed = game.runner.Body ? game.runner.Body.linearVelocity.magnitude : 0f;
-                float speedZoom = Mathf.InverseLerp(8f, 22f, speed) * 0.72f;
+                float speedZoom = Mathf.InverseLerp(8.5f, 22f, speed) * 0.76f;
                 float sandyZoom = -sandevistanBlend * 0.62f;
                 return speedZoom + sandyZoom;
             }
@@ -75,8 +75,8 @@ namespace KineticShadow.Escape
 
             var sky = Art.Node(transform, "Overcast").gameObject.AddComponent<Light2D>();
             sky.lightType = Light2D.LightType.Global;
-            sky.color = new Color(0.78f, 0.68f, 0.96f);
-            sky.intensity = 0.85f;
+            sky.color = new Color(0.84f, 0.80f, 0.94f);
+            sky.intensity = 0.86f;
 
             flash = Art.Node(transform, "Pulse").gameObject.AddComponent<Light2D>();
             flash.lightType = Light2D.LightType.Point;
@@ -84,20 +84,23 @@ namespace KineticShadow.Escape
             flash.intensity = 0f;
             halo = Art.Shape(flash.transform, art.glow, 0, 0, 3.4f, 3.4f, Color.clear, 7);
 
+            muzzleCone = Art.Shape(transform, art.beam, 0, 0, 0.55f, 1.45f, Color.clear, 14);
+            muzzleCone.enabled = false;
+
             volume = gameObject.AddComponent<Volume>();
             volume.isGlobal = true;
             volume.priority = 10;
             volume.profile = ScriptableObject.CreateInstance<VolumeProfile>();
             bloom = volume.profile.Add<Bloom>(true);
-            bloom.threshold.value = 0.62f;
-            bloom.scatter.value = 0.76f;
+            bloom.threshold.value = 0.64f;
+            bloom.scatter.value = 0.74f;
             vignette = volume.profile.Add<Vignette>(true);
             vignette.smoothness.value = 0.56f;
             fringe = volume.profile.Add<ChromaticAberration>(true);
             lens = volume.profile.Add<LensDistortion>(true);
             colorGrading = volume.profile.Add<ColorAdjustments>(true);
-            colorGrading.contrast.value = 8f;
-            colorGrading.saturation.value = 8f;
+            colorGrading.contrast.value = 10f;
+            colorGrading.saturation.value = 6f;
             colorGrading.colorFilter.value = Color.white;
 
             ringSprite = CreateRingSprite();
@@ -112,6 +115,7 @@ namespace KineticShadow.Escape
 
             SetupPopups();
             SetupSparks();
+            SetupShells();
         }
 
         void SetupPopups()
@@ -121,7 +125,7 @@ namespace KineticShadow.Escape
                 var go = Art.Node(transform, "PhysicsPopup_" + i).gameObject;
                 var tmp = go.AddComponent<TextMeshPro>();
                 if (game.font) tmp.font = game.font;
-                tmp.fontSize = 3.2f;
+                tmp.fontSize = 3.1f;
                 tmp.fontStyle = FontStyles.Bold;
                 tmp.alignment = TextAlignmentOptions.Center;
                 tmp.textWrappingMode = TextWrappingModes.NoWrap;
@@ -145,6 +149,25 @@ namespace KineticShadow.Escape
             popupVel[popupCursor] = new Vector3(Random.Range(-0.45f, 0.45f), 1.45f, 0f);
             popupBaseCol[popupCursor] = tint;
             popupCursor = (popupCursor + 1) % popupPool.Length;
+        }
+
+        public void MuzzleFlash(Vector2 pos, Vector2 dir, Color tint)
+        {
+            Flash(pos, tint);
+            Sparks(pos, tint, 6);
+            if (muzzleCone)
+            {
+                float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f;
+                muzzleCone.transform.SetPositionAndRotation(pos + dir * 0.45f, Quaternion.Euler(0f, 0f, ang));
+                muzzleCone.color = tint * 1.8f;
+                muzzleCone.enabled = true;
+                muzzleFade = 1f;
+            }
+            if (shellSystem)
+            {
+                shellSystem.transform.position = pos - dir * 0.25f;
+                shellSystem.Emit(1);
+            }
         }
 
         Sprite CreateRingSprite()
@@ -178,17 +201,30 @@ namespace KineticShadow.Escape
             main.gravityModifier = 1.6f;
             main.maxParticles = 180;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            var emission = sparkSystem.emission;
-            emission.rateOverTime = 0f;
-            var shape = sparkSystem.shape;
-            shape.shapeType = ParticleSystemShapeType.Circle;
-            shape.radius = 0.08f;
+            var emission = sparkSystem.emission; emission.rateOverTime = 0f;
+            var shape = sparkSystem.shape; shape.shapeType = ParticleSystemShapeType.Circle; shape.radius = 0.08f;
             var r = sparkSystem.GetComponent<ParticleSystemRenderer>();
-            r.renderMode = ParticleSystemRenderMode.Stretch;
-            r.velocityScale = 0.045f;
-            r.lengthScale = 1.8f;
-            r.sharedMaterial = art.streak;
-            r.sortingOrder = 16;
+            r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = 0.045f; r.lengthScale = 1.8f;
+            r.sharedMaterial = art.streak; r.sortingOrder = 16;
+        }
+
+        void SetupShells()
+        {
+            var go = Art.Node(transform, "EjectedShells").gameObject;
+            shellSystem = go.AddComponent<ParticleSystem>();
+            shellSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = shellSystem.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.55f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(2.2f, 4.4f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.04f, 0.065f);
+            main.gravityModifier = 2.4f;
+            main.startColor = new Color(1f, 0.78f, 0.42f, 0.95f);
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 32;
+            var em = shellSystem.emission; em.rateOverTime = 0f;
+            var sh = shellSystem.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 32f; sh.radius = 0.04f; sh.rotation = new Vector3(-75f, 0f, 0f);
+            var r = shellSystem.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = art.streak; r.sortingOrder = 13;
         }
 
         public void HitStop(float unscaledSeconds)
@@ -293,19 +329,21 @@ namespace KineticShadow.Escape
             bool inSandy = game && game.clock && game.clock.Slow;
             sandevistanBlend = Mathf.MoveTowards(sandevistanBlend, inSandy ? 1f : 0f, dt * 8f);
 
+            if (muzzleFade > 0f && muzzleCone)
+            {
+                muzzleFade = Mathf.Max(0f, muzzleFade - dt * 16f);
+                if (muzzleFade <= 0.01f) muzzleCone.enabled = false;
+                else { Color c = muzzleCone.color; c.a = muzzleFade; muzzleCone.color = c; }
+            }
+
             flash.intensity = pulse * 3.8f;
             halo.color = flash.color * (pulse * 1.65f);
 
-            // Animate shockwave rings in unscaled time
             for (int i = 0; i < ringPool.Length; i++)
             {
                 if (!ringPool[i] || !ringPool[i].enabled) continue;
                 ringAge[i] += dt * 3.2f;
-                if (ringAge[i] >= 1f)
-                {
-                    ringPool[i].enabled = false;
-                    continue;
-                }
+                if (ringAge[i] >= 1f) { ringPool[i].enabled = false; continue; }
                 float eased = 1f - Mathf.Pow(1f - ringAge[i], 3f);
                 float sc = Mathf.Lerp(0.35f, ringMaxScale[i], eased);
                 ringPool[i].transform.localScale = new Vector3(sc, sc, 1f);
@@ -314,17 +352,12 @@ namespace KineticShadow.Escape
                 ringPool[i].color = c;
             }
 
-            // Animate pooled floating SI telemetry popups
             for (int i = 0; i < popupPool.Length; i++)
             {
                 var tmp = popupPool[i];
                 if (!tmp || !tmp.enabled) continue;
                 popupAge[i] += dt * 1.15f;
-                if (popupAge[i] >= 1f)
-                {
-                    tmp.enabled = false;
-                    continue;
-                }
+                if (popupAge[i] >= 1f) { tmp.enabled = false; continue; }
                 tmp.transform.position += popupVel[i] * dt;
                 popupVel[i] *= (1f - dt * 2.2f);
                 Color c = popupBaseCol[i];
@@ -332,7 +365,6 @@ namespace KineticShadow.Escape
                 tmp.color = c;
             }
 
-            // Clean filmic default grading; dramatic unmistakable surge during Sandevistan!
             float surge = Mathf.Max(trauma, sandevistanBlend);
             bloom.intensity.value = 0.42f + surge * 1.15f + sandevistanPulse * 0.55f;
             fringe.intensity.value = Mathf.Clamp01(trauma * 0.52f + sandevistanBlend * 0.72f + sandevistanPulse * 0.35f);
@@ -341,15 +373,19 @@ namespace KineticShadow.Escape
             lens.intensity.value = -sandevistanPulse * 0.36f - sandevistanBlend * 0.12f;
             if (colorGrading)
             {
-                colorGrading.contrast.value = Mathf.Lerp(8f, 26f, sandevistanBlend);
-                colorGrading.saturation.value = Mathf.Lerp(8f, 24f, sandevistanBlend);
+                colorGrading.contrast.value = Mathf.Lerp(10f, 26f, sandevistanBlend);
+                colorGrading.saturation.value = Mathf.Lerp(6f, 24f, sandevistanBlend);
                 colorGrading.colorFilter.value = Color.Lerp(Color.white, new Color(0.92f, 0.82f, 1.0f), sandevistanBlend * 0.72f);
             }
 
-            if (!game || !game.runner) return;
+            if (!game || !game.runner) { speedLineAlpha = 0f; return; }
+            float rawSpeed = game.runner.Body ? game.runner.Body.linearVelocity.magnitude : 0f;
+            float targetWind = game.Active ? Mathf.InverseLerp(10.2f, 16.5f, rawSpeed) : 0f;
+            speedLineAlpha = Mathf.MoveTowards(speedLineAlpha, Mathf.Max(targetWind, sandevistanBlend * 0.55f), dt * 5f);
+
             var tr = game.runner.GetComponent<TrailRenderer>();
             if (!tr) return;
-            float speed = Mathf.InverseLerp(4.0f, 16f, game.runner.Body.linearVelocity.magnitude);
+            float speed = Mathf.InverseLerp(4.0f, 16f, rawSpeed);
             tr.startWidth = (inSandy ? 0.28f : 0.16f) * Mathf.Max(speed, inSandy ? 0.65f : 0f);
             Color trailTint = inSandy
                 ? Color.Lerp(Art.NeonPurple * 2.5f, Art.Signal * 2.5f, Mathf.PingPong(Time.unscaledTime * 7f, 1f))

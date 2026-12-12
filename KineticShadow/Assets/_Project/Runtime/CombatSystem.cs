@@ -161,8 +161,7 @@ namespace KineticShadow.Escape
         void Shoot(Vector2 dir, Shot kind)
         {
             Color flashCol = kind == Shot.Rail ? Art.NeonPurple : Art.Signal;
-            runner.game.fx.Flash(Origin + dir * 0.5f, flashCol);
-            runner.game.fx.Sparks(Origin + dir * 0.45f, flashCol, 5);
+            runner.game.fx.MuzzleFlash(Origin + dir * 0.48f, dir, flashCol);
             KineticBolt.Spawn(runner.game, Origin + dir * 0.42f, dir, kind, null);
         }
 
