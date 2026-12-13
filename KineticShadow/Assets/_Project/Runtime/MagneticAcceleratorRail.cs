@@ -51,6 +51,7 @@ namespace KineticShadow.Escape
                 return;
             }
 
+            if (Mathf.Abs(transform.position.x-446)<.1f) game.RideExpress();
             var v = r.Body.linearVelocity;
             // Never lock an impact recoil into a sustained backwards rail ride.
             float dir = Mathf.Abs(r.MoveInput) > .1f ? Mathf.Sign(r.MoveInput) :

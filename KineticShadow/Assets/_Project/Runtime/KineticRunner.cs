@@ -121,7 +121,7 @@ namespace KineticShadow.Escape
             float now = Time.time;
             if (jump) jumpUntil = now + 0.20f;
             if (pressedDown) rollUntil = now + 0.36f;
-            if (dash && !InFlight && now >= dashReady && !Low && !core.Anchored)
+            if (dash && !InFlight && !Low && !core.Anchored && (now >= dashReady || game.SpendReserve()))
                 TriggerDash(now);
         }
 

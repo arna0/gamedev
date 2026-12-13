@@ -57,7 +57,7 @@ namespace KineticShadow.Escape
             while (patrol < Patrols.Length && Patrols[patrol].x < game.Distance + 25)
             {
                 var p = Patrols[patrol++];
-                if (p.x > game.Distance + 2)
+                if (p.x > game.Distance + 2 && p.x < game.LevelEnd)
                     Spawn(p.role,p.x,p.role == Role.Drone || p.role == Role.Turret ? 4.4f : .92f);
             }
             for (int i=units.Count-1; i>=0; --i)
@@ -78,7 +78,7 @@ namespace KineticShadow.Escape
 
         public void SpawnSquad()
         {
-            if (spawned || !game || game.Practice) return;
+            if (spawned || !game || game.Practice || game.Level==0) return;
             spawned = true;
 
             // The first roof is safe. Activate pursuit when the courier clears the glass.

@@ -120,6 +120,16 @@ namespace KineticShadow.Escape
                 End();
         }
 
+        public bool Capture()
+        {
+            if (!Ready || Early || !projectile || !bolt || !bolt.Hostile || game.Reserve) return false;
+            bolt.Absorb();
+            game.BankDash();
+            game.fx.Shockwave(game.runner.Body.position,Color.cyan,2.3f);
+            End();
+            return true;
+        }
+
         public bool Intercept()
         {
             if (!active) return false;

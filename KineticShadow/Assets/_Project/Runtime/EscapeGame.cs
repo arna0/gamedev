@@ -49,7 +49,7 @@ namespace KineticShadow.Escape
         public bool Playing { get; private set; }
         public bool InIntro { get; private set; }
         public bool Paused { get; private set; }
-        public bool Active => Playing && !Ending && !Paused && !InIntro && !Editing;
+        public bool Active => Playing && !LessonPaused && !Ending && !Paused && !InIntro && !Editing;
         public bool InputBlocked => Editing || Time.frameCount == selectionFrame;
         public bool Editing => selectedPlatform != null;
         public bool SelectingWithMouse => selectionFrame == Time.frameCount ||
@@ -63,11 +63,12 @@ namespace KineticShadow.Escape
         public float RunSeconds { get; private set; }
         public int Retries { get; private set; }
         public bool Pursuit => director && director.chaser;
-        public bool Won => Distance >= Finish;
+        public bool Won => Distance >= LevelEnd;
         public bool Linked { get; private set; }
         public float FirstEdge => 23.5f + sector * 1.25f;
         public float GlassX => 36.5f + sector * 1.25f;
-        public string RetryTip => ui.result.Contains("CAUGHT") ? "Use Slipstream to open a lead. Dash with C."
+        public string RetryTip => ui.result.Contains("BLACKOUT") ? "The blackout caught up. Dash through glass and keep moving. The clock resets at your checkpoint."
+            : ui.result.Contains("CAUGHT") ? "Use Slipstream to open a lead. Dash with C."
             : ui.result.Contains("CORE") ? "Slide past shields. Press F just before contact to parry."
             : Distance < 34 ? "Hold D and jump at the lip. Press C in the air for extra reach."
             : Distance < LandingX ? "Set the launch arc to green and let the field carry you."
@@ -106,6 +107,7 @@ namespace KineticShadow.Escape
 
         void Awake()
         {
+            LoadCampaign();
             Layers.Configure();
             if (!view.TryGetComponent<AudioListener>(out _)) view.gameObject.AddComponent<AudioListener>();
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -166,11 +168,11 @@ namespace KineticShadow.Escape
 
         public void ResetStage(bool start)
         {
-            if (!start) Practice = false;
+            if (!start) { Practice = false; Level = -1; }
             ClearStats();
             Retries = 0;
             RunSeconds = 0;
-            Checkpoint = 0;
+            Checkpoint = LevelStart;
             BuildStage(start, false);
         }
 
@@ -204,11 +206,10 @@ namespace KineticShadow.Escape
 
             stage = Art.Node(transform, "Rooftop");
             city.BuildRoute(stage, sector);
-            runner = Art.Node(stage, "Courier", 0f, 0.94f).gameObject.AddComponent<KineticRunner>();
+            runner = Art.Node(stage, "Courier", Checkpoint, 0.94f).gameObject.AddComponent<KineticRunner>();
             runner.Init(this);
             RestoreCourse();
             reflex.Reset();
-            if (retry) runner.Body.position = new Vector2(Checkpoint, 0.94f);
             director = stage.gameObject.AddComponent<NPCDirector>();
             director.Init(this);
 
@@ -217,10 +218,11 @@ namespace KineticShadow.Escape
                 Playing = true;
                 SnapCamera();
                 ui.Show(UIManager.Page.Run);
+                if (Teaching && Checkpoint==0) BeginLesson();
             }
             else if (start)
             {
-                introRoutine = StartCoroutine(PlayStartIntro());
+                introRoutine = StartCoroutine(Story ? BeginMission() : PlayStartIntro());
             }
             else
             {
@@ -295,7 +297,7 @@ namespace KineticShadow.Escape
         {
             if (!Playing) return;
             Paused = pause;
-            clock.Freeze(pause);
+            clock.Freeze(pause || LessonPaused);
             ui.Show(pause ? UIManager.Page.Pause : UIManager.Page.Run);
         }
 
@@ -334,6 +336,13 @@ namespace KineticShadow.Escape
         {
             if (Ending) return;
             var keys = Keyboard.current;
+            if (InIntro) return;
+            if (LessonPaused) { ReadLesson(keys); return; }
+            if (ui.Current==UIManager.Page.Result && Story && Won && Level<4 && keys!=null && keys.enterKey.wasPressedThisFrame)
+            {
+                StartMission(Level+1);
+                return;
+            }
             if (keys != null && keys.rKey.wasPressedThisFrame &&
                 (Active || ui.Current == UIManager.Page.Result))
             {
@@ -371,8 +380,10 @@ namespace KineticShadow.Escape
             }
             if (!Active) return;
 
+            if (keys!=null && keys.gKey.wasPressedThisFrame) reflex.Capture();
             TickCourse();
-            if (Editing) return;
+            if (Story && !Editing) TickMission();
+            if (!Active) return;
             if (keys != null && keys.tKey.wasPressedThisFrame) ShowTelemetry = !ShowTelemetry;
 
             if (keys != null && keys.tabKey.wasPressedThisFrame)

@@ -6,6 +6,20 @@ using UnityEditor.WebGL;
 
 public static class WebGLBuild
 {
+    [MenuItem("Kinetic Shadow/Build Windows offline")]
+    public static void Windows()
+    {
+        var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        {
+            scenes = new[] { "Assets/_Project/Extraction.unity" },
+            locationPathName = "Builds/Windows/KineticShadow.exe",
+            target = BuildTarget.StandaloneWindows64,
+            options = BuildOptions.None
+        });
+        if (report.summary.result != BuildResult.Succeeded)
+            throw new BuildFailedException($"Windows build ended with {report.summary.result}");
+    }
+
     [MenuItem("Kinetic Shadow/Build WebGL")]
     public static void Run()
     {

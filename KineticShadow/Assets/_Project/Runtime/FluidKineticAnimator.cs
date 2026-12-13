@@ -502,12 +502,16 @@ namespace KineticShadow.Escape
             float lean = Mathf.Lerp(8,22,speed);
             float swing = Mathf.Sin(cycle+.16f);
             float reach = Mathf.Lerp(32,55,speed)*swing;
+            // Let the shoulders lead the arm swing and the wrists trail it.
+            float pump = Mathf.Sin(cycle-.28f);
+            shoulderL.localPosition = new Vector3(-.05f+.037f*speed*swing,.47f+.012f*pump,0);
+            shoulderR.localPosition = new Vector3(.05f-.037f*speed*swing,.47f-.012f*pump,0);
             Pose p = new Pose {
                 pelvisY = -.046f - load*Mathf.Lerp(.018f,.047f,speed),
                 spineAngle = -lean-2.4f*load,
                 headAngle = lean*.78f+1.6f*load,
                 armL = lean-31+reach, armR = lean-31-reach,
-                elbowL = 85+15*swing, elbowR = 85-15*swing
+                elbowL = 85+17*pump, elbowR = 85-17*pump
             };
             SolveStride(phase,speed,p.pelvisY+landCompress,out p.thighL,out p.kneeL,out p.footL);
             SolveStride(phase+.5f,speed,p.pelvisY+landCompress,out p.thighR,out p.kneeR,out p.footR);
@@ -813,7 +817,8 @@ namespace KineticShadow.Escape
             bool braking = runner && !airborne && !low && Mathf.Abs(runner.MoveInput) < 0.08f && smoothVx > 3.8f;
             bool hideWeapon = false;
 
-            if (anchored) { target = EvalAnchorDropPose(); blendRate = 26f; hideWeapon = true; }
+            if (runner && game.Ending && game.Level==4) { target = EvalIdlePose(idleTime); blendRate=10f; hideWeapon=true; }
+            else if (anchored) { target = EvalAnchorDropPose(); blendRate = 26f; hideWeapon = true; }
             else if (rolling) { target = EvalRollPose(Mathf.Clamp01(runner ? runner.MoveElapsed / 0.42f : actionTime * 2.4f)); blendRate = 38f; hideWeapon = true; }
             else if (attacking && strike > 0) { target = EvalMeleePose(strike, comboStep, actionTime / 0.32f); blendRate = 32f; hideWeapon = true; }
             else if (isDashing) { target = EvalDashPose(); blendRate = 30f; hideWeapon = true; }
@@ -880,7 +885,13 @@ namespace KineticShadow.Escape
             float alpha = 1f - Mathf.Exp(-blendRate * udt);
             // Blend into the cycle, then follow the solved foot path without lag.
             strideBlend = striding ? Mathf.Min(1f,strideBlend + dt*9f) : 0;
-            if (!striding) { lastStrideHalf = -1; gaitPhase = 0; }
+            if (!striding)
+            {
+                lastStrideHalf = -1;
+                gaitPhase = 0;
+                shoulderL.localPosition=Vector3.Lerp(shoulderL.localPosition,new Vector3(-.05f,.47f,0),alpha);
+                shoulderR.localPosition=Vector3.Lerp(shoulderR.localPosition,new Vector3(.05f,.47f,0),alpha);
+            }
             currentPose = Pose.Lerp(currentPose, target, Mathf.Lerp(alpha,1f,strideBlend));
             ApplyPose(currentPose);
 

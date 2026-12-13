@@ -60,12 +60,34 @@ namespace KineticShadow.Escape
             get
             {
                 if (Practice) return "Practice";
+                if (Story)
+                {
+                    int grade = 85 + Mathf.Min(10,BestFlow) + (HighLine || Precision+Banks>0 ? 5 : 0)
+                        - 6*Retries - 3*Hits - 4*Assisted;
+                    return grade>=94 ? "S" : grade>=84 ? "A" : grade>=70 ? "B" : "C";
+                }
                 int score = 60 + 6 * Precision + Mathf.Min(10,BestFlow) + (RunSeconds<65 ? 6 : 0)
                     - 5 * Retries - 2 * Hits - 3 * Assisted;
                 return score >= 92 ? "S" : score >= 80 ? "A" : score >= 66 ? "B" : score >= 48 ? "C" : "D";
             }
         }
-        string RecordKey => "KS.640.best." + sector;
+        string RecordKey => Story ? $"KS.story.{Level}.{sector}.best" : "KS.640.best." + sector;
+        public bool Reserve { get; private set; }
+        public int Banks { get; private set; }
+        public void BankDash()
+        {
+            Banks++;
+            Reserve=true;
+            audioFx.PlayTune();
+            Cue("Reserve charged    /    Dash again during cooldown");
+        }
+        public bool SpendReserve()
+        {
+            if(!Reserve) return false;
+            Reserve=false;
+            Cue("Reserve dash");
+            return true;
+        }
         public KineticCurvePlatform[] fields = new KineticCurvePlatform[Course.Pads.Length];
         public KineticCurvePlatform NextField { get; private set; }
         KineticCurvePlatform airborneField;
@@ -77,12 +99,15 @@ namespace KineticShadow.Escape
         bool promptedSlide, promptedJump, promptedDash;
         public void StartRun(bool practice)
         {
+            Level = -1;
             Practice = practice;
             ResetStage(true);
         }
 
         void ClearStats()
         {
+            Banks = 0;
+            Reserve = false;
             PeakSpeed = PeakEnergy = EndProgress = 0;
             BestFlow = Hits = Precision = Assisted = Landings = 0;
             BestTime = PlayerPrefs.GetFloat(RecordKey);
@@ -98,6 +123,7 @@ namespace KineticShadow.Escape
 
         void RestoreCourse()
         {
+            ResetMissionState();
             Ending = false;
             airborneField = null;
             cueUntil = 0;
@@ -123,7 +149,7 @@ namespace KineticShadow.Escape
             PeakSpeed = Mathf.Max(PeakSpeed, runner.SpeedMs);
             PeakEnergy = Mathf.Max(PeakEnergy, runner.KineticEnergyKJ);
             BestFlow = Mathf.Max(BestFlow, runner.Chain);
-            if (Guidance && !clock.Slow)
+            if (Guidance && !clock.Slow && !Teaching)
             {
                 if (x >= 8 && x < 13 && !promptedSlide) { promptedSlide = true; clock.Teach(); }
                 if (x >= FirstEdge-5 && x < FirstEdge && !promptedJump) { promptedJump = true; clock.Teach(); }
@@ -146,7 +172,10 @@ namespace KineticShadow.Escape
                         runner.Impulse(Vector2.right * 6f);
                         audioFx.PlayTune();
                     }
-                    Cue($"{(precise ? "PRECISION +6 m/s" : "LANDING")}    /    {landed.Range:0.0} m predicted    /    {travel:0.0} m actual", 2.2f);
+                    bool banked = !landed.Assisted && Mathf.Abs(x-landed.ReserveTarget)<=1.25f;
+                    if (banked) BankDash();
+                    string reward = precise ? "PRECISION +6 m/s" : banked ? "DASH STORED" : "LANDING";
+                    Cue($"{reward}    /    {landed.Range:0.0} m predicted    /    {travel:0.0} m actual", 2.2f);
                 }
             }
 
@@ -158,7 +187,7 @@ namespace KineticShadow.Escape
                 runner.RestorePoint();
                 audioFx.PlayTune();
             }
-            if (!Practice && !Pursuit && x >= Mathf.Max(GlassX+1, Checkpoint + (Retries>0 ? 2f : 0f)))
+            if (!Practice && Level!=0 && !Pursuit && x >= Mathf.Max(GlassX+1, Story ? Mathf.Max(LevelStart+6,Checkpoint+2) : Checkpoint + (Retries>0 ? 2f : 0f)))
                 director.SpawnSquad();
 
             if (NextField && x >= NextField.startPos.x - 5f)
@@ -190,6 +219,8 @@ namespace KineticShadow.Escape
         IEnumerator Extract()
         {
             Ending = true;
+            reflex.Cancel();
+            CompleteMission();
             clock.Freeze(true);
             runner.ReadKeyboard = false;
             if (!Practice && !Application.isBatchMode && (BestTime == 0 || RunSeconds < BestTime))
@@ -206,14 +237,21 @@ namespace KineticShadow.Escape
             fx.Sparks(runner.Body.position, Art.SafeGreen, 28);
             while (EndProgress < 1)
             {
-                EndProgress = Mathf.Min(1, EndProgress + Time.unscaledDeltaTime / 1.35f);
+                EndProgress = Mathf.Min(1, EndProgress + RealStep / 1.35f);
                 float u = Mathf.SmoothStep(0, 1, EndProgress);
                 view.orthographicSize = Mathf.Lerp(5.6f, 2.7f, u);
                 view.transform.position = Vector3.Lerp(origin,goal,u);
                 yield return null;
             }
+            if (Level==4)
+            {
+                foreach(var particles in runner.GetComponentsInChildren<ParticleSystem>())
+                    particles.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+                foreach(var trail in runner.GetComponentsInChildren<TrailRenderer>()) trail.Clear();
+                yield return Cinematic(true);
+            }
             Ending = Playing = false;
-            ui.result = "EXTRACTED";
+            ui.result = Story ? (Level==4 ? "GRID ONLINE" : "RELAY ONLINE") : "EXTRACTED";
             ui.Show(UIManager.Page.Result);
         }
     }

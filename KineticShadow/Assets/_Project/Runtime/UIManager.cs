@@ -16,9 +16,9 @@ namespace KineticShadow.Escape
     /// - Enforces equipping ONLY 1 or 2 chosen cyberware implants (Slot 1 [SHIFT/1] & optional Slot 2 [E/2])
     /// - Clean HUD showing your 1-2 active implants, SI physics telemetry, Parkour Flow Chain, and high-speed wind lines!
     /// </summary>
-    public sealed class UIManager : MonoBehaviour
+    public sealed partial class UIManager : MonoBehaviour
     {
-        public enum Page { Main, Intro, Sectors, Implants, Arsenal, Settings, Run, Pause, Result, Exit }
+        public enum Page { Main, Intro, Film, Chapters, Sectors, Implants, Arsenal, Settings, Run, Pause, Result, Exit }
         public Page Current { get; private set; }
         public string result;
 
@@ -426,10 +426,11 @@ namespace KineticShadow.Escape
             transition = page == Page.Run || page == Page.Intro ? 1f : 0f;
             Cursor.visible = page != Page.Run && page != Page.Intro;
 
+            if (page == Page.Film) { transition=1; Cursor.visible=false; return; }
             if (page == Page.Run) { displayedWeapon = lastFlowChain = -1; Hud(); return; }
             if (page == Page.Intro) { BuildIntroOverlay(); return; }
 
-            bool useKeyArt = page == Page.Main || page == Page.Sectors || page == Page.Implants || page == Page.Arsenal || page == Page.Settings;
+            bool useKeyArt = page == Page.Chapters || page == Page.Main || page == Page.Sectors || page == Page.Implants || page == Page.Arsenal || page == Page.Settings;
             if (useKeyArt) DrawAnimatedKeyArtBackdrop(page != Page.Main);
             else
             {
@@ -445,20 +446,22 @@ namespace KineticShadow.Escape
                 Band(panel, 66, 188, 96, 4, Purple);
                 Band(panel, 168, 188, 38, 4, Art.Signal);
 
-                Link("START RUN", 354, () => game.StartRun(false), true, 34);
-                Link("SECTORS & LOCATIONS", 422, () => Show(Page.Sectors), false, 29);
-                Link("NEURAL IMPLANTS", 490, () => { inspectImplant = game.implantA; Show(Page.Implants); }, false, 29);
-                Link("ARSENAL", 558, () => Show(Page.Arsenal), false, 29);
-                Link("SETTINGS", 626, () => Show(Page.Settings), false, 29);
-                Link("PRACTICE", 694, () => game.StartRun(true), false, 29);
-                Link("QUIT", 762, Quit, false, 29);
+                Link(game.Unlocked==0 ? "STORY   /   BEGIN" : $"CONTINUE   /   0{game.Unlocked+1}",242,()=>game.StartMission(game.Unlocked),true,32);
+                Link("CHAPTERS",308,()=>Show(Page.Chapters),false,28);
+                Link("FULL RUN   /   640 m",374,()=>game.StartRun(false),false,28);
+                Link("PRACTICE",440,()=>game.StartRun(true),false,28);
+                Link("SECTORS & GRAVITY",506,()=>Show(Page.Sectors),false,28);
+                Link("NEURAL IMPLANTS",572,()=>{ inspectImplant=game.implantA; Show(Page.Implants); },false,28);
+                Link("ARSENAL",638,()=>Show(Page.Arsenal),false,28);
+                Link("SETTINGS",704,()=>Show(Page.Settings),false,28);
+                Link("QUIT",770,Quit,false,28);
 
                 string impAName = game.runner.core.modules[game.implantA].Name.ToUpperInvariant();
                 string impBName = game.implantB >= 0 ? game.runner.core.modules[game.implantB].Name.ToUpperInvariant() : "NONE (1-SLOT)";
 
                 float cardW = 436f, gapX = 24f;
                 DrawBottomCard(48f, cardW, "LOCATIONS //",
-                    $"{shortDistricts[game.sector]}\nGRAVITY: {game.city.SectorGravityMs2:0.00} m/s²  •  640 m MULTI-TIER COURSE");
+                    $"{shortDistricts[game.sector]}\nField {game.city.SectorGravityMs2:0.0} m/s²    /    Suit {game.city.SectorGravityMs2*KineticRunner.Gravity:0.0} m/s²");
                 DrawBottomCard(48f + (cardW + gapX) * 1f, cardW, "EQUIPPED IMPLANTS (1-2) //",
                     $"SLOT 1 [SHIFT]: {impAName}\nSLOT 2 [E]: {impBName}");
                 DrawBottomCard(48f + (cardW + gapX) * 2f, cardW, "WEAPONS //",
@@ -482,13 +485,16 @@ namespace KineticShadow.Escape
             var v = game ? game.sprites : null;
             switch (page)
             {
+                case Page.Chapters:
+                    ChapterList();
+                    break;
                 case Page.Sectors:
                     for (int i = 0; i < 3; i++)
                     {
                         int index = i;
                         Link(districts[i], 274 + i * 82, () => { game.sector = index; game.ResetStage(false); Show(Page.Sectors); }, index == game.sector, 24);
                     }
-                    WrappedLabel(panel, "Lower gravity keeps you airborne longer. In the Furnace District, you need more launch speed for the same gap.\n\nSteal the spine and reach the beacon 640 m away.",
+                    WrappedLabel(panel, "The suit multiplies field gravity by 3.1. Higher gravity shortens your flight at the same speed.\n\nSteal the spine and reach the beacon 640 m away.",
                         66, 560, 420, 240, 20, Muted);
                     break;
 
@@ -536,7 +542,7 @@ namespace KineticShadow.Escape
 
                 case Page.Settings:
                     Link("Hints    " + (game.Guidance ? "ON" : "OFF"), 440, () => { game.Guidance = !game.Guidance; Show(page); }, game.Guidance, 28);
-                    Link("Reduced effects    " + (game.ReducedFX ? "ON" : "OFF"), 502, () => { game.ReducedFX = !game.ReducedFX; Show(page); }, game.ReducedFX, 28);
+                    Link("Low FX    " + (game.ReducedFX ? "ON" : "OFF"), 502, () => { game.ReducedFX = !game.ReducedFX; game.ApplyQuality(); Show(page); }, game.ReducedFX, 28);
                     Link("Rain    " + (game.rain ? "ON" : "OFF"), 246, () => { game.rain = !game.rain; Show(page); }, game.rain, 28);
                     Link("Camera shake    " + (game.shake ? "ON" : "OFF"), 312, () => { game.shake = !game.shake; Show(page); }, game.shake, 28);
                     Link("Audio synth    " + (game.audioEnabled ? "ON" : "OFF"), 378, () => { game.SetAudioEnabled(!game.audioEnabled); Show(page); }, game.audioEnabled, 28);
@@ -554,12 +560,13 @@ namespace KineticShadow.Escape
                     break;
 
                 case Page.Pause:
-                    WrappedLabel(panel,"Read the red path. Dodge with Space or S. Press F when the line turns green to redirect or counter.",66,530,412,154,23,White);
+                    WrappedLabel(panel,"Duck or jump clear. On green, F counters. G stores a bolt as a spare dash. Use C twice to spend it.",66,530,412,154,23,White);
                     Link("RESUME", 310, () => game.Pause(false), true, 32);
                     Link("RESTART", 390, () => game.ResetStage(true), false, 32);
                     break;
 
                 case Page.Result:
+                    if (game.Story && game.Won) { ChapterResult(); break; }
                     if (game.Won)
                     {
                         Label("SPINE DELIVERED    /    "+game.Rank,66,202,450,56,27,Art.SafeGreen,true);
@@ -570,7 +577,7 @@ namespace KineticShadow.Escape
                         Link("RUN AGAIN [R]",760,()=>game.ResetStage(true),true,30);
                         break;
                     }
-                    Label($"{Mathf.Clamp(game.Distance,0,EscapeGame.Finish):0} / 640 m   •   {game.RunSeconds:0.00} s", 66, 220, 460, 50, 26, Purple, true);
+                    Label($"{Mathf.Clamp(game.Distance-game.LevelStart,0,game.Length):0} / {game.Length:0} m   •   {game.RunSeconds:0.00} s", 66, 220, 460, 50, 26, Purple, true);
                     WrappedLabel(panel, game.Won ? $"Spine delivered.\n{game.Retries} retries   /   Final flow x{game.runner.Chain}" : game.RetryTip,
                         66, 290, 420, 116, 24, White);
                     if (!game.Won)
@@ -698,6 +705,7 @@ namespace KineticShadow.Escape
             fallWarning = Label("", 560, 892, 800, 46, 22, Art.Signal, true, TextAlignmentOptions.Midline);
 
             bannerText = Label("", 432, 162, 1056, 56, 26, Art.NeonLavender,true,TextAlignmentOptions.Midline);
+            BuildCoaching();
             focusPanel = Rect(panel,"Reflex",468,724,984,190);
             Band(focusPanel,0,0,984,190,PanelBg);
             Band(focusPanel,0,0,5,190,Art.Signal);
@@ -839,12 +847,12 @@ namespace KineticShadow.Escape
             }
             if (platform.IsLauncher)
             {
-                curveTitle.text = $"CROSS {platform.Gap:0} m   /   TARGET {platform.Gap+2.5f:0.0} m";
-                curveValues.color = platform.Bullseye ? Art.SafeGreen : platform.ClearsGap ? Art.NeonLavender : Art.Signal;
+                curveTitle.text = $"GAP {platform.Gap:0} m   /   RISE {platform.midTime*platform.duration:0.00} s";
+                curveValues.color = platform.ReserveBand ? Color.cyan : platform.Bullseye ? Art.SafeGreen : platform.ClearsGap ? Art.NeonLavender : Art.Signal;
                 curveValues.text = $"Range ~{platform.Range:0.0} m    /    Launch {platform.LaunchVelocity.magnitude:0.0} m/s";
                 curveAction.text = !platform.ClearsGap ? "TOO SHORT    /    SLIDE LEFT"
                     : platform.Assisted ? "SPACE    /    ASSISTED LAUNCH"
-                    : platform.Bullseye ? "SPACE    /    PRECISION LAUNCH" : "SPACE    /    LAUNCH";
+                    : platform.ReserveBand ? "SPACE    /    STORE DASH" : platform.Bullseye ? "SPACE    /    PRECISION LAUNCH" : "SPACE    /    LAUNCH";
             }
             else
             {
@@ -974,12 +982,12 @@ namespace KineticShadow.Escape
         void Update()
         {
             if (!panel) return;
-            float udt = Time.unscaledDeltaTime;
+            float udt = EscapeGame.RealStep;
             float t = Time.unscaledTime;
 
             transition = Mathf.Clamp01(transition + udt * 5.2f);
             group.alpha = transition;
-            if (Current != Page.Run && Current != Page.Intro && Current != Page.Main)
+            if (Current != Page.Run && Current != Page.Intro && Current != Page.Main && Current != Page.Film)
                 panel.anchoredPosition = Vector2.left * (44f * Mathf.Pow(1f - transition, 3f));
 
             AnimateMainMenuScene(t, udt);
@@ -1005,7 +1013,7 @@ namespace KineticShadow.Escape
             float x = game.Distance;
             physicsReadout.color = Muted;
             if (game.clock.Slow || game.Editing || game.ShowTelemetry)
-                physicsReadout.SetText("Y {0:1} m/s   /   {1:0} N s   /   {2:1} kJ   /   g {3:1} m/s²", r.Body.linearVelocity.y, pNs, ekKJ, gMs2);
+                physicsReadout.SetText("Y {0:1} m/s   /   {1:0} N s   /   {2:1} kJ   /   suit {3:1} m/s²", r.Body.linearVelocity.y, pNs, ekKJ, gMs2);
             else if (Mathf.Abs(x-game.GlassX)<6f || Mathf.Abs(x-91.5f)<5f || Mathf.Abs(x-123.5f)<5f)
             {
                 float needed = x < 60 ? 2.4f : 5f;
@@ -1015,7 +1023,7 @@ namespace KineticShadow.Escape
             else
             {
                 physicsReadout.color = Muted;
-                physicsReadout.SetText("{0:0} m TO EXIT    /    [C] DASH {1:1} s", Mathf.Max(0, EscapeGame.Finish-x), r.DashRemaining);
+                physicsReadout.SetText("{0:0} m TO EXIT    /    [C] DASH {1:1} s", Mathf.Max(0, game.LevelEnd-x), r.DashRemaining);
             }
 
             if (fallWarning)
@@ -1033,12 +1041,14 @@ namespace KineticShadow.Escape
 
             health.SetText("CORE {0} / 3", r.Integrity);
             health.color = r.Integrity <= 1 ? Art.Signal : White;
-            if (game.Practice) gap.text = "PRACTICE";
+            if (game.Level==4) gap.SetText("BLACKOUT   {0:1} m",Mathf.Max(0,game.SafetyMargin));
+            else if (game.Level==0) gap.text="TRAINING";
+            else if (game.Practice) gap.text = "PRACTICE";
             else if (game.director.Inbound) gap.text = "INBOUND";
             else if (!game.Pursuit) gap.text = "UNDETECTED";
             else if (game.director.chaser.Dead) gap.text = "HUNTER DOWN";
             else gap.SetText("HUNTER {0:1} m", Mathf.Abs(game.director.Gap));
-            gap.color = game.director.Gap < 4.5f ? Art.Signal : White;
+            gap.color = (game.Level==4 ? game.SafetyMargin<9f : game.director.Gap<4.5f) ? Art.Signal : White;
             if (displayedWeapon != game.weapon)
             {
                 displayedWeapon = game.weapon;
@@ -1078,17 +1088,17 @@ namespace KineticShadow.Escape
                 focusData.SetText(focus.IsBolt ? "BOLT    /    {0:2} s to impact    /    Move {1:2} m vertically" :
                     "STRIKE    /    {0:2} s to impact    /    Move {1:2} m vertically",focus.Eta,Mathf.Abs(focus.Shift));
                 focusAction.text = focus.Early ? "Too early. Wait for green." :
-                    focus.Ready ? (focus.IsBolt ? "F    /    REDIRECT NOW" : "F    /    COUNTER NOW") :
+                    focus.Ready ? (focus.IsBolt ? (game.Reserve ? "F    /    REDIRECT NOW" : "F   Redirect     /     G   Store dash") : "F    /    COUNTER NOW") :
                     focus.Shift<0 ? "S to duck    /    F when the marker reaches green" :
                     r.Grounded ? "Space to jump    /    F when the marker reaches green" : "F when the marker reaches green";
                 focusAction.color = focus.Ready ? Art.SafeGreen : White;
                 meterFill.rectTransform.anchoredPosition = new Vector2(54+876*Mathf.Clamp01(focus.Eta/.32f),-69);
                 fallWarning.text = "";
             }
-            bannerText.text = game.Ending ? "SIGNAL SECURED    /    SPINE DELIVERED" :
+            bannerText.text = game.Ending ? (game.Story ? "RELAY ONLINE" : "SIGNAL SECURED    /    SPINE DELIVERED") :
                 game.Editing || focusing ? "" : game.RecentCue ?? Course.Titles[game.Area];
             prompt.text = game.Editing ? (game.selectedPlatform.IsLauncher
-                ? "Drag Rise left or use arrow keys. Green earns a boost."
+                ? "Left shortens rise. Green boosts. Cyan stores a dash."
                 : "Adjust the platform, then press Space to resume.")
                 : focusing || game.Ending || !game.Guidance ? ""
                 : x >= 145 ? Course.Hint(x)
@@ -1097,7 +1107,7 @@ namespace KineticShadow.Escape
                 : x < game.FirstEdge ? "Release S. Hold Space at the edge."
                 : x < game.FirstEdge+7f ? "Fire behind you for a boost, or dash with C."
                 : x < game.GlassX ? "Dash with C to break the glass."
-                : x < 48 ? (game.Practice ? "Practice mode. No pursuit." : "Hunter active. Use Shift for your implant.")
+                : x < 48 ? (game.Level==0 ? "Field ahead. Tune your flight distance." : game.Practice ? "Practice mode. No pursuit." : "Hunter active. Use Shift for your implant.")
                 : x < 55 ? "Run through the purple field to launch."
                 : x < 73 ? "Hold S before landing to roll."
                 : x < 84 ? "Jump onto the purple rail for speed."
@@ -1106,7 +1116,7 @@ namespace KineticShadow.Escape
                 : x < 112 ? "Hold S to slide."
                 : x < 125 ? "Hold Space at the ramp. C breaks glass."
                 : x < 134 ? "Slide under the gate with S."
-                : "Jump the shield and reach the beacon.";
+                : "Reach the relay on the next roof.";
             for (int s = 0; s < 2; s++)
             {
                 int idx = s == 0 ? game.implantA : game.implantB;
@@ -1117,6 +1127,7 @@ namespace KineticShadow.Escape
                 if (slotIcons[s]) slotIcons[s].color = live ? Art.Signal : (r.core.Charge(idx) >= 0.99f ? Art.NeonLavender : Muted);
             }
             energy.rectTransform.localScale = new Vector3(r.core.Energy / 100f, 1, 1);
+            MissionHud(focusing);
             if (Mouse.current != null) PlaceCrosshair(Mouse.current.position.ReadValue());
         }
 

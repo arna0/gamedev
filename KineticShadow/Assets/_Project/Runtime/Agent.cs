@@ -189,6 +189,8 @@ namespace KineticShadow.Escape
             }
 
             float scaledTarget = baseSpeed * ws;
+            if (chase && game.Story)
+                scaledTarget *= Mathf.Lerp(.70f,1.04f,(game.Level-1)/3f);
             Vector2 v = Body.linearVelocity;
             Body.AddForce(Vector2.right * Mathf.Clamp((scaledTarget - v.x) * 11.5f * ws, -48f * ws, 48f * ws));
 

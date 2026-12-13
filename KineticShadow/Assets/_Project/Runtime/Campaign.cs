@@ -1,0 +1,212 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace KineticShadow.Escape
+{
+    public sealed partial class EscapeGame
+    {
+        const string ProgressKey = "KS.relay.unlocked.v1";
+        const int Last = 4;
+        public int Level { get; private set; } = -1;
+        public int Unlocked { get; private set; }
+        public bool Story => Level >= 0;
+        public float LevelStart => Story ? Course.Sectors[Level] : 0;
+        public float LevelEnd => Story && Level<Last ? Course.Sectors[Level+1] : Course.Finish;
+        public float Length => LevelEnd-LevelStart;
+        public int PadCount => Level switch { 0 or 4 => 1, 2 => 2, 1 or 3 => 0, _ => 4 };
+        public static float RealStep => Time.captureDeltaTime>0 ? Time.captureDeltaTime : Time.unscaledDeltaTime;
+        public bool Teaching => Level==0 && Guidance && !skipLessons;
+        public bool LessonPaused { get; private set; }
+        public int Lesson { get; private set; }
+        public bool HighLine { get; private set; }
+        public bool SkipFilm { get; set; }
+        public float Blackout { get; private set; }
+        public float SafetyMargin => Distance-Blackout;
+        bool skipLessons;
+        Transform outage;
+
+        public static readonly string[] Names = {
+            "Borrowed light", "The night shift", "Two live wires", "Last train", "Daybreak"
+        };
+        public static readonly string[] Missions = {
+            "Learn the suit. Reach the first relay without pursuit.",
+            "Slip past the Hunter. Break the foundry glass at 5 kJ.",
+            "Cross both gaps. Choose speed now or store a second dash.",
+            "Escape the patrol. Take the high rail at 446 m for a reserve.",
+            "Stay ahead of the blackout. Carry the spine to the mast."
+        };
+        static readonly string[] Transmission = {
+            "Mara, they cut power to the lower city. The hospital is on its last battery.",
+            "The foundry is still running. They're routing our power to the towers.",
+            "I can hear the generators again. Two circuits are open above the river.",
+            "The last train is carrying patients. The Hunter is following your signal.",
+            "The grid is failing behind you. If the mast goes dark, we lose everyone."
+        };
+        static readonly string[] Reply = {
+            "I took their kinetic spine. Every step I take can wake a relay. Guide me home, Len.",
+            "Then I'll send it back down. Keep the ward on the emergency line.",
+            "A short landing pushes me forward. A long one stores a dash. I can link both.",
+            "I'll lead it over the tracks. Get those people to the shelter.",
+            "Leave the channel open. I want to hear the lights come on."
+        };
+        public static readonly string[] Lessons = {
+            "Hold D to run. Keep holding it through each obstacle.",
+            "Keep D held and hold S to slide under the beam.",
+            "Release S. Hold D and Space to clear the gap.",
+            "Press C to dash. More speed means more energy to break glass."
+        };
+
+        void LoadCampaign()
+        {
+            Unlocked = Application.isBatchMode ? 0 : Mathf.Clamp(PlayerPrefs.GetInt(ProgressKey,0),0,Last);
+        }
+
+        public void StartMission(int index)
+        {
+            if (index<0 || index>Unlocked || index>Last) return;
+            Level=index;
+            Practice=false;
+            skipLessons=false;
+            ResetStage(true);
+        }
+
+        void CompleteMission()
+        {
+            if (!Story) return;
+            Unlocked=Mathf.Max(Unlocked,Mathf.Min(Last,Level+1));
+            if (Application.isBatchMode) return;
+            PlayerPrefs.SetInt(ProgressKey,Unlocked);
+            PlayerPrefs.SetInt("KS.relay.clear."+Level,1);
+            PlayerPrefs.Save();
+        }
+
+        void ResetMissionState()
+        {
+            LessonPaused=false;
+            Lesson=0;
+            if (Retries==0) HighLine=false;
+            Blackout=Checkpoint-16;
+            outage=null;
+            if (Level!=Last) return;
+            outage=Art.Node(stage,"Rolling blackout",Blackout,0);
+            Art.Shape(outage,fx.art.box,-12,0,24,28,Art.Ink,17,0,unlit);
+            Art.Shape(outage,fx.art.box,0,0,.10f,28,Art.Signal,18,0,unlit);
+            Art.Shape(outage,fx.art.glow,0,1,3,15,new Color(1,.08f,.19f,.45f),18,0,unlit);
+        }
+
+        IEnumerator BeginMission()
+        {
+            InIntro=true;
+            runner.ReadKeyboard=false;
+            runner.Body.simulated=false;
+            runner.IntroCrouching=true;
+            yield return Cinematic(false);
+            runner.IntroCrouching=false;
+            runner.Body.simulated=true;
+            InIntro=false;
+            Playing=true;
+            runner.ReadKeyboard=true;
+            SnapCamera();
+            ui.Show(UIManager.Page.Run);
+            if (Teaching) BeginLesson();
+            else Cue(Missions[Level],3.4f);
+            introRoutine=null;
+        }
+
+        IEnumerator Cinematic(bool epilogue)
+        {
+            SkipFilm=false;
+            ui.Show(UIManager.Page.Film);
+            float x=runner.Body.position.x;
+            for (int shot=0;shot<2 && !SkipFilm;shot++)
+            {
+                string line = epilogue
+                    ? (shot==0 ? "Mara? The ventilators are back. I can see the river from the ward." :
+                                  "Keep the spine connected. From now on, the city runs on all of us.")
+                    : shot==0 ? Transmission[Level] : Reply[Level];
+                ui.FrameFilm(epilogue ? "First light" : Names[Level],shot==0 ? "Len" : "Mara",line,
+                    epilogue ? "All five relays online" : Missions[Level]);
+                if (shot==0) audioFx.PlayTune(); else audioFx.PlayUI();
+                float duration=Mathf.Max(3.2f,line.Length*.051f);
+                for(float t=0;t<duration && !SkipFilm;t+=RealStep)
+                {
+                    var k=Keyboard.current;
+                    if (k!=null && (k.escapeKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame))
+                        SkipFilm=true;
+                    if (k!=null && k.spaceKey.wasPressedThisFrame) break;
+                    float u=ReducedFX ? .5f : Mathf.SmoothStep(0,1,t/duration);
+                    float dx=shot==0 ? Mathf.Lerp(6,2,u) : Mathf.Lerp(1.6f,.8f,u);
+                    view.transform.position=new Vector3(x+(epilogue ? -dx : dx),
+                        runner.Body.position.y+(shot==0 ? 1.21f : .38f),-10);
+                    view.orthographicSize=shot==0 ? 5.1f-u : 3.3f-.65f*u;
+                    if (epilogue) city.LightMast(shot==0 ? u : 1);
+                    yield return null;
+                }
+                yield return null;
+            }
+            if (epilogue) city.LightMast(1);
+        }
+
+        void BeginLesson()
+        {
+            LessonPaused=true;
+            clock.Freeze(true);
+            audioFx.PlayUI();
+        }
+
+        public void SkipLessons()
+        {
+            skipLessons=true;
+            LessonPaused=false;
+            clock.Freeze(false);
+            Cue("Training skipped. Esc pauses the run.");
+        }
+
+        void ReadLesson(Keyboard k)
+        {
+            if(k==null) return;
+            if(k.escapeKey.wasPressedThisFrame) { Pause(!Paused); return; }
+            if(Paused) return;
+            if(k.enterKey.wasPressedThisFrame) { SkipLessons(); return; }
+            bool forward=k.dKey.isPressed || k.rightArrowKey.isPressed;
+            bool low=k.sKey.isPressed || k.downArrowKey.isPressed;
+            bool jump=k.spaceKey.isPressed || k.wKey.isPressed || k.upArrowKey.isPressed;
+            bool dash=k.cKey.isPressed || k.leftCtrlKey.isPressed;
+            if (!forward || (Lesson==1 && !low) || (Lesson==2 && (!jump || low)) || (Lesson==3 && !dash)) return;
+            CompleteLesson();
+        }
+
+        public void CompleteLesson()
+        {
+            if (!LessonPaused || Paused) return;
+            LessonPaused=false;
+            clock.Freeze(false);
+            selectionFrame=Time.frameCount;
+            runner.InputMove(1,Lesson==2,Lesson==1,Lesson==1,Lesson==3,Lesson==2);
+            Lesson++;
+            audioFx.PlayTune();
+        }
+
+        public void RideExpress()
+        {
+            if(Level!=3 || HighLine) return;
+            HighLine=true;
+            BankDash();
+        }
+
+        void TickMission()
+        {
+            if (Teaching && ((Lesson==1 && Distance>=9f) ||
+                (Lesson==2 && Distance>=FirstEdge-1f) || (Lesson==3 && Distance>=GlassX-2.7f)))
+            {
+                BeginLesson();
+                return;
+            }
+            if (Level!=Last || Won) return;
+            Blackout+=7.4f*Time.deltaTime;
+            outage.localPosition=new Vector3(Blackout,0);
+            if (SafetyMargin<=0) FinishRun("BLACKOUT");
+        }
+    }
+}

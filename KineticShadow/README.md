@@ -2,7 +2,9 @@
 
 ## Play
 
-Use a desktop keyboard and mouse. The first roof is safe while you learn the controls. Cross the first glass barrier to start the pursuit and reach the purple beacon at 640 m.
+Use a desktop keyboard and mouse. Choose Story to help Mara restore power to a hospital through five relays. Full Run keeps the continuous 640 m chase, and Practice removes enemy pursuit.
+
+**Windows offline build** Extract the entire Windows zip to a writable folder. Open `KineticShadow.exe` and keep its adjacent data folder and libraries in place.
 
 **From a packaged WebGL build** install Node.js 22 or later, extract the entire folder, then run `Play Unity.cmd` on Windows or `node serve.mjs` on other systems. Visit [the local player](http://127.0.0.1:8080/). Keep the terminal open until you finish. The server supplies gzip and WebAssembly headers. Opening the HTML directly will fail.
 
@@ -10,10 +12,12 @@ Use a desktop keyboard and mouse. The first roof is safe while you learn the con
 
 | Control | Action |
 | --- | --- |
+| Space during a film / Enter | Next line / skip the film. Enter on a lesson skips the remaining lessons. |
+| G during a bolt warning | On green, absorb the bolt to store a second dash if the reserve is empty. |
 | A / D or left / right | Run and brake |
 | Hold Space, W or up | Full jump. Release early for a short hop. Jump while sliding to launch or against a wall to kick away. |
 | S or down | Slide. Hold before landing for a roll. |
-| C or left Ctrl | Dash |
+| C or left Ctrl | Dash. Press again during cooldown to spend a stored dash. |
 | Mouse and left click | Aim and fire. The recoil moves you opposite the aim direction. |
 | F or right click | Melee and short parry. During a close-up, wait for green to redirect a bolt or counter a strike. |
 | Q | Cycle the five available tools |
@@ -27,9 +31,21 @@ Use a desktop keyboard and mouse. The first roof is safe while you learn the con
 | Esc | Close editor, pause or resume, back from menus |
 | R | Retry from a checkpoint, or start a new run after success |
 
+## Story and levels
+
+Choose Chapters to replay an unlocked level. The campaign saves the highest unlocked chapter locally. Continue starts that chapter from the beginning. Enter on a successful result advances, and R replays the level. Each district has separate best times. A checkpoint retry within a mission keeps the run clock and score.
+
+1. **Borrowed light** teaches D, S, Space and C. Keep D held as you follow each prompt. The world waits for the requested input. Turn hints off in Settings for an uninterrupted lesson-free replay.
+2. **The night shift** introduces a slower Hunter, industrial hazards and glass. Build speed to pass through reinforced panes.
+3. **Two live wires** requires two launches. Green gives 6 m/s on landing. Cyan stores a spare dash. A suggested launch with H does not earn a reward.
+4. **Last train** offers a high rail near 446 m with a reserve reward, or a street route through the patrol.
+5. **Daybreak** brings the Hunter to full speed and adds a moving blackout. Keep the displayed distance above zero. On retry it starts 16 m behind the checkpoint.
+
+The suit can hold one spare dash at a time. The reserve indicator disappears when you use it. The field preview estimates the landing, and the final reward depends on actual contact.
+
 ## Route and timing
 
-**Practice** keeps the obstacles, removes pursuit and excludes the run from personal records. Settings include guidance, reduced effects, rain, camera shake and sound. Guidance briefly slows the first slide, jump and barrier approach.
+**Practice** keeps the obstacles, removes pursuit and excludes the run from personal records. Settings include hints, rain, camera shake and sound. Low FX caps playback at 30 fps, disables post-processing, rain and camera shake, and reduces particle effects. Guidance briefly slows the first slide, jump and barrier approach.
 
 | Section | Distance | Look for |
 | --- | --- | --- |
@@ -54,7 +70,7 @@ The source project stores a stereo PCM WAV as `Assets/_Project/Resources/NightCi
 - One world unit is one metre. The runner's 1.2 engine mass units represent 72 kg. The anchor multiplies that by ten. Recoil speed is the configured impulse divided by current mass.
 - Each district sets world gravity to 9.81, 7.85 or 12.26 m/s². Normal runner gravity is 3.1 times the district value for short parkour jumps. Dash, wall contact, the anchor and rails modify movement. Gap labels estimate a held, level jump from the lip without steering.
 - A pane compares incoming motion with its threshold using `mass × speed² / 2000` in kJ. Special moves and shockwaves can also break glass. On a roll the outgoing horizontal speed is `sqrt(vx² + 0.85 × fallSpeed²)` before friction.
-- The purple field uses a three-key displacement curve. Its sampled forward peak speed during the rise drives the launch along a fixed track, capped at 28 m/s. The preview includes the discrete gravity step and assumes a level takeoff. Extra impulses, a higher takeoff or an obstacle can change the landing.
+- The purple field uses a three-key displacement curve. Its sampled forward peak speed during the rise drives the launch along a fixed track, capped at 30.5 m/s. The preview includes the discrete gravity step and assumes a level takeoff. Extra impulses, a higher takeoff or an obstacle can change the landing.
 - Slipstream slows enemies, hostile projectiles and moving platforms toward 12% while the runner keeps control. Curve editing pauses simulation. The run clock excludes editing and pauses and carries over between checkpoint retries.
 
 ## Build and verify
@@ -65,7 +81,9 @@ In Unity Hub install WebGL support for the editor above. Close the project in th
 .\Test-Extraction.ps1 -Build
 ```
 
-Omit `-Build` to run only Play Mode checks. Add `-Soak` for 20 consecutive scripted runs across the three districts. Add `-RecordCourse` to capture the first scripted run at 30 frames per second in `Builds/Footage`. The editor mixes the music, wind and actual effect triggers into `mix.wav` alongside the frames. To make an MP4 with FFmpeg, start with an empty footage directory and run the following after recording.
+Run `.\Build-Windows.ps1` for the standalone x64 build on a Windows editor with desktop support. It packages under `Builds`.
+
+The test script covers the five story chapters in all three gravity settings. Omit `-Build` to run only Play Mode checks. Add `-Soak` for 20 consecutive scripted runs across the three districts. Add `-RecordCourse` to capture the first scripted run at 30 frames per second in `Builds/Footage`. The editor mixes the music, wind and actual effect triggers into `mix.wav` alongside the frames. To make an MP4 with FFmpeg, start with an empty footage directory and run the following after recording.
 
 ```powershell
 ffmpeg -framerate 30 -i Builds/Footage/%05d.jpg -i Builds/Footage/mix.wav -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest Builds/Kinetic-Run.mp4

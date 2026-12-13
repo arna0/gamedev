@@ -151,7 +151,7 @@ namespace KineticShadow.Escape
             wind=music=effects=null;
         }
 
-        static void Record(EscapeGame g)
+        static void Record(EscapeGame g, string still=null)
         {
             const int w=960,h=540;
             var canvas=g.ui.GetComponentInChildren<Canvas>();
@@ -178,6 +178,11 @@ namespace KineticShadow.Escape
                 RenderTexture.active=target;
                 texture.ReadPixels(new Rect(0,0,w,h),0,0,false);
                 System.IO.Directory.CreateDirectory("Builds/Footage");
+                if(still!=null)
+                {
+                    System.IO.File.WriteAllBytes($"Logs/{still}.jpg",texture.EncodeToJPG(92));
+                    return;
+                }
                 CaptureMix(g.audioFx);
                 System.IO.File.WriteAllBytes($"Builds/Footage/{captureIndex++:D5}.jpg", texture.EncodeToJPG(90));
             }
@@ -197,7 +202,7 @@ namespace KineticShadow.Escape
         static IEnumerator Suite(EscapeGame g)
         {
             yield return null;
-            Check(g.ui.Current==UIManager.Page.Main && g.ui.GetComponentsInChildren<Button>().Length==7,"Seven live menu actions including practice");
+            Check(g.ui.Current==UIManager.Page.Main && g.ui.GetComponentsInChildren<Button>().Length==9,"Menu includes story, chapters, full run and practice");
             Check(g.view.GetUniversalAdditionalCameraData().scriptableRenderer.GetType().Name=="Renderer2D","2D renderer");
             Check(g.view.GetComponent<AudioListener>() && g.audioFx.Enabled,"Listener and synth enabled");
             var score=g.audioFx.GetComponents<AudioSource>().SingleOrDefault(a=>a.clip && a.clip.name=="NightCircuit");
@@ -210,6 +215,10 @@ namespace KineticShadow.Escape
                 yield return null;
                 Check(g.ui.GetComponentsInChildren<Button>().Length>=3,"Panel "+page);
             }
+            g.ui.Show(UIManager.Page.Chapters);
+            Check(g.ui.GetComponentsInChildren<Button>().Length==2,"Fresh profile has only the tutorial and back available");
+            g.StartMission(3);
+            Check(!g.Story,"Locked level cannot be started");
             g.ResetStage(true);
             Check(g.InIntro && !g.Active, "Opening transition");
             for(int j=0;j<240 && !g.Active;j++) yield return null;
@@ -391,21 +400,67 @@ namespace KineticShadow.Escape
             Check(g.reflex.Ready && !g.reflex.IsBolt,"Melee strike forecasts contact");
             r.combat.Melee();
             Check(striker && striker.Dead && r.Integrity==3,"Timed close counter");
+            g.Retry();
+            r=g.runner;
+            r.ReadKeyboard=false;
+            for(int j=0;j<8;j++) yield return null;
+            var incoming=KineticBolt.Spawn(g,r.Body.position+new Vector2(5,.35f),Vector2.left,Shot.Hostile,null);
+            for(int j=0;j<100 && !g.reflex.Ready;j++) yield return null;
+            Check(g.reflex.Capture() && !incoming.Hostile && g.Reserve,"Timed capture stores a dash");
+            r.InputMove(1,false,false,false,true);
+            Check(g.Reserve,"Normal dash keeps the reserve");
+            r.InputMove(1,false,false,false,true);
+            Check(!g.Reserve,"Second dash spends the reserve");
+            g.ResetStage(false);
+            Check(g.Unlocked==0 && !g.Reserve,"Practice did not progress story");
+            g.StartMission(0);
+            g.SkipFilm=true;
+            for(int j=0;j<45 && !g.LessonPaused;j++) yield return null;
+            Check(g.LessonPaused && g.Lesson==0 && Time.timeScale==0,"Tutorial waits for movement");
+            g.Pause(true);
+            g.Pause(false);
+            Check(Time.timeScale==0,"Resume preserves the active lesson");
+            g.SkipLessons();
+            Check(g.Active && !g.Teaching,"Lessons can be skipped");
             g.ResetStage(false);
             bool record = Array.IndexOf(Environment.GetCommandLineArgs(),"-recordCourse")>=0;
             captureIndex=0;
             int completed=0;
             int runs=Array.IndexOf(Environment.GetCommandLineArgs(),"-soak")>=0 ? 20 : 3;
             Time.captureDeltaTime=1f/30;
-            g.Guidance=false;
-            for(int run=0;run<runs;run++)
+            for(int run=-15;run<runs;run++)
             {
-                int sector=run%3;
+                bool campaign=run<0;
+                int chapter=(run+15)%5;
+                int sector=campaign ? (run+15)/5 : run%3;
                 g.sector=sector;
+                g.Guidance=campaign;
                 g.weapon=1;
-                g.ResetStage(true);
-                for(int j=0;j<240 && !g.Active;j++) yield return null;
-                if (!g.Active) g.Retry();
+                if(campaign)
+                {
+                    g.StartMission(chapter);
+                    Check(g.Level==chapter && g.InIntro && g.ui.Current==UIManager.Page.Film,"Chapter film "+chapter);
+                    for(int j=0;j<480 && !g.Playing;j++)
+                    {
+                        if(j==48 && sector==0) Record(g,$"story{chapter+1}");
+                        yield return null;
+                    }
+                    Check(g.Playing && Mathf.Abs(g.Distance-g.LevelStart)<.2f,$"Correct mission start {chapter+1} at {g.Distance:F1} (goal {g.LevelStart:F1})");
+                    if(chapter==4)
+                    {
+                        for(int j=0;j<120 && g.Playing;j++) yield return null;
+                        Check(!g.Playing && g.ui.result=="BLACKOUT","Blackout catches a stationary runner");
+                        g.Retry();
+                        Check(g.Active && g.SafetyMargin>15,"Retry restores a safe lead");
+                    }
+                }
+                else
+                {
+                    if(run==0) g.ResetStage(false);
+                    g.ResetStage(true);
+                    for(int j=0;j<240 && !g.Active;j++) yield return null;
+                    if (!g.Active) g.Retry();
+                }
                 r=g.runner;
                 r.ReadKeyboard=false;
                 if (record && run==0)
@@ -419,12 +474,26 @@ namespace KineticShadow.Escape
                 }
                 int last=-1;
                 float launchAt=0, landedAt=0, prediction=0;
-                bool jumped=false, shot=false, edited=false, slid=false, slick=false, grip=false;
+                bool jumped=campaign && chapter>0, shot=jumped, edited=false, slid=false, slick=false, grip=false;
                 int launches=0;
                 for(int frame=0;frame<3800 && g.Playing;frame++)
                 {
                     if(record && run==0) Record(g);
-                    if(g.Ending) {yield return null;continue;}
+                    if(g.Ending)
+                    {
+                        if(g.Level==4 && sector==0 && frame%120==0 && g.ui.Current==UIManager.Page.Film)
+                            Record(g,"epilogue");
+                        yield return null;
+                        continue;
+                    }
+                    if(g.LessonPaused)
+                    {
+                        Check(Time.timeScale==0 && !g.Pursuit,"Safe tutorial step "+g.Lesson);
+                        if(sector==0) Record(g,$"lesson{g.Lesson}");
+                        g.CompleteLesson();
+                        yield return null;
+                        continue;
+                    }
                     if(g.Editing)
                     {
                         var pad=g.selectedPlatform;
@@ -436,7 +505,16 @@ namespace KineticShadow.Escape
                         Check(Time.timeScale==0 && pad==g.NextField && !pad.ClearsGap,"Short arc previews in stopped time");
                         g.ApplyCurve();
                         Check(g.Editing && !pad.ClearsGap,"Space cannot solve an invalid arc");
-                        if (launches==1 && run%2==0) g.Assist();
+                        if (campaign && chapter==2 && launches==0)
+                        {
+                            for(int step=400;step>=100;step--)
+                            {
+                                pad.SetMiddleKeyframe(step*.001f,1);
+                                if(Mathf.Abs(pad.Range-pad.Gap-5.5f)<.32f) break;
+                            }
+                            Check(pad.ReserveBand && !pad.Assisted,"Cyan landing selectable "+sector);
+                        }
+                        else if (launches==1 && run%2==0) g.Assist();
                         else
                         {
                             // Use the public slider inputs. Sweep the rise time until we reach the target band.
@@ -470,6 +548,7 @@ namespace KineticShadow.Escape
                     bool slide=x>10 && x<16 || x>106 && x<112 || x>129 && x<134;
                     bool jump=!jumped && x>=g.FirstEdge-.8f;
                     jumped|=jump;
+                    if (campaign && chapter==3 && r.Grounded && x>433 && x<(sector==1 ? 441 : 435)) jump=true;
                     jump|=r.Grounded && (x>84+offset && x<87+offset || x>115+offset && x<118+offset);
                     bool dash=x>88+offset && x<92 || x>120 && x<124 || x>137 && x<141;
                     if (x>89 && x<92 || x>121 && x<124) r.combat.Melee();
@@ -498,6 +577,21 @@ namespace KineticShadow.Escape
                 }
                 if (record && run==0) FinishCapture(g.audioFx);
                 Debug.Log($"FINISH {sector} pads={launches} landings={g.Landings} time={g.RunSeconds:F1} hits={g.Hits} returns={g.reflex.Returns} {r.Body.position} {g.ui.result} slide {slid} materials {slick}/{grip} shot {shot} edit {edited} estimated {prediction:F2} actual {landedAt-launchAt:F2}");
+                if(campaign)
+                {
+                    if(sector==0)
+                    {
+                        for(int j=0;j<24;j++) yield return null;
+                        Record(g,$"outcome{chapter+1}");
+                    }
+                    Check(g.Won && launches==g.PadCount && g.ui.Current==UIManager.Page.Result && g.Unlocked==(sector==0 ? Mathf.Min(4,chapter+1) : 4),
+                        $"Chapter {chapter+1} completed at {g.Distance:F1} with {launches} launches and next unlock");
+                    if(chapter==2) Check(g.Banks>=1,"Long landing earns a reserve in sector "+sector);
+                    if(chapter==3) Check(g.HighLine && g.Banks==1,"Riding the high rail earns one reserve in sector "+sector);
+                    if(chapter==0) Check(g.Lesson==4 && !g.Pursuit,"Tutorial completed safely");
+                    if(!g.Won) yield break;
+                    continue;
+                }
                 if(g.Won && launches==4 && g.ui.Current==UIManager.Page.Result && !g.Practice && slid && slick && grip && shot && edited
                     && Mathf.Abs(landedAt-launchAt-prediction)<1.2f)
                     completed++;

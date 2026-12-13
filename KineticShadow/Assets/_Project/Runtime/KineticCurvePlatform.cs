@@ -36,9 +36,12 @@ namespace KineticShadow.Escape
         public float Landing => startPos.x + Gap;
         public float Target => Landing + 2.5f;
         public bool Assisted { get; private set; }
+        // Long landings trade the immediate impulse for a reserve dash.
+        public float ReserveTarget => Landing + 5.5f;
+        public bool ReserveBand => Mathf.Abs(Range-Gap-5.5f) <= .95f;
         public bool Bullseye => Mathf.Abs(Range - Gap - 2.5f) <= 1f;
         public void Skip() { Released = true; }
-        public Vector2 LaunchVelocity => (endPos - startPos).normalized * Mathf.Min(28f, PeakVelocityMs);
+        public Vector2 LaunchVelocity => (endPos - startPos).normalized * Mathf.Min(30.5f, PeakVelocityMs);
         public float Range => LaunchVelocity.x * Mathf.Max(0f,
             2f * LaunchVelocity.y / (-Physics2D.gravity.y * KineticRunner.Gravity) - 0.02f);
         public bool ClearsGap => Range >= Gap + 0.5f;
@@ -79,7 +82,7 @@ namespace KineticShadow.Escape
             if (!preview) return;
             preview.positionCount = 41;
             preview.enabled = Selected && !Released;
-            preview.startColor = preview.endColor = Bullseye ? Art.SafeGreen : ClearsGap ? Art.NeonLavender : Art.Signal;
+            preview.startColor = preview.endColor = ReserveBand ? Color.cyan : Bullseye ? Art.SafeGreen : ClearsGap ? Art.NeonLavender : Art.Signal;
             var v = LaunchVelocity;
             var origin = new Vector2(startPos.x, 0.92f);
             for (int i = 0; i < preview.positionCount; ++i)

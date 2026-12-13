@@ -141,7 +141,7 @@ namespace KineticShadow.Escape
                 if (scoreStarted) StopScore();
                 return;
             }
-            if (game.Paused)
+            if (game.Paused || game.LessonPaused)
             {
                 if (scoreStarted && !scorePaused)
                 {
@@ -153,6 +153,8 @@ namespace KineticShadow.Escape
             // Start on the downbeat at the selected mix level, even if the
             // first frame follows a long pause or a short batch-mode frame.
             float level = game.reflex.Live ? .095f : game.Editing || game.clock.Slow ? .19f : .36f;
+            if(game.Story && !game.reflex.Live && !game.Editing && !game.clock.Slow)
+                level = game.Level==0 ? .25f : game.Level==4 ? .42f : game.Pursuit ? .36f : .27f;
             if (!scoreStarted)
             {
                 music.volume = level;

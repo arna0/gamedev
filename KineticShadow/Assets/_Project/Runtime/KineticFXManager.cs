@@ -46,7 +46,7 @@ namespace KineticShadow.Escape
         {
             get
             {
-                if (!game || !game.shake || trauma <= 0.001f) return Vector3.zero;
+                if (!game || !game.shake || game.ReducedFX || trauma <= 0.001f) return Vector3.zero;
                 float t = trauma * trauma;
                 float n = Time.unscaledTime * 42f;
                 float x = (Mathf.PerlinNoise(n, 0.3f) - 0.5f) * 0.58f * t + shakeDir.x * t * 0.16f;
@@ -195,6 +195,7 @@ namespace KineticShadow.Escape
             sparkSystem = go.AddComponent<ParticleSystem>();
             sparkSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = sparkSystem.main;
+            main.useUnscaledTime=true;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.18f, 0.42f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(4.5f, 13.5f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.035f, 0.075f);
@@ -323,7 +324,7 @@ namespace KineticShadow.Escape
 
         void Update()
         {
-            float dt = Time.unscaledDeltaTime;
+            float dt = EscapeGame.RealStep;
             trauma = Mathf.MoveTowards(trauma, 0f, dt * 2.4f);
             pulse = Mathf.MoveTowards(pulse, 0f, dt * 5.8f);
             sandevistanPulse = Mathf.MoveTowards(sandevistanPulse, 0f, dt * 3.0f);

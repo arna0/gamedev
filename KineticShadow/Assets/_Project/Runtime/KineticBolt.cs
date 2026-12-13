@@ -89,6 +89,7 @@ namespace KineticShadow.Escape
             }
         }
 
+        public void Absorb() { if (Hostile) Consume(); }
         void Consume() { spent = true; Destroy(gameObject); }
 
         void OnTriggerEnter2D(Collider2D hit)

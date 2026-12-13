@@ -18,6 +18,6 @@ $out = Join-Path $PSScriptRoot "Builds/KineticShadow-$stamp"
 $assets = Join-Path $out 'Builds/WebGL'
 New-Item -ItemType Directory -Path $assets -Force | Out-Null
 Copy-Item -LiteralPath "$build/index.html","$build/Build" -Destination $assets -Recurse
-Copy-Item -LiteralPath 'Play Unity.cmd','serve.mjs','README.md','DEMO.md','test-webgl.mjs' -Destination $out
+Copy-Item -LiteralPath 'Play Unity.cmd','serve.mjs','README.md','DEMO.md','PLAYTEST.md','CREDITS.md','Jury.pdf','test-webgl.mjs' -Destination $out
 Compress-Archive -Path "$out/*" -DestinationPath "$out.zip" -CompressionLevel Fastest
 Get-FileHash -Algorithm SHA256 -LiteralPath "$out.zip" | Format-List

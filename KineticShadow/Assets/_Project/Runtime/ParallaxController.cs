@@ -6,7 +6,7 @@ namespace KineticShadow.Escape
     /// <summary>
     /// Three districts share an extraction route with different gravity and gap widths.
     /// </summary>
-    public sealed class ParallaxController : MonoBehaviour
+    public sealed partial class ParallaxController : MonoBehaviour
     {
         public float SectorGravityMs2 { get; private set; } = 9.81f;
 
@@ -395,6 +395,7 @@ namespace KineticShadow.Escape
             KineticProp.Spawn(game, t, new Vector2(93.5f, 0.65f), new Vector2(0.72f, 1.05f), 1.5f, true);
             KineticPendulum.Spawn(game, t, 96.5f, 5.75f, 3.2f);
             BuildExtension(t);
+            BuildLandmarks(t);
         }
 
         void BuildExtension(Transform t)
@@ -443,7 +444,9 @@ namespace KineticShadow.Escape
             {
                 Rect(t,pad.Target,.025f,2.5f,.06f,Art.SafeGreen,5);
                 Art.Shape(t,art.glow,pad.Target,0,3,1.2f,Art.SafeGreen * .55f,3);
-                WorldMeasureTag(t,pad.Target,-.92f,"PRECISION   +6 m/s",Art.SafeGreen);
+                WorldMeasureTag(t,pad.Target,-.92f,"+6 m/s",Art.SafeGreen);
+                Rect(t,pad.ReserveTarget,.025f,2.5f,.06f,Color.cyan,5);
+                WorldMeasureTag(t,pad.ReserveTarget,-.92f,"DASH",Color.cyan);
             }
 
             foreach (float x in Course.Gates)
@@ -460,7 +463,10 @@ namespace KineticShadow.Escape
 
             // The high line bypasses the service floor and a patrol.
             Catwalk(t,234,2.38f,7);
-            Catwalk(t,446,2.35f,15);
+            // The lower gravity in Civic Heights extends the preceding jump.
+            // Leave a second takeoff zone before the express platform.
+            if (game.sector==1) Catwalk(t,449,2.35f,9);
+            else Catwalk(t,446,2.35f,15);
             Catwalk(t,583,2.35f,7);
             foreach (float x in new[]{154f,192,250,334,393,460,540,635})
             {
@@ -531,6 +537,7 @@ namespace KineticShadow.Escape
             var c = game.view.transform.position;
             float ws = game && game.clock ? game.clock.WorldTimeScale : 1f;
             worldTime += Time.deltaTime * ws;
+            AnimateLandmarks();
 
             sky.position = new Vector3(c.x, c.y, 0);
             far.position = new Vector3(c.x - 21f * Mathf.Sin(c.x * .0043f), c.y * 0.82f, 0);
@@ -546,7 +553,8 @@ namespace KineticShadow.Escape
             rain.transform.position = new Vector3(c.x, c.y + 6f, 0);
             var main = rain.main;
             main.simulationSpeed = Mathf.Lerp(0.08f, 1f, ws);
-            if (game.rain != rain.gameObject.activeSelf) rain.gameObject.SetActive(game.rain);
+            bool rainy=game.rain && !game.ReducedFX;
+            if (rainy != rain.gameObject.activeSelf) rain.gameObject.SetActive(rainy);
         }
     }
 }
