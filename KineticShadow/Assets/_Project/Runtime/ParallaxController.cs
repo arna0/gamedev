@@ -445,8 +445,8 @@ namespace KineticShadow.Escape
             {
                 Rect(t,pad.Target,.025f,2.5f,.06f,Art.SafeGreen,5);
                 Art.Shape(t,art.glow,pad.Target,0,3,1.2f,Art.SafeGreen * .55f,3);
-                WorldMeasureTag(t,pad.Target,-.92f,"+6 m/s",Art.SafeGreen);
-                Rect(t,pad.ReserveTarget,.025f,2.5f,.06f,Color.cyan,5);
+                WorldMeasureTag(t,pad.Target,-.92f,"BOOST +6",Art.SafeGreen);
+                for(int j=-2;j<=2;j++) Rect(t,pad.ReserveTarget+j*.5f,.025f,.36f,.10f,Color.cyan,5);
                 WorldMeasureTag(t,pad.ReserveTarget,-.92f,"DASH",Color.cyan);
             }
 
@@ -460,7 +460,7 @@ namespace KineticShadow.Escape
             foreach (float x in Course.Panes)
                 Block(t,"ReinforcedGlass",x,1.55f,.18f,3.1f,Layers.Destructible,5);
             foreach (float x in Course.Rails)
-                MagneticAcceleratorRail.Spawn(game,t,x,2.65f, x==446 ? 21f : 10f);
+                MagneticAcceleratorRail.Spawn(game,t,x,2.65f, x==446 ? 21f : 10f,x==446 ? RailRole.Express : RailRole.Standard);
 
             // The high line bypasses the service floor and a patrol.
             Catwalk(t,234,2.38f,7);

@@ -542,6 +542,7 @@ namespace KineticShadow.Escape
                     break;
 
                 case Page.Settings:
+                    PaceLink(page,565);
                     Link("Hints    " + (game.Guidance ? "ON" : "OFF"), 440, () => { game.Guidance = !game.Guidance; game.SaveComfort(); Show(page); }, game.Guidance, 28);
                     Link("Low FX    " + (game.ReducedFX ? "ON" : "OFF"), 502, () => { game.ReducedFX = !game.ReducedFX; game.ApplyQuality(); game.SaveComfort(); Show(page); }, game.ReducedFX, 28);
                     Link("Rain    " + (game.rain ? "ON" : "OFF"), 246, () => { game.rain = !game.rain; game.SaveComfort(); Show(page); }, game.rain, 28);
@@ -557,11 +558,14 @@ namespace KineticShadow.Escape
                         "Tab             Edit platform motion\n" +
                         "LMB / F / Q     Fire (recoil), Melee, Cycle weapon\n" +
                         "R   Retry    /    T   Physics    /    H   Assist    /    P   FPS",
-                        66, 580, 548, 350, 18, White);
+                        66, 633, 548, 300, 18, White);
                     break;
 
                 case Page.Pause:
-                    WrappedLabel(panel,"Duck or jump clear. On green, F counters. G stores a bolt as a spare dash. Use C twice to spend it.",66,530,412,154,23,White);
+                    PaceLink(page,470);
+                    WrappedLabel(panel,game.Relaxed
+                        ? "Relaxed gives you more time. Tap F during a close-up to counter, or G to store a bolt.\n\nPress T during play for detailed stats."
+                        : "Classic uses full speed. Press F on green to counter, or G to store a bolt.\n\nPress T during play for detailed stats.",66,575,433,315,23,White);
                     Link("RESUME", 310, () => game.Pause(false), true, 32);
                     Link("RESTART", 390, () => game.ResetStage(true), false, 32);
                     break;
@@ -572,14 +576,14 @@ namespace KineticShadow.Escape
                     if (game.Won)
                     {
                         Label("SPINE DELIVERED    /    "+game.Rank,66,202,450,56,27,Art.SafeGreen,true);
-                        string best = game.Practice ? "Practice run" : game.PersonalBest ? "New personal best" : $"Best   {game.BestTime:0.00} s";
+                        string best = game.TimeResult;
                         WrappedLabel(panel,
-                            $"{game.RunSeconds:0.00} s     /     {best}\n\nPeak speed     {game.PeakSpeed:0.0} m/s\nPeak energy    {game.PeakEnergy:0.0} kJ\nLongest flow    x{game.BestFlow}\nPrecision landings    {game.Precision} / 4\nAssisted launches    {game.Assisted}\nCounters    {game.reflex.Returns}\nHits    {game.Hits}     /     Retries    {game.Retries}",
+                            $"{game.RunSeconds:0.00} sim s     /     {best}\n{game.Category}\nPeak speed     {game.PeakSpeed:0.0} m/s\nPeak energy    {game.PeakEnergy:0.0} kJ\nLongest flow    x{game.BestFlow}\nPrecision landings    {game.Precision} / 4\nAssisted launches    {game.Assisted}\nCounters    {game.reflex.Returns}\nHits    {game.Hits}     /     Retries    {game.Retries}",
                             66,288,454,440,25,White);
                         Link("RUN AGAIN [R]",760,()=>game.ResetStage(true),true,30);
                         break;
                     }
-                    Label($"{Mathf.Clamp(game.Distance-game.LevelStart,0,game.Length):0} / {game.Length:0} m   •   {game.RunSeconds:0.00} s", 66, 220, 460, 50, 26, Purple, true);
+                    Label($"{Mathf.Clamp(game.Length-game.RemainingToRelay,0,game.Length):0} / {game.Length:0} m   •   {game.RunSeconds:0.00} s", 66, 220, 460, 50, 26, Purple, true);
                     WrappedLabel(panel, game.Won ? $"Spine delivered.\n{game.Retries} retries   /   Final flow x{game.runner.Chain}" : game.RetryTip,
                         66, 290, 420, 116, 24, White);
                     if (!game.Won)
@@ -708,6 +712,7 @@ namespace KineticShadow.Escape
 
             bannerText = Label("", 432, 162, 1056, 56, 26, Art.NeonLavender,true,TextAlignmentOptions.Midline);
             BuildCoaching();
+            BuildGuide();
             rateLabel=Label("",36,98,450,51,22,White,true);
             rateLabel.enabled=false;
             focusPanel = Rect(panel,"Reflex",426,722,1068,200);
@@ -741,15 +746,15 @@ namespace KineticShadow.Escape
             assist.raycastTarget = true;
             helpButton = assist.gameObject.AddComponent<Button>();
             helpButton.onClick.AddListener(game.Assist);
-            var assistLabel = CreatePanelLabel(assist.transform, "H    /    ASSIST THIS LAUNCH",0,0,404,46,18,Art.NeonLavender,true);
+            var assistLabel = CreatePanelLabel(assist.transform, "H    /    ASSIST THIS LAUNCH",0,0,404,46,22,Art.NeonLavender,true);
             assistLabel.alignment = TextAlignmentOptions.Midline;
             var apply = Band(curvePanel, 18, 326, 404, 46, Purple);
             apply.raycastTarget = true;
             apply.gameObject.AddComponent<Button>().onClick.AddListener(game.ApplyCurve);
-            curveAction = CreatePanelLabel(curvePanel, "", 18, 326, 404, 46, 20, White, true);
+            curveAction = CreatePanelLabel(curvePanel, "", 18, 326, 404, 46, 23, White, true);
             curveAction.alignment = TextAlignmentOptions.Midline;
 
-            curveTitle = CreatePanelLabel(curvePanel, "CURVE EDITOR // PLATFORM", 18, 12, 340, 32, 18, Purple, true);
+            curveTitle = CreatePanelLabel(curvePanel, "CURVE EDITOR // PLATFORM", 18, 12, 340, 32, 22, Purple, true);
             var closeTxt = CreatePanelLabel(curvePanel, "[X]", 375, 12, 50, 32, 18, Art.Signal, true);
             closeTxt.raycastTarget = true;
             var closeBtn = closeTxt.gameObject.AddComponent<Button>();
@@ -759,7 +764,7 @@ namespace KineticShadow.Escape
             for (int i = 0; i < curveDots.Length; i++)
                 curveDots[i] = Band(curvePanel, 24 + i * 24f, 100, 8, 8, i == 8 ? Art.Signal : Purple);
 
-            CreatePanelLabel(curvePanel, "RISE TIME    /    LEFT IS FASTER", 18, 158, 400, 26, 18, Muted, true);
+            CreatePanelLabel(curvePanel, "Rise time    /    Left goes farther", 18, 158, 400, 26, 22, Muted, true);
             curveTimeSlider = CreateSlider(curvePanel, 18, 186, 404, 0.1f, 0.9f, 0.5f, val =>
             {
                 if (game.selectedPlatform && !syncing)
@@ -769,7 +774,7 @@ namespace KineticShadow.Escape
                 }
             });
 
-            CreatePanelLabel(curvePanel, "PEAK    /    RIGHT IS HIGHER", 18, 222, 400, 26, 18, Muted, true);
+            CreatePanelLabel(curvePanel, "Peak    /    Right goes higher", 18, 222, 400, 26, 22, Muted, true);
             curvePeakSlider = CreateSlider(curvePanel, 18, 250, 404, -0.4f, 1.5f, 0.9f, val =>
             {
                 if (game.selectedPlatform && !syncing)
@@ -779,7 +784,7 @@ namespace KineticShadow.Escape
                 }
             });
 
-            curveValues = CreatePanelLabel(curvePanel, "v_max: 0.0 m/s  |  a_max: 0.0 m/s²", 18, 286, 404, 30, 15, Art.NeonLavender, true);
+            curveValues = CreatePanelLabel(curvePanel, "v_max: 0.0 m/s  |  a_max: 0.0 m/s²", 18, 286, 404, 30, 22, Art.NeonLavender, true);
             curvePanel.gameObject.SetActive(false);
         }
 
@@ -801,13 +806,17 @@ namespace KineticShadow.Escape
             var root = Rect(parent, "Slider", x, y, w, 26);
             Band(root, 0, 0, w, 26, Color.clear).raycastTarget = true;
             Band(root, 0, 10, w, 6, new Color(0.18f, 0.14f, 0.28f, 1f));
-            var handleArea = Rect(root, "HandleArea", 0, 0, w, 26);
-            var handleRt = Rect(handleArea, "Handle", 0, 3, 18, 20);
+            var handleArea = Rect(root, "HandleArea", 9, 0, w-18, 26);
+            // Unity stretches the handle vertically when it binds a horizontal slider.
+            var handleRt = Rect(handleArea, "Handle", 0, 0, 18, -4);
+            handleRt.pivot = new Vector2(.5f,.5f);
             var handleImg = handleRt.gameObject.AddComponent<Image>();
             handleImg.color = Purple;
             handleImg.raycastTarget = true;
 
             var slider = root.gameObject.AddComponent<Slider>();
+            // Keyboard adjustment belongs to the launcher, not the last clicked slider.
+            slider.navigation=new Navigation { mode=Navigation.Mode.None };
             slider.minValue = min;
             slider.maxValue = max;
             slider.value = val;
@@ -853,10 +862,10 @@ namespace KineticShadow.Escape
             {
                 curveTitle.text = $"GAP {platform.Gap:0} m   /   RISE {platform.midTime*platform.duration:0.00} s";
                 curveValues.color = platform.ReserveBand ? Color.cyan : platform.Bullseye ? Art.SafeGreen : platform.ClearsGap ? Art.NeonLavender : Art.Signal;
-                curveValues.text = $"Range ~{platform.Range:0.0} m    /    Launch {platform.LaunchVelocity.magnitude:0.0} m/s";
-                curveAction.text = !platform.ClearsGap ? "TOO SHORT    /    SLIDE LEFT"
-                    : platform.Assisted ? "SPACE    /    ASSISTED LAUNCH"
-                    : platform.ReserveBand ? "SPACE    /    STORE DASH" : platform.Bullseye ? "SPACE    /    PRECISION LAUNCH" : "SPACE    /    LAUNCH";
+                curveValues.text = $"Range {platform.Range:0.0} m    /    Need {platform.Gap+.5f:0.0} m";
+                curveAction.text = !platform.ClearsGap ? "Too short    /    Hold Left"
+                    : platform.Assisted ? "Space    /    Apply assist"
+                    : platform.ReserveBand ? "Space    /    Store a dash" : platform.Bullseye ? "Space    /    Speed boost" : "Space    /    Apply curve";
             }
             else
             {
@@ -1027,7 +1036,8 @@ namespace KineticShadow.Escape
             else
             {
                 physicsReadout.color = Muted;
-                physicsReadout.SetText("{0:0} m TO EXIT    /    [C] DASH {1:1} s", Mathf.Max(0, game.LevelEnd-x), r.DashRemaining);
+                if (r.GetDashState()==DashState.Cooling) physicsReadout.SetText("Dash in {0:1} s",r.DashRemaining);
+                else physicsReadout.text=r.DashHint;
             }
 
             if (fallWarning)
@@ -1047,6 +1057,7 @@ namespace KineticShadow.Escape
             health.color = r.Integrity <= 1 ? Art.Signal : White;
             if (game.Training) gap.SetText("MISSES   {0}",game.Misses);
             else if (game.Level==4) gap.SetText("BLACKOUT   {0:1} m",Mathf.Max(0,game.SafetyMargin));
+            else if (game.InRoom && game.Level!=4) gap.text=game.Room.Name.ToUpperInvariant();
             else if (game.Level==0) gap.text="TRAINING";
             else if (game.Practice) gap.text = "PRACTICE";
             else if (game.director.Inbound) gap.text = "INBOUND";
@@ -1095,26 +1106,7 @@ namespace KineticShadow.Escape
             }
             bannerText.text = game.Ending ? (game.Story ? "RELAY ONLINE" : "SIGNAL SECURED    /    SPINE DELIVERED") :
                 game.Editing || focusing ? "" : game.RecentCue ?? Course.Titles[game.Area];
-            prompt.text = game.Editing ? (game.selectedPlatform.IsLauncher
-                ? "Left shortens rise. Green boosts. Cyan stores a dash."
-                : "Adjust the platform, then press Space to resume.")
-                : focusing || game.Ending || !game.Guidance ? ""
-                : x >= 145 ? Course.Hint(x)
-                : x < 8 ? "Hold D to run to the extraction beacon."
-                : x < 16 ? "Hold S to slide under the gate."
-                : x < game.FirstEdge ? "Release S. Hold Space at the edge."
-                : x < game.FirstEdge+7f ? "Fire behind you for a boost, or dash with C."
-                : x < game.GlassX ? "Dash with C to break the glass."
-                : x < 48 ? (game.Level==0 ? "Field ahead. Tune your flight distance." : game.Practice ? "Practice mode. No pursuit." : "Hunter active. Use Shift for your implant.")
-                : x < 55 ? "Run through the purple field to launch."
-                : x < 73 ? "Hold S before landing to roll."
-                : x < 84 ? "Jump onto the purple rail for speed."
-                : x < 92 ? "Jump the ramp. Dash through the glass with C."
-                : x < 105 ? "Jump from the lift. Press F to parry."
-                : x < 112 ? "Hold S to slide."
-                : x < 125 ? "Hold Space at the ramp. C breaks glass."
-                : x < 134 ? "Slide under the gate with S."
-                : "Reach the relay on the next roof.";
+            prompt.text=game.ResolveGuide().Text;
             for (int s = 0; s < 2; s++)
             {
                 int idx = s == 0 ? game.implantA : game.implantB;
@@ -1126,6 +1118,7 @@ namespace KineticShadow.Escape
             }
             energy.rectTransform.localScale = new Vector3(r.core.Energy / 100f, 1, 1);
             MissionHud(focusing);
+            ReadableHud(focusing);
             DisplayFrameRate();
             if (Mouse.current != null) PlaceCrosshair(Mouse.current.position.ReadValue());
         }

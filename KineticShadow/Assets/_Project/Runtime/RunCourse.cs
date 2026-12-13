@@ -54,7 +54,7 @@ namespace KineticShadow.Escape
         public float PeakSpeed, PeakEnergy, BestTime;
         public int BestFlow, Hits, Precision, Assisted, Landings;
         public bool PersonalBest { get; private set; }
-        public int Area => Course.Area(Distance);
+        public int Area => InRoom ? Level : Course.Area(Distance);
         public string Rank
         {
             get
@@ -71,14 +71,32 @@ namespace KineticShadow.Escape
                 return score >= 92 ? "S" : score >= 80 ? "A" : score >= 66 ? "B" : score >= 48 ? "C" : "D";
             }
         }
-        string RecordKey => Story ? $"KS.story.{Level}.{sector}.best" : "KS.640.best." + sector;
+        public static string BestKey(int chapter,int gravity,bool relaxed,bool assisted)
+        {
+            string route=chapter<0 ? "full.1.640" : "story.2."+chapter;
+            return $"KS.best.v2.{route}.{gravity}.{(relaxed ? "relaxed" : "classic")}.{(assisted ? "assist" : "manual")}";
+        }
+        public bool MixedPace { get; private set; }
+        public bool UsedAssist { get; private set; }
+        public bool Ranked => !Practice && !Training && !MixedPace && !Application.isBatchMode;
+        bool startRelaxed;
+        int startLevel,startGravity;
+        public string RecordKey => BestKey(startLevel,startGravity,startRelaxed,UsedAssist);
+        public float LegacyTime { get; private set; }
+        public string Category => (MixedPace ? "Mixed pace" : startRelaxed ? "Relaxed" : "Classic")+
+            (UsedAssist ? "   /   Assisted" : "   /   Manual");
+        public string TimeResult => Practice || Training ? "Practice" : MixedPace ? "Unranked" :
+            PersonalBest ? "New best" : BestTime>0 ? $"Best {BestTime:0.00}" : "Clear";
+        void ReadBest() => BestTime=Ranked ? PlayerPrefs.GetFloat(RecordKey) : 0;
+
         public bool Reserve { get; private set; }
         public int Banks { get; private set; }
         public void BankDash()
         {
+            if (Reserve) return;
             Banks++;
             Reserve=true;
-            audioFx.PlayTune();
+            audioFx.PlayStored();
             Cue("Reserve charged    /    Dash again during cooldown");
         }
         public bool SpendReserve()
@@ -108,11 +126,18 @@ namespace KineticShadow.Escape
 
         void ClearStats()
         {
+            ActiveSeconds=PausedSeconds=EditorSeconds=CoachingSeconds=FilmSeconds=0;
+            LastLanding=null;
             Banks = 0;
             Reserve = false;
             PeakSpeed = PeakEnergy = EndProgress = 0;
             BestFlow = Hits = Precision = Assisted = Landings = 0;
-            BestTime = PlayerPrefs.GetFloat(RecordKey);
+            startRelaxed=Relaxed;
+            startLevel=Level;
+            startGravity=sector;
+            MixedPace=UsedAssist=false;
+            ReadBest();
+            LegacyTime=Application.isBatchMode ? 0 : PlayerPrefs.GetFloat(Story ? $"KS.story.{Level}.{sector}.best" : "KS.640.best."+sector);
             PersonalBest = promptedSlide = promptedJump = promptedDash = false;
         }
 
@@ -128,7 +153,8 @@ namespace KineticShadow.Escape
             ResetMissionState();
             Ending = false;
             airborneField = null;
-            cueUntil = 0;
+            cueUntil = guideTime = 0;
+            notice=default;
             int idx = 0;
             while (idx < fields.Length && fields[idx].startPos.x < Checkpoint)
             {
@@ -136,6 +162,40 @@ namespace KineticShadow.Escape
                 idx++;
             }
             SetField(idx);
+        }
+
+        public LandingReport? LastLanding { get; private set; }
+        float launchHeight;
+
+        public void RecordLanding(float x)
+        {
+            if (!airborneField || runner.Body.linearVelocity.y>1.8f) return;
+            var field=airborneField;
+            airborneField=null;
+            if (x<field.Landing) return;
+            Landings++;
+            bool boost=!field.Assisted && Mathf.Abs(x-field.Target)<=1.25f;
+            bool store=!field.Assisted && Mathf.Abs(x-field.ReserveTarget)<=1.25f;
+            string outcome=field.Assisted ? "Assisted" : "Landed";
+            if (boost)
+            {
+                Precision++;
+                runner.AwardFlowTrick("PRECISION",1.4f);
+                runner.Impulse(Vector2.right*6);
+                audioFx.PlayTune();
+                outcome="Boost +6 m/s";
+            }
+            if (store)
+            {
+                outcome=Reserve ? "Reserve full" : "Dash stored";
+                BankDash();
+            }
+            var report=new LandingReport(field,launchAt,x,launchHeight,outcome);
+            LastLanding=report;
+            Notify(GuideKind.Physics,report.Summary);
+            Cue(report.Detail,1.6f);
+            if (Application.isBatchMode)
+                Debug.Log($"TOUCH {report.Field} height={launchHeight:F2} gravity={report.Gravity:F2} {report.Detail}");
         }
 
         public void Cue(string text, float seconds = 1.6f)
@@ -147,50 +207,27 @@ namespace KineticShadow.Escape
         void TickCourse()
         {
             float x = Distance;
-            RunSeconds += Time.deltaTime;
+            if (!InRoom || RoomStarted) RunSeconds += Time.deltaTime;
             PeakSpeed = Mathf.Max(PeakSpeed, runner.SpeedMs);
             PeakEnergy = Mathf.Max(PeakEnergy, runner.KineticEnergyKJ);
             BestFlow = Mathf.Max(BestFlow, runner.Chain);
-            if (Guidance && !clock.Slow && !Teaching)
+            if (!InRoom && Guidance && !Relaxed && !clock.Slow && !Teaching)
             {
                 if (x >= 8 && x < 13 && !promptedSlide) { promptedSlide = true; clock.Teach(); }
                 if (x >= FirstEdge-5 && x < FirstEdge && !promptedJump) { promptedJump = true; clock.Teach(); }
                 if (x >= FirstEdge+7 && x < GlassX && !promptedDash) { promptedDash = true; clock.Teach(); }
             }
 
-            if (airborneField && !runner.InFlight && runner.Grounded)
+            // The first supporting contact is recorded in the physics step.
+            if (airborneField && !runner.InFlight && runner.Grounded) RecordLanding(x);
+            if (airborneField && runner.Body.position.y<-.5f)
             {
-                var landed = airborneField;
-                airborneField = null;
-                float travel = x - launchAt;
-                if (x >= landed.Landing)
-                {
-                    Landings++;
-                    bool precise = !landed.Assisted && Mathf.Abs(x - landed.Target) <= 1.25f;
-                    if (precise)
-                    {
-                        Precision++;
-                        runner.AwardFlowTrick("PRECISION", 1.4f);
-                        runner.Impulse(Vector2.right * 6f);
-                        audioFx.PlayTune();
-                    }
-                    bool banked = !landed.Assisted && Mathf.Abs(x-landed.ReserveTarget)<=1.25f;
-                    if (banked) BankDash();
-                    string reward = precise ? "PRECISION +6 m/s" : banked ? "DASH STORED" : "LANDING";
-                    Cue($"{reward}    /    {landed.Range:0.0} m predicted    /    {travel:0.0} m actual", 2.2f);
-                }
+                airborneField=null;
+                Notify(GuideKind.Physics,"Short landing. Hold Left for more range.");
             }
 
-            float old = Checkpoint;
-            foreach (float save in Course.Saves)
-                if (x >= save && save > Checkpoint && (runner.Grounded || save == 49)) Checkpoint = save;
-            if (Checkpoint > old)
-            {
-                runner.RestorePoint();
-                audioFx.PlayTune();
-            }
-            if (!Practice && Level!=0 && !Pursuit && x >= Mathf.Max(GlassX+1, Story ? Mathf.Max(LevelStart+6,Checkpoint+2) : Checkpoint + (Retries>0 ? 2f : 0f)))
-                director.SpawnSquad();
+            if (InRoom) TickRoom();
+            else TickExterior(x);
 
             if (NextField && x >= NextField.startPos.x - 5f)
             {
@@ -202,12 +239,33 @@ namespace KineticShadow.Escape
                 if (x >= NextField.startPos.x)
                 {
                     launchAt = x;
+                    launchHeight=runner.Body.position.y;
                     airborneField = NextField;
-                    if (NextField.Assisted) Assisted++;
+                    if (NextField.Assisted)
+                    {
+                        Assisted++;
+                        UsedAssist=true;
+                        ReadBest();
+                    }
                     NextField.Release(runner);
                     SetField(fieldIndex + 1);
                 }
             }
+        }
+
+        void TickExterior(float x)
+        {
+            float old = Checkpoint;
+            foreach (float save in Course.Saves)
+                if (x >= save && save > Checkpoint && (runner.Grounded || save == 49)) Checkpoint = save;
+            if (Checkpoint > old)
+            {
+                runner.RestorePoint();
+                audioFx.PlayTune();
+            }
+            if (!Practice && Level!=0 && !Pursuit && x >= Mathf.Max(GlassX+1, Story ? Mathf.Max(LevelStart+(CalmRun && Level==1 ? 21 : 6),Checkpoint+2) : Checkpoint + (Retries>0 ? 2f : 0f)))
+                director.SpawnSquad();
+
         }
 
         public void Assist()
@@ -225,7 +283,7 @@ namespace KineticShadow.Escape
             CompleteMission();
             clock.Freeze(true);
             runner.ReadKeyboard = false;
-            if (!Practice && !Application.isBatchMode && (BestTime == 0 || RunSeconds < BestTime))
+            if (Ranked && (BestTime == 0 || RunSeconds < BestTime))
             {
                 PersonalBest = true;
                 BestTime = RunSeconds;

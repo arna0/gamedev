@@ -3,6 +3,8 @@ using UnityEngine.InputSystem;
 
 namespace KineticShadow.Escape
 {
+    public enum DashState { Blocked, Launching, Anchored, StandFirst, Cooling, SpareReady, Ready }
+
     /// <summary>
     /// Vector-Grade Physics-Driven Manual Parkour Runner with Measured SI Mechanics:
     /// - 100% Manual keyboard controls, Dual-Time Sandevistan (100%+ MC speed while world = 0.12x)
@@ -18,6 +20,7 @@ namespace KineticShadow.Escape
         public Rigidbody2D Body { get; private set; }
         public CapsuleCollider2D Hull { get; private set; }
         public Move Motion { get; private set; } = Move.Idle;
+        public Rigidbody2D Support { get; private set; }
         public bool Grounded { get; private set; }
         public bool Low => Hull && Hull.size.y < 1f;
         public int Facing { get; private set; } = 1;
@@ -49,6 +52,9 @@ namespace KineticShadow.Escape
         float jumpUntil, rollUntil, moveUntil, moveStartedAt, protectUntil, wallUntil, dashUntil, dashReady, nextVault, lastFall, nextWall, coyoteUntil;
         int wallDir = 1;
         bool down, jumpHeld;
+        float bufferedDashUntil, takeoffEdge, dodgeJumpUntil;
+        bool crossingJump;
+        public bool JumpQueued => takeoffEdge>0;
         PhysicsMaterial2D slideMat, gripMat, stopMat;
         public const float Gravity = 3.1f;
         public const float JumpSpeed = 13.2f;
@@ -64,6 +70,7 @@ namespace KineticShadow.Escape
         public void Launch(Vector2 velocity)
         {
             if (Low) Posture(false);
+            ClearBuffer();
             InFlight = true;
             lastFall = wallUntil = dashUntil = jumpUntil = coyoteUntil = 0;
             Body.gravityScale = Gravity;
@@ -109,7 +116,36 @@ namespace KineticShadow.Escape
             FlowTimer = 4.8f;
             LastTrick = trickName;
             currentMaxSpeed = Mathf.Min(14.0f, currentMaxSpeed + speedBonus);
-            game.fx.Popup(Body.position + Vector2.up * 1.18f, $"{trickName}  x{Chain}", Art.NeonLavender);
+            if (!game.CalmRun || game.ShowTelemetry) game.fx.Popup(Body.position + Vector2.up * 1.18f, $"{trickName}  x{Chain}", Art.NeonLavender);
+        }
+
+        public DashState GetDashState()
+        {
+            if (!game.Active || game.Training || game.ReflexLessonActive) return DashState.Blocked;
+            if (InFlight) return DashState.Launching;
+            if (core.Anchored) return DashState.Anchored;
+            if (Low) return DashState.StandFirst;
+            if (DashRemaining<=0) return DashState.Ready;
+            return game.Reserve ? DashState.SpareReady : DashState.Cooling;
+        }
+
+        public string DashHint => GetDashState() switch {
+            DashState.Ready => "C   Dash ready", DashState.SpareReady => "C   Spare dash",
+            DashState.Launching => "In flight", DashState.Anchored => "Anchored",
+            DashState.StandFirst => "Stand to dash", DashState.Cooling => "Recharging", _ => ""
+        };
+
+        public void ClearBuffer()
+        {
+            jumpUntil=rollUntil=takeoffEdge=bufferedDashUntil=dodgeJumpUntil=0;
+        }
+
+        bool TryDash(float now)
+        {
+            var state=GetDashState();
+            if (state!=DashState.Ready && (state!=DashState.SpareReady || !game.SpendReserve())) return false;
+            TriggerDash(now);
+            return true;
         }
 
         public void InputMove(float horizontal, bool jump, bool crouch, bool pressedDown, bool dash, bool holdingJump = true)
@@ -119,10 +155,20 @@ namespace KineticShadow.Escape
             down = crouch;
             jumpHeld = holdingJump;
             float now = Time.time;
-            if (jump) jumpUntil = now + 0.20f;
+            if (jump)
+            {
+                takeoffEdge=0;
+                jumpUntil=now+.20f;
+            }
             if (pressedDown) rollUntil = now + 0.36f;
-            if (dash && !InFlight && !Low && !core.Anchored && (now >= dashReady || game.SpendReserve()))
-                TriggerDash(now);
+            if (jump || crouch || horizontal<0) bufferedDashUntil=0;
+            if (dash && !TryDash(now) && !crouch)
+            {
+                var state=GetDashState();
+                if (state==DashState.StandFirst || state==DashState.Cooling && dashReady-now<=.16f)
+                    bufferedDashUntil=now+.22f;
+                else if (ReadKeyboard && game.Active && Motion!=Move.Dash) game.audioFx.PlayRefusal();
+            }
         }
 
         public void InputMove(bool jump, bool crouch, bool pressedDown)
@@ -130,6 +176,7 @@ namespace KineticShadow.Escape
 
         void TriggerDash(float unscaledNow)
         {
+            bufferedDashUntil=0;
             dashReady = unscaledNow + 0.85f;
             dashUntil = unscaledNow + 0.18f;
             Motion = Move.Dash;
@@ -142,6 +189,15 @@ namespace KineticShadow.Escape
             bool inSandy = game && game.clock && game.clock.Slow;
             float impulseMag = inSandy ? 22f : 18.8f;
             Impulse(new Vector2(Facing * impulseMag, 0.9f));
+            // A runner pushing on glass already has a contact, so Unity will
+            // not emit another OnCollisionEnter for the dash. Test its impulse.
+            var touch=Physics2D.Raycast(Body.position,Vector2.right*Facing,.34f,1<<Layers.Destructible);
+            if (touch && touch.collider.TryGetComponent(out Breakable pane) &&
+                pane.TryShatter(MassKg,Body.linearVelocity))
+            {
+                Body.linearVelocity*=.88f;
+                AwardFlowTrick("GLASS BREACH",.65f);
+            }
             if (game.audioFx) game.audioFx.PlayDash();
             game.fx.Shockwave(Body.position, Art.NeonPurple, 3.6f);
             game.fx.Sparks(Body.position, Art.NeonLavender, 16);
@@ -162,7 +218,7 @@ namespace KineticShadow.Escape
             }
 
             var k = Keyboard.current;
-            if (k == null || !ReadKeyboard || game.InputBlocked) return;
+            if (k == null || !ReadKeyboard || game.InputBlocked || game.ReflexLessonActive) return;
 
             float h = 0f;
             if (k.dKey.isPressed || k.rightArrowKey.isPressed) h += 1f;
@@ -174,7 +230,31 @@ namespace KineticShadow.Escape
             bool pressedDown = k.sKey.wasPressedThisFrame || k.downArrowKey.wasPressedThisFrame;
             bool dash = k.cKey.wasPressedThisFrame || k.leftCtrlKey.wasPressedThisFrame;
 
-            InputMove(h, jump, crouch, pressedDown, dash, holdingJump);
+            ReadMovement(h,jump,crouch,pressedDown,dash,holdingJump);
+        }
+
+        // A single press in the indicated approach zone is enough. Leave ordinary
+        // hops and backward movement alone. Launch pads have their own trajectory.
+        public void ReadMovement(float h,bool jump,bool crouch,bool pressedDown,bool dash,bool holdingJump)
+        {
+            if (game.reflex.Live)
+            {
+                takeoffEdge=0;
+                if (crouch || pressedDown) game.reflex.Duck();
+                if (jump && game.Relaxed && game.reflex.CanLeap) dodgeJumpUntil=Time.time+.3f;
+            }
+            crouch|=game.reflex.HoldingLow;
+            if (!game.reflex.Live && game.CalmRun && h>0 && !crouch && Grounded && jump && !InFlight)
+            {
+                float edge=game.NextJumpEdge(Body.position.x);
+                if (edge-Body.position.x<=5.5f)
+                {
+                    takeoffEdge=edge;
+                    jump=false;
+                }
+            }
+            if (h<=0 || crouch || !game.CalmRun) takeoffEdge=0;
+            InputMove(h,jump,crouch,pressedDown,dash,holdingJump);
         }
 
         public void Impulse(Vector2 delta) => Body.AddForce(delta * Body.mass, ForceMode2D.Impulse);
@@ -196,11 +276,17 @@ namespace KineticShadow.Escape
             if (boost.sqrMagnitude > 0.001f) Impulse(boost);
         }
 
+        public void RestoreRoomVitals(int health,float cooldown)
+        {
+            Integrity=Mathf.Clamp(health,1,3);
+            dashReady=Time.time+cooldown;
+        }
+
         public void RestorePoint()
         {
             bool repaired = Integrity < 3;
             if (repaired) Integrity++;
-            game.fx.Popup(Body.position + Vector2.up * 1.5f, repaired ? "SAVED  /  CORE +1" : "SAVED", Art.SafeGreen);
+            if (repaired || !game.CalmRun) game.fx.Popup(Body.position + Vector2.up * 1.5f, repaired ? "SAVED  /  CORE +1" : "SAVED", Art.SafeGreen);
         }
 
         public void Hurt(float strength)
@@ -234,6 +320,7 @@ namespace KineticShadow.Escape
             var floor = Physics2D.CapsuleCast(p + Hull.offset, Hull.size * 0.97f, CapsuleDirection2D.Vertical, 0, Vector2.down, 0.13f, mask);
             Grounded = floor && floor.normal.y > 0.48f && v.y < 1.8f;
 
+            Support = Grounded ? floor.rigidbody : null;
             SurfaceMu = Grounded && floor.collider.sharedMaterial
                 ? floor.collider.sharedMaterial.friction : 0f;
 
@@ -254,10 +341,25 @@ namespace KineticShadow.Escape
             float topSpeed = inSandy ? Mathf.Max(currentMaxSpeed * 1.25f, 14.0f) : currentMaxSpeed;
 
             if (Grounded || v.y < -3f && p.y < 0.5f) InFlight = false;
-            if (Grounded) coyoteUntil = unscaledNow + 0.15f;
+            if (Grounded)
+            {
+                coyoteUntil=unscaledNow+.15f;
+                crossingJump=false;
+            }
+            if (takeoffEdge>0)
+            {
+                if (!game.CalmRun || p.x>takeoffEdge+.4f || InFlight) takeoffEdge=0;
+                else if (p.x>=takeoffEdge-(game.sector==2 && takeoffEdge==game.FirstEdge ? .24f : .75f)
+                    && (Grounded || unscaledNow<coyoteUntil))
+                {
+                    jumpUntil=unscaledNow+.20f;
+                    crossingJump=true;
+                    takeoffEdge=0;
+                }
+            }
 
             // Variable jump height (short crisp hops when releasing Jump early!)
-            if (!InFlight && !Grounded && Motion == Move.Jump && !jumpHeld && v.y > 4.2f)
+            if (!InFlight && !Grounded && Motion == Move.Jump && !crossingJump && Time.time>=dodgeJumpUntil && !jumpHeld && v.y > 4.2f)
             {
                 Body.linearVelocity = new Vector2(v.x, v.y * 0.88f);
                 v = Body.linearVelocity;
@@ -283,6 +385,7 @@ namespace KineticShadow.Escape
                             // Add recovered energy, not speeds. Use the landing velocity before motor forces.
                             float speed = RollSpeed(v.x, lastFall);
                             LastRollKJ = impactKJ * RollEfficiency;
+                            if (!InFlight) game.RollReport(LastRollKJ);
                             Perform(Move.Roll, 0.42f, new Vector2(Facing * speed - v.x, 0f));
                             AwardFlowTrick($"ROLL +{LastRollKJ:0.0} kJ", 0.75f);
                             game.fx.Shockwave(p - Vector2.up * 0.85f, Art.SafeGreen, 2.6f);
@@ -314,6 +417,7 @@ namespace KineticShadow.Escape
                 }
             }
 
+            if (bufferedDashUntil>unscaledNow && !down && TryDash(unscaledNow)) v=Body.linearVelocity;
             Vector2 dirVec = Vector2.right * Facing;
             Vector2 foot = p - Vector2.up * 0.9f;
             bool shin = Physics2D.Raycast(foot + Vector2.up * 0.45f, dirVec, 1.18f, mask);
@@ -419,6 +523,7 @@ namespace KineticShadow.Escape
         void OnCollisionEnter2D(Collision2D hit)
         {
             if (!game.Active) return;
+            if (hit.contactCount>0 && hit.GetContact(0).normal.y>.55f) game.RecordLanding(Body.position.x);
             float impact = hit.relativeVelocity.magnitude * Body.mass;
             if (impact > 9f)
                 game.fx.Impact(hit.GetContact(0).point, impact * 0.55f, hit.GetContact(0).normal);
@@ -431,6 +536,8 @@ namespace KineticShadow.Escape
                 // Contact velocity is available even after the solver stops the body.
                 Vector2 incoming = hit.relativeVelocity;
                 if (Vector2.Dot(incoming, hit.GetContact(0).normal) > 0) incoming = -incoming;
+                if (game.Distance<=game.GlassX+1)
+                    game.Notify(GuideKind.Physics,$"Impact {MassKg*incoming.sqrMagnitude/2000:0.0} kJ    Required {panel.shatterThresholdKJ:0.0} kJ");
                 if (panel.TryShatter(MassKg, incoming))
                 {
                     Body.linearVelocity = incoming * 0.88f;

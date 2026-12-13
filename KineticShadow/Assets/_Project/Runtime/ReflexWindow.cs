@@ -13,14 +13,39 @@ namespace KineticShadow.Escape
         Agent foe;
         float until, cooldown, flashUntil, observed;
         bool active, projectile;
-        int attempted;
+        public enum Choice { None, Counter, Store }
+        public Choice Pending { get; private set; }
+        public bool CanDuck => Live && IsBolt && Shift<0 && game.runner.Grounded;
+        public int EncounterId { get; private set; }
+        public bool TryChoose(Choice choice,int encounterId)
+        {
+            if (!active || EncounterId!=encounterId || choice==Choice.None || Pending!=Choice.None) return false;
+            if (choice==Choice.Store && (!projectile || game.Reserve)) return false;
+            if (choice==Choice.Store) return Capture() || Pending==choice;
+            return Intercept() && !Early;
+        }
+
+        public bool CanLeap => Live && game.runner.Grounded && !game.runner.Low && Shift>0 &&
+            !Physics2D.BoxCast(game.runner.Body.position,new Vector2(.53f,1.66f),0,Vector2.up,Shift,Layers.Solid) &&
+            Eta>.13f && KineticRunner.JumpSpeed*(Eta-.02f)
+                +.5f*Physics2D.gravity.y*game.runner.Body.gravityScale*Eta*Eta>Shift;
+        float holdLowUntil;
+        KineticBolt duckingUnder;
+        public bool HoldingLow => duckingUnder && duckingUnder.Hostile && Time.time<holdLowUntil;
+        public void Duck()
+        {
+            if (!CanDuck || !game.Relaxed) return;
+            Pending=Choice.None;
+            duckingUnder=bolt;
+            holdLowUntil=Time.time+Eta+.08f;
+        }
         public bool Live => active;
         public bool IsBolt => projectile;
         public Vector2 Offset { get; private set; }
         public float Eta { get; private set; }
         public float Shift { get; private set; }
         public bool Ready => Live && Eta <= Window;
-        public bool Early => Time.time < flashUntil;
+        public bool Early => Live && !Ready && Time.time < flashUntil;
         public int Returns { get; private set; }
         public ReflexWindow(EscapeGame owner)
         {
@@ -33,14 +58,16 @@ namespace KineticShadow.Escape
         public void Reset()
         {
             End();
-            cooldown = flashUntil = 0;
-            attempted = -1;
-            if (game.Retries == 0) Returns = 0;
+            cooldown = flashUntil = holdLowUntil = 0;
+            duckingUnder=null;
+            if (!game.InRoom && game.Retries == 0) Returns = 0;
         }
 
         void End()
         {
-            if (active) cooldown = Time.time + 1.35f;
+            if (active) cooldown = Time.time + (game.Relaxed ? .38f : 1.35f);
+            Pending=Choice.None;
+            flashUntil=0;
             active = game.clock.Focus = path.enabled = clearance.enabled = false;
             bolt = null;
             foe = null;
@@ -92,9 +119,10 @@ namespace KineticShadow.Escape
             if (!shot && Physics2D.Linecast(body.position,p,1 << Layers.Ground)) return;
             if (!active)
             {
+                EncounterId++;
                 active = game.clock.Focus = true;
                 projectile = shot;
-                until = Time.time + Mathf.Min(Horizon,eta) + .07f;
+                until = Time.time + Horizon + .07f;
                 bolt = incoming;
                 foe = agent;
                 game.audioFx.PlayAlert();
@@ -106,6 +134,14 @@ namespace KineticShadow.Escape
             float below = hit.y - half - width - r.Hull.offset.y - .06f;
             float above = hit.y + half + width - r.Hull.offset.y + .06f;
             Shift = shot && r.Grounded && hit.y > .04f && !r.Low ? below : above;
+            // Resolve at the first valid physics step, even if several steps
+            // run before the next rendered frame. End clears the queued choice.
+            if (Ready && Pending!=Choice.None)
+            {
+                if (Pending==Choice.Store) Capture();
+                else Intercept();
+                if (!active) return;
+            }
             path.enabled = clearance.enabled = true;
             path.startColor = path.endColor = Ready ? Art.SafeGreen : Art.Signal;
             path.SetPosition(0,body.position);
@@ -124,13 +160,15 @@ namespace KineticShadow.Escape
         public bool Capture()
         {
             if (!Live || !projectile || !bolt || !bolt.Hostile || game.Reserve) return false;
-            if (!Ready || Early)
+            if (!Ready)
             {
-                if (!Early) flashUntil=Time.time+.06f;
+                if (game.Relaxed) Pending=Choice.Store;
+                else flashUntil=Time.time+.06f;
                 return false;
             }
             bolt.Absorb();
             game.BankDash();
+            if (!game.Training) game.Notify(GuideKind.Result,"Dash stored. Press C again during cooldown.",1.3f);
             game.fx.Shockwave(game.runner.Body.position,Color.cyan,2.3f);
             End();
             return true;
@@ -139,10 +177,10 @@ namespace KineticShadow.Escape
         public bool Intercept()
         {
             if (!active) return false;
-            if (!Ready || Time.time < flashUntil)
+            if (!Ready)
             {
-                if (attempted != Time.frameCount) flashUntil = Time.time + .06f;
-                attempted = Time.frameCount;
+                if (game.Relaxed) Pending=Choice.Counter;
+                else flashUntil=Time.time+.06f;
                 return true;
             }
             Vector2 point = game.runner.Body.position;
@@ -152,11 +190,11 @@ namespace KineticShadow.Escape
                 foe.Strike(60, new Vector2(Mathf.Sign(Offset.x)*14f, 5f), true);
             }
             else { End(); return false; }
-            Returns++;
+            if (!game.ReflexLessonActive) Returns++;
             game.runner.rig.Attack(Offset.normalized, 1);
-            game.runner.AwardFlowTrick(projectile ? "REDIRECT" : "COUNTER");
+            if (!game.ReflexLessonActive) game.runner.AwardFlowTrick(projectile ? "REDIRECT" : "COUNTER");
             game.audioFx.PlayCounter(projectile);
-            if(!game.Training) game.Cue(projectile ? "Redirected" : "Countered",.8f);
+            if(!game.Training) game.Notify(GuideKind.Result,projectile ? "Redirected" : "Countered",.85f);
             game.fx.Shockwave(point, Art.SafeGreen, 2.5f);
             End();
             return true;

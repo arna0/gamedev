@@ -7,10 +7,21 @@ namespace KineticShadow.Escape
     public sealed partial class EscapeGame
     {
         const string ComfortKey="KS.preferences.v1";
+        // The unset preference also covers profiles saved before pace was added.
+        public bool Relaxed { get; private set; } = true;
+        public bool CalmRun => Relaxed && !Training;
+        public void TogglePace()
+        {
+            Relaxed=!Relaxed;
+            if (Playing && !Ending) { MixedPace=true; BestTime=0; }
+            SaveComfort();
+        }
+
         void LoadComfort()
         {
             if(Application.isBatchMode || !PlayerPrefs.HasKey(ComfortKey)) return;
             int bits=PlayerPrefs.GetInt(ComfortKey);
+            Relaxed=(bits&32)==0;
             Guidance=(bits&1)!=0;
             rain=(bits&2)!=0;
             shake=(bits&4)!=0;
@@ -22,7 +33,7 @@ namespace KineticShadow.Escape
         public void SaveComfort()
         {
             if(Application.isBatchMode) return;
-            int bits=(Guidance?1:0)|(rain?2:0)|(shake?4:0)|(audioEnabled?8:0)|(ReducedFX?16:0);
+            int bits=(Guidance?1:0)|(rain?2:0)|(shake?4:0)|(audioEnabled?8:0)|(ReducedFX?16:0)|(Relaxed?0:32);
             PlayerPrefs.SetInt(ComfortKey,bits);
             PlayerPrefs.Save();
         }

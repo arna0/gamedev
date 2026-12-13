@@ -57,19 +57,21 @@ namespace KineticShadow.Escape
              Physics2D.OverlapCircle(view.ScreenToWorldPoint(Mouse.current.position.ReadValue()), 0.75f,
                  1 << Layers.Ground) is Collider2D hit && hit.GetComponent<KineticCurvePlatform>());
         int selectionFrame = -1;
+        bool arrowHeldOnEntry;
         public const float LaunchX = 55f, LandingX = 69f;
         [System.NonSerialized] public KineticCurvePlatform launcher;
         public float Checkpoint { get; private set; }
         public float RunSeconds { get; private set; }
         public int Retries { get; private set; }
         public bool Pursuit => director && director.chaser;
-        public bool Won => Distance >= LevelEnd;
+        public bool Won => (!Story || InRoom) && Distance >= LevelEnd;
         public bool Linked { get; private set; }
         public float FirstEdge => 23.5f + sector * 1.25f;
         public float GlassX => 36.5f + sector * 1.25f;
-        public string RetryTip => ui.result.Contains("BLACKOUT") ? "The blackout caught up. Dash through glass and keep moving. The clock resets at your checkpoint."
+        public string RetryTip => ui.result.Contains("BLACKOUT") ? "The blackout caught up. Dash through glass and keep moving. Retry gives you a 16 m lead."
             : ui.result.Contains("CAUGHT") ? "Use Slipstream to open a lead. Dash with C."
             : ui.result.Contains("CORE") ? "Slide past shields. Press F just before contact to parry."
+            : InRoom ? Room.Objective
             : Distance < 34 ? "Hold D and jump at the lip. Press C in the air for extra reach."
             : Distance < LandingX ? "Set the launch arc to green and let the field carry you."
             : "Hold Space at the ramp. Use C to rescue a short jump.";
@@ -137,9 +139,11 @@ namespace KineticShadow.Escape
 
         public void SelectCurvePlatform(KineticCurvePlatform platform)
         {
-            if (platform) reflex.Cancel();
+            if (platform) { reflex.Cancel(); runner.ClearBuffer(); }
             if (selectedPlatform) selectedPlatform.SetSelected(false);
             selectedPlatform = platform;
+            var k=Keyboard.current;
+            arrowHeldOnEntry=platform && k!=null && (k.leftArrowKey.isPressed || k.rightArrowKey.isPressed);
             if (selectedPlatform) selectedPlatform.SetSelected(true);
             if (Playing && !Paused)
             {
@@ -170,6 +174,9 @@ namespace KineticShadow.Escape
         public void ResetStage(bool start)
         {
             if (!start) { Training = Practice = false; Level = -1; }
+            Leg=StoryLeg.Course;
+            RouteId="";
+            RoomHigh=RoomStarted=Bypass=ExtraLight=false;
             ClearStats();
             Retries = 0;
             RunSeconds = 0;
@@ -199,18 +206,28 @@ namespace KineticShadow.Escape
                 stage.gameObject.SetActive(false);
                 Destroy(stage.gameObject);
             }
-            audioFx.StopScore();
+            if (!InRoom) audioFx.StopScore();
+            Playing = false;
             clock.ResetTime();
             Paused = false;
             InIntro = false;
-            Playing = false;
 
             stage = Art.Node(transform, "Rooftop");
-            city.BuildRoute(stage, sector);
+            if (InRoom)
+            {
+                fields=Room.HasField ? new KineticCurvePlatform[1] : System.Array.Empty<KineticCurvePlatform>();
+                city.BuildRoom(stage,Room);
+            }
+            else
+            {
+                if (fields.Length!=Course.Pads.Length) fields=new KineticCurvePlatform[Course.Pads.Length];
+                city.BuildRoute(stage, sector);
+            }
             runner = Art.Node(stage, "Courier", Checkpoint, 0.94f).gameObject.AddComponent<KineticRunner>();
             runner.Init(this);
             RestoreCourse();
             reflex.Reset();
+            if (InRoom) { roomMessage=false; RestoreRoom(); }
             director = stage.gameObject.AddComponent<NPCDirector>();
             director.Init(this);
 
@@ -299,7 +316,8 @@ namespace KineticShadow.Escape
         {
             if (!Playing) return;
             Paused = pause;
-            clock.Freeze(pause || LessonPaused);
+            if (pause) runner.ClearBuffer();
+            clock.Freeze(pause || LessonPaused || ReadingWarning);
             ui.Show(pause ? UIManager.Page.Pause : UIManager.Page.Run);
         }
 
@@ -328,6 +346,7 @@ namespace KineticShadow.Escape
             if (selectedPlatform.IsLauncher)
             {
                 if (!selectedPlatform.ClearsGap) { audioFx.PlayDamage(); return; }
+                selectedPlatform.Commit();
                 Linked = true;
             }
             SelectCurvePlatform(null);
@@ -336,9 +355,15 @@ namespace KineticShadow.Escape
 
         void Update()
         {
+            CountTime();
             if (Ending) return;
             var keys = Keyboard.current;
             if (InIntro) return;
+            if ((LessonPaused || Editing) && !Paused && keys!=null && keys.rKey.wasPressedThisFrame)
+            {
+                Retry();
+                return;
+            }
             if (LessonPaused) { ReadLesson(keys); return; }
             if (ui.Current==UIManager.Page.Result && Story && Won && Level<4 && keys!=null && keys.enterKey.wasPressedThisFrame)
             {
@@ -348,7 +373,8 @@ namespace KineticShadow.Escape
             if (keys != null && keys.rKey.wasPressedThisFrame &&
                 (Active || ui.Current == UIManager.Page.Result))
             {
-                if (Won || Training) ResetStage(true); else Retry();
+                if (ReflexLessonActive) { EndReflexLesson(false); StartReflexLesson(); }
+                else if (Won || Training) ResetStage(true); else Retry();
                 return;
             }
             if (Editing)
@@ -359,7 +385,9 @@ namespace KineticShadow.Escape
                     view.orthographicSize = Mathf.Max(7.2f, (span + 11f) / (2f * view.aspect));
                     view.transform.position = new Vector3(selectedPlatform.startPos.x + span * 0.5f - 2f, 2.7f, -10);
                     if (keys != null && keys.hKey.wasPressedThisFrame) { Assist(); return; }
-                    if (keys != null && (keys.leftArrowKey.isPressed || keys.rightArrowKey.isPressed))
+                    bool adjusting=keys!=null && (keys.leftArrowKey.isPressed || keys.rightArrowKey.isPressed);
+                    if (!adjusting) arrowHeldOnEntry=false;
+                    if (adjusting && !arrowHeldOnEntry)
                     {
                         selectedPlatform.SetMiddleKeyframe(selectedPlatform.midTime +
                             (keys.leftArrowKey.isPressed ? -1 : 1) * Time.unscaledDeltaTime * 0.14f, selectedPlatform.midValue);
@@ -382,12 +410,13 @@ namespace KineticShadow.Escape
             }
             if (!Active) return;
 
+            if (keys != null && keys.tKey.wasPressedThisFrame) ShowTelemetry = !ShowTelemetry;
             if (Training) { UpdateTraining(keys); return; }
-            if (keys!=null && keys.gKey.wasPressedThisFrame) reflex.Capture();
+            if (ReflexLessonActive) { TickReflexLesson(keys); return; }
+            ReadResponse(keys);
             TickCourse();
             if (Story && !Editing) TickMission();
             if (!Active) return;
-            if (keys != null && keys.tKey.wasPressedThisFrame) ShowTelemetry = !ShowTelemetry;
 
             if (keys != null && keys.tabKey.wasPressedThisFrame)
             {
@@ -413,7 +442,7 @@ namespace KineticShadow.Escape
             }
 
             if (runner.Body.position.y < -5f) FinishRun("FELL BETWEEN TOWERS");
-            else if (Won) StartCoroutine(Extract());
+            else if (!TryEnterRelayRoom() && Won) StartCoroutine(Extract());
         }
 
         void LateUpdate()
@@ -422,12 +451,15 @@ namespace KineticShadow.Escape
             reflex.Tick();
             Vector2 p = runner.Body.position;
             float lookAheadX = runner.Facing * 3.4f + Mathf.Clamp(runner.Body.linearVelocity.x * 0.16f, -2.5f, 2.5f);
-            Vector3 goal = new(p.x + lookAheadX, Mathf.Max(1.9f, p.y + 0.75f), -10f);
+            // Keep the landing area in view through a turn or a jump.
+            if (Relaxed) lookAheadX=Mathf.Clamp(3.4f+runner.Body.linearVelocity.x*.065f,1.6f,4.7f);
+            float height=Relaxed ? Mathf.Max(1.9f,1.9f+(p.y-1.8f)*.48f) : Mathf.Max(1.9f,p.y+.75f);
+            Vector3 goal = new(p.x + lookAheadX, height, -10f);
             if (reflex.Live) goal = new Vector3(p.x + Mathf.Clamp(reflex.Offset.x * .42f,-2.4f,2.4f), p.y+.45f,-10);
             view.transform.position = Vector3.Lerp(view.transform.position, goal,
-                1f - Mathf.Exp(-10f * Time.unscaledDeltaTime)) + fx.Shake;
+                1f - Mathf.Exp(-(Relaxed ? 7f : 10f)*Time.unscaledDeltaTime)) + fx.Shake;
 
-            float targetSize = reflex.Live ? (ReducedFX ? 4.35f : 3.35f) : 5.6f + fx.CameraZoomOffset;
+            float targetSize = reflex.Live ? (ReducedFX || Relaxed ? 4.35f : 3.35f) : 5.6f + (Relaxed ? 0 : fx.CameraZoomOffset);
             view.orthographicSize = Mathf.Lerp(view.orthographicSize, targetSize, 1f - Mathf.Exp(-6f * Time.unscaledDeltaTime));
         }
 

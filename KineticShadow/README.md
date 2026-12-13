@@ -4,7 +4,9 @@
 
 Use a desktop keyboard and mouse. Choose Story to help Mara restore power to a hospital through five relays. Full Run keeps the continuous 640 m chase, and Practice removes enemy pursuit.
 
-**Reflex Training** takes you straight to a safe roof. Hold S when the path appears. On the next two passes, wait for the white marker to enter green. Press F to redirect on the second pass and G to store a dash on the third. A miss repeats that step without taking health or changing records. R restarts the drill.
+**Relaxed** is the default pace. It runs at 68% speed with a steady camera and one main instruction at the bottom. The simulation still uses the same gravity and distances. Press Esc and click Pace to switch between Relaxed and Classic, or use Settings. T reveals detailed measurements and equipment. The game remembers your pace locally.
+
+**Reflex Training** takes you straight to a safe roof. Hold S when the path appears. Press F to redirect on the second pass and G to store a dash on the third. In Relaxed you can tap as soon as you see the prompt. In Classic wait for green. A miss repeats that step without taking health or changing records. R restarts the drill.
 
 **Windows offline build** Extract the entire Windows zip to a writable folder. Open `KineticShadow.exe` and keep its adjacent data folder and libraries in place.
 
@@ -15,13 +17,13 @@ Use a desktop keyboard and mouse. Choose Story to help Mara restore power to a h
 | Control | Action |
 | --- | --- |
 | Space during a film / Enter | Next line / skip the film. Enter on a lesson skips the remaining lessons. |
-| G during a bolt warning | On green, absorb the bolt to store a second dash if the reserve is empty. |
+| G during a bolt warning | Absorb the bolt to store a second dash if the reserve is empty. |
 | A / D or left / right | Run and brake |
 | Hold Space, W or up | Full jump. Release early for a short hop. Jump while sliding to launch or against a wall to kick away. |
 | S or down | Slide. Hold before landing for a roll. |
 | C or left Ctrl | Dash. Press again during cooldown to spend a stored dash. |
 | Mouse and left click | Aim and fire. The recoil moves you opposite the aim direction. |
-| F or right click | Melee and short parry. During a close-up, wait for green to redirect a bolt or counter a strike. |
+| F or right click | Melee and short parry. During a close-up, redirect a bolt or counter a strike. In Classic wait for green. |
 | Q | Cycle the five available tools |
 | Left Shift or 1 | Primary implant, initially Slipstream |
 | E or 2 | Optional second implant, selected in Neural Implants |
@@ -29,7 +31,7 @@ Use a desktop keyboard and mouse. Choose Story to help Mara restore power to a h
 | Left / right in launch editor | Adjust rise time. You can also drag the two sliders. |
 | Space in editor | Apply a viable curve. A red arc stays open. |
 | H in launch editor | Request an assisted launch. Press Space to accept. |
-| T | Toggle vertical velocity and physics telemetry |
+| T | Toggle the detailed HUD with equipment and physics measurements |
 | P | Toggle the one-second average FPS and frame time during play. Hidden during close-ups. |
 | Esc | Close editor, pause or resume, back from menus |
 | R | Retry from a checkpoint, or start a new run after success |
@@ -48,7 +50,7 @@ The suit can hold one spare dash at a time. The reserve indicator disappears whe
 
 ## Route and timing
 
-**Practice** keeps the obstacles, removes pursuit and excludes the run from personal records. Settings save hints, rain, camera shake, sound and Low FX on this device. In WebGL keep browser site storage enabled. Low FX uses a gentler close-up, targets 30 fps, disables post-processing, rain and camera shake, and reduces particle effects. Guidance briefly slows the first slide, jump and barrier approach.
+**Practice** keeps the obstacles, removes pursuit and excludes the run from personal records. Settings save pace, hints, rain, camera shake, sound and Low FX on this device. In WebGL keep browser site storage enabled. Low FX uses a gentler close-up, targets 30 fps, disables post-processing, rain and camera shake, and reduces particle effects. Relaxed suppresses camera shake and speed flashes. In Classic, guidance briefly slows the first slide, jump and barrier approach.
 
 | Section | Distance | Look for |
 | --- | --- | --- |
@@ -58,7 +60,9 @@ The suit can hold one spare dash at a time. The reserve indicator disappears whe
 | Transit | 385–490 m | High rail above the shield patrol |
 | Extraction | 490–640 m | Last launch, pursuit and final glass |
 
-During a close-up the red line shows projected motion. The vertical line shows estimated clearance at contact in metres. The countdown uses simulated seconds. Let the white marker enter the green zone, then press F. An early press briefly locks out the counter. If there is space, dodge using ordinary movement instead. A warning does not grant invulnerability. The view returns to normal once the threat passes. The short recovery between close-ups prevents rapid camera cuts.
+In Relaxed, keep D held and tap Space when the jump prompt appears. The suit remembers the press in the last 5.5 m and jumps at the lip. Release S before dashing. If a pane stops you, face it and tap C when the dash is ready. In the launch editor, release the movement arrows. Hold Left until you can reach the roof, or press H. Confirm with Space and keep running with D.
+
+During a close-up the line shows the projected path. In Relaxed, tap F once to counter or redirect. For a bolt you can choose G instead if the reserve is empty. The suit remembers the choice for this encounter and performs it when the marker reaches green. If S appears, duck under the path. Space is offered when a jump can clear the predicted contact. In Classic, press F or G on green. An early tap can be retried. The vertical line shows the estimated clearance. T reveals the simulated time to contact and the distance in metres.
 
 Each district stores its best time locally in Unity PlayerPrefs. The result panel also grades manual precision, flow, damage, retries and assistance. R restarts from a saved position with a fresh runner. Choosing Restart in the pause menu clears run statistics.
 

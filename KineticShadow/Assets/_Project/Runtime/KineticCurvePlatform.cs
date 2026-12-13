@@ -31,6 +31,14 @@ namespace KineticShadow.Escape
         float elapsed;
         int pingPongDir = 1;
         public bool IsLauncher { get; private set; }
+        public float CommittedRange { get; private set; }
+        public float CommittedGravity { get; private set; }
+        public void Commit()
+        {
+            CommittedRange=Range;
+            CommittedGravity=-Physics2D.gravity.y*KineticRunner.Gravity;
+        }
+
         public bool Released { get; private set; }
         public float Gap { get; private set; }
         public float Landing => startPos.x + Gap;
@@ -71,6 +79,7 @@ namespace KineticShadow.Escape
 
         public void Release(KineticRunner runner)
         {
+            if (CommittedRange<=0) Commit();
             Released = true;
             preview.enabled = false;
             runner.Launch(LaunchVelocity);

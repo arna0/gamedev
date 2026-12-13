@@ -6,11 +6,13 @@ using UnityEngine;
 using System.Linq;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using Object=UnityEngine.Object;
 
 namespace KineticShadow.Escape
 {
-    public static class EscapeChecks
+    public static partial class EscapeChecks
     {
         const string Key="Extraction.RunTests";
 
@@ -44,9 +46,16 @@ namespace KineticShadow.Escape
             {
                 if(kind==LogType.Error || kind==LogType.Exception || kind==LogType.Assert) errors++;
             };
-            var tests=Suite(game);
-            while(true)
+            var arguments=Environment.GetCommandLineArgs();
+            int index=Array.IndexOf(arguments,"-checkGroup");
+            string group=index<0 ? "All" : arguments[index+1];
+            assertions=0;
+            var tests=Selected(game,group);
+            var stack=new System.Collections.Generic.Stack<IEnumerator>();
+            stack.Push(tests);
+            while(stack.Count>0)
             {
+                tests=stack.Peek();
                 bool more;
                 try { more=tests.MoveNext(); }
                 catch(Exception error)
@@ -55,10 +64,12 @@ namespace KineticShadow.Escape
                     EditorApplication.Exit(3);
                     yield break;
                 }
-                if(!more) break;
+                if(!more) { stack.Pop(); continue; }
+                if(tests.Current is IEnumerator nested) {stack.Push(nested); continue;}
                 yield return tests.Current;
             }
-            if(errors>0)
+            Debug.Log($"CHECK GROUP {group} {assertions} assertions");
+            if(errors>0 || assertions==0)
             {
                 Debug.LogError("FAILED: runtime reported "+errors+" errors");
                 EditorApplication.Exit(4);
@@ -67,8 +78,10 @@ namespace KineticShadow.Escape
             Debug.Log("EXTRACTION CHECKS COMPLETE");
             EditorApplication.Exit(0);
         }
+        static int assertions;
         static void Check(bool ok,string assertion)
         {
+            assertions++;
             // Collect independent failures in one pass. Execute exits nonzero on any error.
             if(!ok) { Debug.LogError("FAILED: "+assertion); return; }
             Debug.Log("PASS: "+assertion);
@@ -256,7 +269,11 @@ namespace KineticShadow.Escape
             g.Pause(false);
             yield return null;
             Check(score && score.isPlaying && !score.mute,"Resume restores music");
-            Check(Time.timeScale==1 && g.Active,"Resume");
+            Check(Mathf.Approximately(Time.timeScale,.68f) && g.Active && g.Relaxed,"Relaxed pace resumes after pause");
+            g.Pause(true);
+            g.TogglePace();
+            g.Pause(false);
+            Check(Time.timeScale==1 && g.Active,"Resume at classic pace");
             Check(r.core.Trigger(0) && !r.core.Trigger(0) && r.core.Energy==82,"Overclock cost and cooldown");
             for(int j=0;j<35;j++) yield return null;
             Check(Time.timeScale==1 && Mathf.Abs(g.clock.WorldTimeScale-.12f)<.002f && Mathf.Approximately(Time.fixedDeltaTime,.02f),"Time and physics synchronization");
@@ -413,6 +430,7 @@ namespace KineticShadow.Escape
             Check(!g.Reserve,"Second dash spends the reserve");
             g.ResetStage(false);
             Check(g.Unlocked==0 && !g.Reserve,"Practice did not progress story");
+            g.TogglePace();
             g.StartTraining();
             Check(g.Training && g.Practice && g.Active && g.Exercise==0,"Fresh reflex drill");
             g.Pause(true);
@@ -425,22 +443,138 @@ namespace KineticShadow.Escape
             g.runner.InputMove(0,false,true,true,false);
             for(int j=0;j<160 && g.Exercise==0;j++) yield return null;
             Check(g.Exercise==1 && !g.Pursuit,"Crouching clears training contact");
-            for(int j=0;j<400 && !g.reflex.Ready;j++) yield return null;
-            Record(g,"training-ready");
-            g.reflex.Intercept();
+            for(int j=0;j<400 && !g.reflex.Live;j++) yield return null;
+            Check(g.reflex.Intercept() && g.reflex.Pending==ReflexWindow.Choice.Counter && !g.reflex.Ready,"Early F queues a counter");
             yield return null;
+            Record(g,"training-ready");
+            for(int j=0;j<200 && g.Exercise==1;j++) yield return null;
             Check(g.Exercise==2 && g.reflex.Returns==1,"Redirect progresses to reserve drill");
             for(int j=0;j<400 && !g.reflex.Live;j++) yield return null;
-            Check(!g.reflex.Capture() && g.reflex.Early,"Early capture gives timing feedback");
-            for(int j=0;j<160 && !g.reflex.Ready;j++) yield return null;
-            Check(g.reflex.Capture() && g.Reserve,"Third exercise banks a dash");
-            yield return null;
+            Check(!g.reflex.Capture() && g.reflex.Pending==ReflexWindow.Choice.Store,"Early G queues a capture");
+            for(int j=0;j<200 && g.Exercise==2;j++) yield return null;
+            Check(g.Reserve && g.reflex.Pending==ReflexWindow.Choice.None,"Third exercise banks a dash and clears the queue");
             Check(g.Exercise==3 && !g.Playing && g.ui.Current==UIManager.Page.Result && !g.Won && g.Unlocked==0 && g.RunSeconds==0,"Training finishes outside records and campaign");
             g.StartTraining();
             Check(g.Misses==0 && g.Exercise==0 && !g.Reserve && g.Active,"Training restarts cleanly");
             g.ResetStage(false);
             Check(!g.Training && !g.Practice && g.ui.Current==UIManager.Page.Main,"Training exits to menu");
 
+            g.StartRun(true);
+            for(int j=0;j<320 && !g.Active;j++) yield return null;
+            r=g.runner;
+            r.ReadKeyboard=false;
+            for(int j=0;j<30;j++) yield return null;
+            var practiceSource=g.director.Spawn(Role.Turret,10,4);
+            practiceSource.enabled=false;
+            KineticBolt.Spawn(g,r.Body.position+new Vector2(6,.38f),Vector2.left,Shot.Hostile,practiceSource);
+            for(int j=0;j<80 && !g.reflex.Live;j++) yield return null;
+            Check(g.reflex.CanDuck,"A high bolt offers a duck");
+            r.ReadMovement(0,false,true,true,false,false);
+            for(int j=0;j<100;j++)
+            {
+                yield return null;
+                r.ReadMovement(0,false,false,false,false,false);
+            }
+            Check(r.Integrity==3 && !r.Low && !g.reflex.Live,"One tap ducks until the high bolt passes");
+            r.ReadMovement(0,false,true,true,false,false);
+            for(int j=0;j<6;j++) yield return null;
+            Check(r.Low,"Crouch set before dash");
+            r.ReadMovement(1,false,false,false,true,false);
+            for(int j=0;j<6;j++) yield return null;
+            Check(!r.Low && r.Motion==KineticRunner.Move.Dash,"Dash after releasing crouch is buffered");
+            g.Retry();
+            r=g.runner;
+            r.ReadKeyboard=false;
+            // Start on the clear stretch after the 14.5 m slide gate.
+            r.Body.position=new Vector2(g.FirstEdge-7,.91f);
+            bool tapped=false;
+            for(int j=0;j<240 && g.Active && g.Distance<g.FirstEdge+8;j++)
+            {
+                bool tap=!tapped && g.Distance>=g.FirstEdge-5;
+                r.ReadMovement(1,tap,false,false,false,false);
+                tapped|=tap;
+                yield return null;
+            }
+            Check(tapped && g.Distance>=g.FirstEdge+8 && r.Body.position.y>0,$"Single early jump press clears the first gap at {r.Body.position}");
+            g.Retry();
+            r=g.runner;
+            r.ReadKeyboard=false;
+            var glass=g.stage.GetComponentsInChildren<Breakable>().First(b=>Mathf.Abs(b.transform.position.x-184)<.1f);
+            // Move the pane to the test roof. Moving the player beyond the
+            // first field opens its mandatory launch editor and stops physics.
+            glass.transform.position+=Vector3.left*180;
+            r.Body.position=new Vector2(3.5f,.91f);
+            Physics2D.SyncTransforms();
+            r.InputMove(1,false,false,false,false);
+            for(int j=0;j<30;j++) yield return null;
+            Check(glass.gameObject.activeSelf && g.Distance>3.55f && g.Active && r.SpeedMs<1,$"Stopped against reinforced glass at {r.Body.position}");
+            r.ReadMovement(1,false,false,false,true,false);
+            for(int j=0;j<8;j++) yield return null;
+            Check(!glass.gameObject.activeSelf,"Dash breaks an existing glass contact");
+            g.Retry();
+            r=g.runner;
+            // Batch Play Mode has no focused Game view. Route the synthetic
+            // keyboard to the player update, not the editor's input queue.
+            var testSettings=InputSystem.settings;
+            var originalBackground=testSettings.backgroundBehavior;
+            var originalRouting=testSettings.editorInputBehaviorInPlayMode;
+            bool background=Application.runInBackground;
+            Application.runInBackground=true;
+            testSettings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
+            testSettings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var keys=InputSystem.AddDevice<Keyboard>();
+            keys.MakeCurrent();
+            try
+            {
+                var opponent=g.director.Spawn(Role.Interceptor,4,.92f);
+                for(int j=0;j<220 && !g.reflex.Live;j++) yield return null;
+                Check(g.reflex.Live && !g.reflex.IsBolt && !g.reflex.Ready,"Early melee warning on the practice roof");
+                InputSystem.QueueStateEvent(keys,new KeyboardState(UnityEngine.InputSystem.Key.F));
+                for(int j=0;j<4 && !keys.fKey.isPressed;j++) yield return null;
+                Check(keys.fKey.wasPressedThisFrame && Keyboard.current==keys,
+                    $"Keyboard F reached player update (enabled={keys.enabled}, current={Keyboard.current==keys}, live={g.reflex.Live}, eta={g.reflex.Eta})");
+                InputSystem.QueueStateEvent(keys,new KeyboardState());
+                yield return null;
+                Check(g.reflex.Pending==ReflexWindow.Choice.Counter,"One keyboard frame queues F against a melee attack");
+                g.Pause(true);
+                yield return null;
+                Check(g.reflex.Pending==ReflexWindow.Choice.Counter && Time.timeScale==0,"Pausing preserves the chosen response");
+                g.Pause(false);
+                for(int j=0;j<200 && !opponent.Dead;j++) yield return null;
+                Check(opponent.Dead && r.Integrity==3 && !g.reflex.Live,"Queued melee counter resolves after resume");
+                g.Retry();
+                r=g.runner;
+                for(int j=0;j<20;j++) yield return null;
+                var dummy=g.director.Spawn(Role.Turret,10,4);
+                dummy.enabled=false;
+                KineticBolt.Spawn(g,r.Body.position+new Vector2(6,.38f),Vector2.left,Shot.Hostile,dummy);
+                for(int j=0;j<80 && !g.reflex.Live;j++) yield return null;
+                InputSystem.QueueStateEvent(keys,new KeyboardState(UnityEngine.InputSystem.Key.G));
+                for(int j=0;j<4 && !keys.gKey.isPressed;j++) yield return null;
+                Check(keys.gKey.wasPressedThisFrame && Keyboard.current==keys,
+                    $"Keyboard G reached player update (enabled={keys.enabled}, current={Keyboard.current==keys}, live={g.reflex.Live}, eta={g.reflex.Eta})");
+                InputSystem.QueueStateEvent(keys,new KeyboardState());
+                yield return null;
+                Check(g.reflex.Pending==ReflexWindow.Choice.Store,"One keyboard frame queues G against a bolt");
+                for(int j=0;j<200 && !g.Reserve;j++) yield return null;
+                Check(g.Reserve && !g.reflex.Live && r.Integrity==3,"Queued G prevents damage and stores one dash");
+                for(int j=0;j<50;j++) yield return null;
+                KineticBolt.Spawn(g,r.Body.position+new Vector2(6,.38f),Vector2.left,Shot.Hostile,dummy);
+                for(int j=0;j<80 && !g.reflex.Live;j++) yield return null;
+                Check(g.reflex.Live && !g.reflex.Capture() && g.reflex.Pending==ReflexWindow.Choice.None,"Full reserve rejects a second capture");
+                g.reflex.Intercept();
+                for(int j=0;j<200 && g.reflex.Live;j++) yield return null;
+                Check(g.Reserve && r.Integrity==3 && g.Banks==1,"Counter still available with a full reserve");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keys);
+                testSettings.backgroundBehavior=originalBackground;
+                testSettings.editorInputBehaviorInPlayMode=originalRouting;
+                Application.runInBackground=background;
+            }
+            if (!g.Reserve) yield break; // Earlier input assertion already reported a failure.
+            g.ResetStage(false);
             g.StartMission(0);
             g.SkipFilm=true;
             for(int j=0;j<45 && !g.LessonPaused;j++) yield return null;
@@ -451,18 +585,27 @@ namespace KineticShadow.Escape
             g.SkipLessons();
             Check(g.Active && !g.Teaching,"Lessons can be skipped");
             g.ResetStage(false);
+        }
+
+        static IEnumerator Routes(EscapeGame g,bool onlyStory)
+        {
+            var r=g.runner;
             bool record = Array.IndexOf(Environment.GetCommandLineArgs(),"-recordCourse")>=0;
             captureIndex=0;
             int completed=0;
-            int runs=Array.IndexOf(Environment.GetCommandLineArgs(),"-soak")>=0 ? 20 : 3;
+            int runs=onlyStory ? 0 : Array.IndexOf(Environment.GetCommandLineArgs(),"-soak")>=0 ? 20 : 3;
             Time.captureDeltaTime=1f/30;
-            for(int run=-15;run<runs;run++)
+            int stories=runs==20 ? 30 : 15;
+            for(int run=-stories;run<runs;run++)
             {
                 bool campaign=run<0;
-                int chapter=(run+15)%5;
-                int sector=campaign ? (run+15)/5 : run%3;
+                int mission=run+stories;
+                int chapter=mission%5;
+                int sector=campaign ? (mission/5)%3 : run%3;
                 g.sector=sector;
                 g.Guidance=campaign;
+                if (g.Relaxed!=(campaign ? mission<15 : run%2==1)) g.TogglePace();
+                bool alternate=(sector==1)==g.Relaxed;
                 g.weapon=1;
                 if(campaign)
                 {
@@ -476,7 +619,7 @@ namespace KineticShadow.Escape
                     Check(g.Playing && Mathf.Abs(g.Distance-g.LevelStart)<.2f,$"Correct mission start {chapter+1} at {g.Distance:F1} (goal {g.LevelStart:F1})");
                     if(chapter==4)
                     {
-                        for(int j=0;j<120 && g.Playing;j++) yield return null;
+                        for(int j=0;j<170 && g.Playing;j++) yield return null;
                         Check(!g.Playing && g.ui.result=="BLACKOUT","Blackout catches a stationary runner");
                         g.Retry();
                         Check(g.Active && g.SafetyMargin>15,"Retry restores a safe lead");
@@ -504,13 +647,40 @@ namespace KineticShadow.Escape
                 float launchAt=0, landedAt=0, prediction=0;
                 bool jumped=campaign && chapter>0, shot=jumped, edited=false, slid=false, slick=false, grip=false;
                 int launches=0;
-                for(int frame=0;frame<3800 && g.Playing;frame++)
+                bool retried=false, captured=false;
+                int budget=30*(int)(g.Length/5f+55);
+                for(int frame=0;frame<budget && g.Playing;frame++)
                 {
                     if(record && run==0) Record(g);
+                    if(r!=g.runner)
+                    {
+                        r=g.runner;
+                        r.ReadKeyboard=false;
+                        Check(g.InRoom && g.Active && g.Distance<g.LevelEnd,"Entered "+g.Room.Name+" in control");
+                    }
                     if(g.Ending)
                     {
                         if(g.Level==4 && sector==0 && frame%120==0 && g.ui.Current==UIManager.Page.Film)
                             Record(g,"epilogue");
+                        yield return null;
+                        continue;
+                    }
+                    if (g.ReflexLessonActive)
+                    {
+                        if (g.ReadingWarning)
+                        {
+                            Check(Time.timeScale==0 && !g.Pursuit,"Guided counter waits safely");
+                            Record(g,"guided-counter");
+                            float before=g.RunSeconds;
+                            Vector2 origin=r.Body.position;
+                            g.Pause(true);
+                            yield return null;
+                            g.Pause(false);
+                            for (int wait=0;wait<301;wait++) yield return null;
+                            Check(g.ReadingWarning && Time.timeScale==0 && r.Body.position==origin && g.RunSeconds==before && !g.Pursuit,"Ten-second guided wait and pause cost nothing");
+                            g.ResumeWarning();
+                        }
+                        if (g.reflex.Ready) g.reflex.Intercept();
                         yield return null;
                         continue;
                     }
@@ -530,10 +700,12 @@ namespace KineticShadow.Escape
                             yield return null;
                             for(int still=0;still<24;still++) Record(g);
                         }
+                        if (campaign && chapter==0 && sector==0) { yield return null; Record(g,"calm-editor"); }
                         Check(Time.timeScale==0 && pad==g.NextField && !pad.ClearsGap,"Short arc previews in stopped time");
                         g.ApplyCurve();
                         Check(g.Editing && !pad.ClearsGap,"Space cannot solve an invalid arc");
-                        if (campaign && chapter==2 && launches==0)
+                        if (campaign && g.InRoom && (sector==2 || !g.Relaxed && chapter==4)) g.Assist();
+                        else if (campaign && chapter==2 && launches==0)
                         {
                             for(int step=400;step>=100;step--)
                             {
@@ -566,6 +738,36 @@ namespace KineticShadow.Escape
                         edited=true;
                     }
                     float x=g.Distance, offset=sector*1.25f;
+                    if(g.InRoom)
+                    {
+                        var spec=g.Room;
+                        if (!captured && sector==0 && x>6) { Record(g,$"room{chapter+1}"); captured=true; }
+                        if (chapter==4 && !retried && x>44)
+                        {
+                            retried=true;
+                            g.Retry();
+                            Check(g.InRoom && g.SafetyMargin>=16 && !g.RoomStarted && g.Checkpoint==42,"Final retry restores lead");
+                            yield return null;
+                            continue;
+                        }
+                        if (mission==0 && !retried && x>26)
+                        {
+                            retried=true;
+                            g.Retry();
+                            Check(g.InRoom && Mathf.Abs(g.Distance-spec.Save)<.05f && g.Unlocked==0,"Room retry before unlock");
+                            yield return null;
+                            continue;
+                        }
+                        bool low=x>spec.Gate-5 && x<spec.Gate+1.4f || chapter==1 && !alternate && x>28 && x<39;
+                        bool up=r.Grounded && (x>spec.Edge-.85f && x<spec.Edge+.25f ||
+                            chapter==3 && alternate && x>21 && x<23 || chapter==2 && alternate && x>41 && x<45);
+                        bool burst=x>spec.Pane-2.7f && x<spec.Pane;
+                        if(g.reflex.Ready) r.combat.Melee();
+                        if(frame%150==0) Debug.Log($"ROOM {chapter} {sector} {r.Body.position} {r.Motion} {g.RouteId} {g.SafetyMargin}");
+                        r.InputMove(1,up,low,false,burst);
+                        yield return null;
+                        continue;
+                    }
                     if((int)x/10!=last || frame%120==0)
                     {
                         last=(int)x/10;
@@ -603,6 +805,7 @@ namespace KineticShadow.Escape
                     grip|=Mathf.Abs(r.SurfaceMu-1.4f)<.01f;
                     yield return null;
                 }
+                if (g.Playing) Check(false,$"Timeout {g.Leg} at {g.Distance} last prompt {g.ResolveGuide().Text}");
                 if (record && run==0) FinishCapture(g.audioFx);
                 Debug.Log($"FINISH {sector} pads={launches} landings={g.Landings} time={g.RunSeconds:F1} hits={g.Hits} returns={g.reflex.Returns} {r.Body.position} {g.ui.result} slide {slid} materials {slick}/{grip} shot {shot} edit {edited} estimated {prediction:F2} actual {landedAt-launchAt:F2}");
                 if(campaign)
@@ -612,8 +815,12 @@ namespace KineticShadow.Escape
                         for(int j=0;j<24;j++) yield return null;
                         Record(g,$"outcome{chapter+1}");
                     }
-                    Check(g.Won && launches==g.PadCount && g.ui.Current==UIManager.Page.Result && g.Unlocked==(sector==0 ? Mathf.Min(4,chapter+1) : 4),
+                    Check(g.Won && launches==g.PadCount && g.ui.Current==UIManager.Page.Result && g.Unlocked==(mission<5 ? Mathf.Min(4,chapter+1) : 4),
                         $"Chapter {chapter+1} completed at {g.Distance:F1} with {launches} launches and next unlock");
+                    Debug.Log($"PATH {chapter} {sector} {g.Relaxed} {g.RouteId} banks={g.Banks} active={g.ActiveSeconds:F1} editor={g.EditorSeconds:F1}");
+                    if (chapter==1) Check(g.Bypass==alternate,"Weight and direct paths are distinct");
+                    if (chapter==2) Check(g.RoomHigh==alternate,"Cable route follows input");
+                    if (chapter==3) Check(g.RoomHigh==alternate,"Train route follows input");
                     if(chapter==2) Check(g.Banks>=1,"Long landing earns a reserve in sector "+sector);
                     if(chapter==3) Check(g.HighLine && g.Banks==1,"Riding the high rail earns one reserve in sector "+sector);
                     if(chapter==0) Check(g.Lesson==4 && !g.Pursuit,"Tutorial completed safely");

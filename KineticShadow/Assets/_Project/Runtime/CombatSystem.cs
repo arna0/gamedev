@@ -81,7 +81,7 @@ namespace KineticShadow.Escape
 
         void Update()
         {
-            if (!runner.game.Active || runner.game.Training)
+            if (!runner.game.Active || runner.game.Training || runner.game.ReflexLessonActive)
             {
                 if (bulletArc) bulletArc.enabled = false;
                 if (recoilArc) recoilArc.enabled = false;
@@ -98,7 +98,6 @@ namespace KineticShadow.Escape
                 runner.game.weapon = (runner.game.weapon + 1) % kit.Length;
                 if (runner.game.audioFx) runner.game.audioFx.PlayUI();
             }
-            if (k != null && k.fKey.wasPressedThisFrame || mouse != null && mouse.rightButton.wasPressedThisFrame) Melee();
             if (mouse != null && mouse.leftButton.isPressed && !runner.game.Editing && !runner.game.SelectingWithMouse) Fire(runner.game.aim);
         }
 

@@ -83,6 +83,18 @@ namespace KineticShadow.Escape
             aura.enabled = false;
         }
 
+        public float[] RemainingCooldowns()
+        {
+            var result=new float[ready.Length];
+            for(int i=0;i<ready.Length;i++) result[i]=Mathf.Max(0,ready[i]-timer);
+            return result;
+        }
+        public void RestoreCharge(float energy,float[] remaining)
+        {
+            Energy=energy;
+            for(int i=0;i<ready.Length;i++) ready[i]=timer+remaining[i];
+        }
+
         public float Charge(int i) => (i < 0 || i >= modules.Length) ? 0f : Mathf.Clamp01(1f - (ready[i] - timer) / modules[i].Cooldown);
         public bool Live(int i) => (i >= 0 && i < modules.Length) && ends[i] > 0f;
 
@@ -119,7 +131,7 @@ namespace KineticShadow.Escape
             if (!runner.game.Active) return;
             Tick(Time.deltaTime);
             var k = Keyboard.current;
-            if (k != null && !runner.game.Training)
+            if (k != null && !runner.game.Training && !runner.game.ReflexLessonActive)
             {
                 // Strictly respect the player's 1-2 equipped implants!
                 int slotA = runner.game.implantA;
@@ -128,7 +140,7 @@ namespace KineticShadow.Escape
                     TriggerOrToggle(slotA);
                 if (slotB >= 0 && (k.eKey.wasPressedThisFrame || k.digit2Key.wasPressedThisFrame))
                     TriggerOrToggle(slotB);
-                if (k.gKey.wasPressedThisFrame && Tethered && !runner.game.reflex.Live) End(4);
+                if (k.gKey.wasPressedThisFrame && Tethered && !runner.game.reflex.Live && !runner.game.ResponseThisFrame) End(4);
             }
             aura.enabled = Siphoning || Phased || Live(0);
             if (Tethered)

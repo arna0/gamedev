@@ -27,4 +27,26 @@ No participant results or hardware measurements are filled in by scripted tests.
 
 ## Reflex follow-up
 
-After the uncoached run, ask the player to try Reflex Training. Record the first missed step and whether the player recovered without help. Ask what the marker, countdown and vertical distance mean. Check whether they can spend the stored dash with C during cooldown in a subsequent run.
+After the uncoached run, ask the player to try Reflex Training. Record the first missed step and whether the player recovered without help. Ask what the marker means and whether a single early F press gave clear feedback. Turn on T before the next warning and ask what the countdown and vertical distance mean. Check whether they can spend the stored dash with C during cooldown in a subsequent run.
+
+## Comparing the two paces
+
+1. Start The night shift in Relaxed. Check that the first gate is readable before the Hunter arrives. Watch whether the player keeps holding D when the warning appears.
+2. Ask the player to choose one action per warning. Watch for repeated F presses after a counter is queued. Check whether the result of G is clear when the reserve is full.
+3. Switch to Classic from the pause screen and retry the same chapter. Note whether the player prefers timing the green interval manually.
+4. Start Borrowed light using the right arrow for movement. Keep it held as the launch editor opens. Verify that the curve stays still until the arrow is released and pressed again. Check whether the player can tell when Space will accept the launch.
+5. Ask which pace the player would choose for another run. Note any place where advance notice felt too short, including the display size and measured FPS.
+
+## Native comparison sheet
+
+Start on a separate local profile with permission. Do not reset the owner's progress. Give no key instructions before the first attempt. Afterward ask which choice felt unfair, why the arc changed and what the final relay powered. Repeat after substantial changes with new participants. Record each missing observation as unobserved. Automated runs never populate this table.
+
+| Session | Revision and pace | Goal/move within 10 s | Active seconds to first arc | Explains rise time | First independent counter attempts | Repeated key while queued | Failure cause and retry | Chapter 1 attempts | Chooses more play |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | | | | | | | | | |
+| 2 | | | | | | | | | |
+| 3 | | | | | | | | | |
+| 4 | | | | | | | | | |
+| 5 | | | | | | | | | |
+
+Record active, simulated, coaching, editing, pause and film seconds separately. Compare median first clear per chapter with 25–50 active seconds. Target four of five for comprehension, reaching the arc within 30 active seconds, an independent response within two attempts, understanding failure and clearing Chapter 1 within three attempts. Track whether three of five voluntarily replay. Log stalled location, device, display and observed FPS. Two stalls at the same point merit a focused retest.

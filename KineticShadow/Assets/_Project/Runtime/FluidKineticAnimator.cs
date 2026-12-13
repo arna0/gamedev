@@ -88,6 +88,8 @@ namespace KineticShadow.Escape
         public bool low, rolling, wall, airborne;
 
         Pose currentPose;
+        float previousX, previousSupportX;
+        Rigidbody2D previousSupport;
         float gaitPhase, strideBlend, idleTime, actionTime, attackUntil, landCompress, landVel, peakFall;
         float smoothVx, smoothVy, vxVel, vyVel, slashFade, introSandyFlashUntil, recoilKick;
         bool wasAirborne, facingLeft;
@@ -743,7 +745,7 @@ namespace KineticShadow.Escape
 
         void Update()
         {
-            if (!game || game.Paused || game.Editing) return;
+            if (!game || game.Paused || game.Editing || game.LessonPaused || game.ReadingWarning) return;
 
             bool settling=runner && (game.Ending || game.EndProgress>=1);
             if (settling)
@@ -755,7 +757,14 @@ namespace KineticShadow.Escape
             float udt = game.Playing && !game.Ending ? Time.deltaTime : EscapeGame.RealStep;
             float dt = agent ? udt * (game.clock ? game.clock.WorldTimeScale : 1f) : udt;
 
-            float rawVx = body && !settling ? Mathf.Abs(body.linearVelocity.x) : 0f;
+            var support=runner ? runner.Support : null;
+            float px=body ? body.position.x : 0;
+            float sx=support ? support.position.x : 0;
+            float travel=Mathf.Abs((px-previousX)-(support==previousSupport ? sx-previousSupportX : 0));
+            previousSupport=support;
+            previousSupportX=sx;
+            previousX=px;
+            float rawVx = body && !settling ? Mathf.Abs(body.linearVelocity.x-(support ? support.linearVelocity.x : 0)) : 0f;
             float rawVy = body && !settling ? body.linearVelocity.y : 0f;
             smoothVx = Mathf.SmoothDamp(smoothVx, rawVx, ref vxVel, 0.045f, 140f, udt);
             smoothVy = Mathf.SmoothDamp(smoothVy, rawVy, ref vyVel, 0.045f, 140f, udt);
@@ -867,14 +876,16 @@ namespace KineticShadow.Escape
             {
                 striding = true;
                 // Lengthen the stride with speed. Cap cadence during boosts.
-                float cycles = Mathf.Min(2.75f,smoothVx/Mathf.Lerp(2.1f,4.65f,speed01));
+                // During the first twelfth of a cycle the stance ankle travels 0.37 m.
+                float stride=4.44f*Mathf.Lerp(.45f,1f,speed01);
                 // Re-enter with the forward leg already leading. Resetting to
                 // the same foot after every jump caused a visible leg swap.
                 if (lastStrideHalf<0)
                     gaitPhase=Mathf.DeltaAngle(currentPose.thighR,currentPose.thighL)>=0 ? 0 : .5f;
-                gaitPhase = Mathf.Repeat(gaitPhase + dt*cycles,1f);
+                else if (travel<1.5f) gaitPhase=Mathf.Repeat(gaitPhase+travel/stride,1f);
                 int contact = gaitPhase < .5f ? 0 : 1;
-                if (contact != lastStrideHalf && smoothVx > 2f && runner && game.Active)
+                if (lastStrideHalf>=0 && contact!=lastStrideHalf && smoothVx>2f && runner &&
+                    runner.Grounded && body.gravityScale>0 && game.Active && dt>0)
                 {
                     if (footDust) footDust.Emit(2);
                     if (waterSplash) waterSplash.Emit(3);

@@ -12,7 +12,13 @@ namespace KineticShadow.Escape
         readonly AudioSource[] voices = new AudioSource[10];
         int nextVoice;
         EscapeGame game;
-        AudioSource air, music;
+        AudioSource air, music, pulse, bells;
+        int bar=-1, variation;
+        float nextRefusal;
+#if UNITY_EDITOR
+        public AudioSource Pulse => pulse;
+        public AudioSource Bells => bells;
+#endif
         bool scoreStarted, scorePaused;
         AudioClip alert, heartbeat;
         float nextHeartbeat, nextFootfall;
@@ -27,7 +33,7 @@ namespace KineticShadow.Escape
         public bool Enabled
         {
             get => !voices[0].mute;
-            set { foreach (var voice in voices) voice.mute = !value; air.mute = music.mute = !value; }
+            set { foreach (var voice in voices) voice.mute = !value; air.mute = music.mute = pulse.mute = bells.mute = !value; }
         }
 
         const int Rate = 22050;
@@ -60,6 +66,8 @@ namespace KineticShadow.Escape
             music.loop = true;
             music.volume = 0;
             music.clip = LoadScore();
+            pulse=Layer(false);
+            bells=Layer(true);
             for (int i = 0; i < voices.Length; i++)
             {
                 voices[i] = gameObject.AddComponent<AudioSource>();
@@ -127,9 +135,63 @@ namespace KineticShadow.Escape
             return source;
         }
 
+        // 96 BPM. Four bars share the master downbeat. Both voices end in silence.
+        AudioSource Layer(bool high)
+        {
+            var layer=gameObject.AddComponent<AudioSource>();
+            layer.playOnAwake=false;
+            layer.loop=true;
+            layer.volume=0;
+            var data=new float[10*Rate];
+            int[] notes={220,330,440,294,220,330,392,294};
+            for (int hit=0;hit<32;hit++)
+            {
+                if (high && hit%4!=2 || !high && hit%8==4) continue;
+                int start=hit*data.Length/32;
+                int length=high ? Rate/2 : Rate/6;
+                float hz=high ? notes[hit/4] : hit%2==0 ? 105 : 780;
+                for (int i=0;i<length;i++)
+                {
+                    float t=i/(float)Rate;
+                    float envelope=Mathf.Min(1,t*160)*Mathf.Exp(-t*(high ? 10 : 44))*(1-i/(float)length);
+                    float phase=2*Mathf.PI*t*hz;
+                    data[start+i]=envelope*(.62f*Mathf.Sin(phase)+.22f*Mathf.Sin(phase*2.02f));
+                }
+            }
+            var clip=AudioClip.Create(high ? "Ward lights" : "Express",data.Length,1,Rate,false);
+            if (clip && clip.SetData(data,0)) layer.clip=clip;
+            return layer;
+        }
+
+        void MixLayers(float dt)
+        {
+            if (!music.clip || !pulse.clip || !bells.clip) return;
+            int current=(int)(music.timeSamples/(music.clip.frequency*2.5f));
+            if (current!=bar)
+            {
+                bar=current;
+                variation=game.Level==4 ? 2 : game.Pursuit || game.InRoom ? 1 : 0;
+            }
+            float step=dt*.14f/.625f;
+            pulse.volume=Mathf.MoveTowards(pulse.volume,variation==1 ? .14f : 0,step);
+            bells.volume=Mathf.MoveTowards(bells.volume,variation==2 ? .14f : 0,step);
+            if (game.reflex.Live || game.Editing) pulse.volume=bells.volume=0;
+        }
+
+        public void PlayStored() => Play(tune,.47f,1.38f);
+        public void PlayQueued() => Play(uiClickClip,.34f,1.5f);
+        public void PlayRefusal()
+        {
+            if (Time.unscaledTime<nextRefusal) return;
+            nextRefusal=Time.unscaledTime+.45f;
+            Play(uiClickClip,.26f,.61f);
+        }
+
         public void StopScore()
         {
-            if (scoreStarted) music.Stop();
+            if (scoreStarted) { music.Stop(); pulse.Stop(); bells.Stop(); }
+            bar=-1;
+            pulse.volume=bells.volume=0;
             scoreStarted = scorePaused = false;
             music.volume = 0;
         }
@@ -141,11 +203,11 @@ namespace KineticShadow.Escape
                 if (scoreStarted) StopScore();
                 return;
             }
-            if (game.Paused || game.LessonPaused)
+            if (game.Paused || game.LessonPaused || game.ReadingWarning)
             {
                 if (scoreStarted && !scorePaused)
                 {
-                    music.Pause();
+                    music.Pause(); pulse.Pause(); bells.Pause();
                     scorePaused = true;
                 }
                 return;
@@ -158,16 +220,19 @@ namespace KineticShadow.Escape
             if (!scoreStarted)
             {
                 music.volume = level;
-                music.Play();
+                double downbeat=AudioSettings.dspTime+.04;
+                music.PlayScheduled(downbeat);
+                if (pulse.clip && bells.clip) { pulse.PlayScheduled(downbeat); bells.PlayScheduled(downbeat); }
                 scoreStarted = true;
             }
             else if (scorePaused)
             {
-                music.UnPause();
+                music.UnPause(); pulse.UnPause(); bells.UnPause();
                 scorePaused = false;
             }
             // Maintain tempo while the simulation slows. Leave room for the alert.
-            music.volume = Mathf.MoveTowards(music.volume, level, dt * (level < music.volume ? 6f : 1.6f));
+            MixLayers(dt);
+            music.volume = game.reflex.Live ? level : Mathf.MoveTowards(music.volume, level, dt * (level < music.volume ? 6f : 1.6f));
         }
 
         void Update()

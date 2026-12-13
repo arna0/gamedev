@@ -20,6 +20,7 @@ namespace KineticShadow.Escape
         float baseSpeed;
         Vector2 baseDir;
         bool spent, stuck;
+        public bool Reflected { get; private set; }
         public bool Hostile => !spent && kind == Shot.Hostile;
         readonly HashSet<Agent> pierced = new();
 
@@ -59,6 +60,7 @@ namespace KineticShadow.Escape
             baseDir = source ? (source.Body.position - body.position).normalized : -baseDir;
             baseSpeed = 30f;
             body.linearVelocity = baseDir * baseSpeed;
+            Reflected=true;
             kind = Shot.Burst;
             GetComponent<Collider2D>().excludeLayers = 1 << Layers.Runner;
         }

@@ -71,6 +71,9 @@ namespace KineticShadow.Escape
                     "Redirected. Now press G on green to store a dash.";
                 audioFx.PlayTune();
             }
+            if (Relaxed && Exercise>0)
+                CoachLine=(passed ? "Good. " : "Try again. ")+(Exercise==1 ?
+                    "Tap F when the warning appears." : "Tap G when the warning appears.");
             nextExercise=Time.time+2.1f;
         }
 
@@ -78,11 +81,17 @@ namespace KineticShadow.Escape
         {
             DrillSeconds+=RealStep;
             if (contact) { MarkExercise(false); return; }
+            if (Exercise==1 && reflex.Returns>0 || Exercise==2 && Reserve)
+            {
+                MarkExercise(true);
+                return;
+            }
             if (!practiceBolt)
             {
                 if (Time.time<nextExercise) return;
-                CoachLine=DrillHelp[Exercise];
-                practiceBolt=KineticBolt.Spawn(this,runner.Body.position+new Vector2(8,.4f),Vector2.left,Shot.Hostile,null);
+                CoachLine=Relaxed && Exercise>0 ? (Exercise==1 ? "Tap F when the warning appears." :
+                    "Tap G when the warning appears.") : DrillHelp[Exercise];
+                practiceBolt=PracticePass();
             }
 
             if (Exercise==0)
@@ -92,17 +101,10 @@ namespace KineticShadow.Escape
                 if (practiceBolt.transform.position.x < runner.Body.position.x-.75f)
                     MarkExercise(runner.Low);
             }
-            else if (Exercise==1)
-            {
-                if (reflex.Live && (keys!=null && keys.fKey.wasPressedThisFrame ||
-                    Mouse.current!=null && Mouse.current.rightButton.wasPressedThisFrame))
-                    reflex.Intercept();
-                if (reflex.Returns>0) MarkExercise(true);
-            }
             else
             {
-                if (keys!=null && keys.gKey.wasPressedThisFrame) reflex.Capture();
-                if (Reserve) MarkExercise(true);
+                ReadResponse(keys);
+                if (Exercise==1 && reflex.Returns>0 || Exercise==2 && Reserve) MarkExercise(true);
             }
         }
     }

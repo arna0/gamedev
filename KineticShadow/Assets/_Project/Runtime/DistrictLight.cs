@@ -45,7 +45,7 @@ namespace KineticShadow.Escape
         void UpdateAtmosphere(float viewX)
         {
             float x=game.Story ? Mathf.Clamp(game.Distance,game.LevelStart,game.LevelEnd-1) : game.Distance;
-            int area=Course.Area(x);
+            int area=game.InRoom ? game.Level : Course.Area(x);
             Color light=SkyLight[area];
             if(!game.Story && area<SkyLight.Length-1)
             {

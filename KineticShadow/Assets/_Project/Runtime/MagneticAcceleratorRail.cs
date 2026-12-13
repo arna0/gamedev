@@ -7,19 +7,23 @@ namespace KineticShadow.Escape
     /// Riding it locks Y-velocity, zeroes gravity, and accelerates the runner to supersonic speed with purple sparks.
     /// Triggering Density Anchor (4) while riding derails explosively with a massive shockwave!
     /// </summary>
+    public enum RailRole { Standard, Express, Relay }
+
     public sealed class MagneticAcceleratorRail : MonoBehaviour
     {
         public EscapeGame game;
         float sparkTimer;
+        RailRole role;
         KineticRunner rider;
 
-        public static MagneticAcceleratorRail Spawn(EscapeGame owner, Transform parent, float x, float y, float length)
+        public static MagneticAcceleratorRail Spawn(EscapeGame owner, Transform parent, float x, float y, float length, RailRole role=RailRole.Standard)
         {
             var go = Art.Node(parent, "MagneticRail", x, y).gameObject;
             go.layer = Layers.Rail;
 
             var rail = go.AddComponent<MagneticAcceleratorRail>();
             rail.game = owner;
+            rail.role=role;
 
             var col = go.AddComponent<BoxCollider2D>();
             col.size = new Vector2(length, 0.72f);
@@ -36,6 +40,8 @@ namespace KineticShadow.Escape
         {
             if (!game || !game.Active) return;
             if (!other.TryGetComponent(out KineticRunner r)) return;
+            // A runner on the lower track must deliberately leave the floor.
+            if (role==RailRole.Relay && !rider && (r.Grounded || r.Body.position.y<1.45f)) return;
             rider = r;
 
             if (r.InFlight || r.Body.linearVelocity.y > 7f) return;
@@ -47,11 +53,13 @@ namespace KineticShadow.Escape
                 game.fx.HitStop(0.04f);
                 r.core.Slam();
                 r.Impulse(new Vector2(r.Facing * 9f, -14f));
+                r.Body.gravityScale=KineticRunner.Gravity;
                 rider = null;
                 return;
             }
 
-            if (Mathf.Abs(transform.position.x-446)<.1f) game.RideExpress();
+            if (role==RailRole.Express) game.RideExpress();
+            if (role==RailRole.Relay) game.TakeRoomRail();
             var v = r.Body.linearVelocity;
             // Never lock an impact recoil into a sustained backwards rail ride.
             float dir = Mathf.Abs(r.MoveInput) > .1f ? Mathf.Sign(r.MoveInput) :

@@ -48,10 +48,17 @@ namespace KineticShadow.Escape
         {
             string next=game.Level==4 ? "The ward has power again." : "Next    /    "+EscapeGame.Names[game.Level+1];
             Label(EscapeGame.Names[game.Level]+"    /    "+game.Rank,66,201,460,58,30,Art.SafeGreen,true);
-            string best=game.PersonalBest ? "New best" : game.BestTime>0 ? $"Best {game.BestTime:0.00} s" : "Complete";
-            string extra=game.PadCount>0 ? $"Precision    {game.Precision} / {game.PadCount}     Assist    {game.Assisted}" :
-                game.Level==3 ? (game.HighLine ? "Express rail reached" : "Street route") : $"Peak energy    {game.PeakEnergy:0.0} kJ";
-            WrappedLabel(panel,$"{game.Length:0} m     /     {game.RunSeconds:0.00} s     /     {best}\n\n{extra}\nStored dashes    {game.Banks}\nCounters    {game.reflex.Returns}\nHits    {game.Hits}     /     Retries    {game.Retries}\n\n{next}",66,300,445,360,24,White);
+            string extra=game.HighLine ? "Exterior express reached" : $"Peak energy    {game.PeakEnergy:0.0} kJ";
+            if (game.LastLanding is LandingReport flight)
+                extra=$"Aim {flight.Predicted:0.0} m    Landed {flight.Actual:0.0} m";
+            string challenge=game.Level switch {
+                1 => game.Bypass ? "Try the glass route" : "Try the pendulum bypass",
+                2 => game.RoomHigh ? "Try the lower cable" : "Try the upper cable",
+                3 => game.RoomHigh ? "Try the street" : "Try the train rail",
+                _ => game.UsedAssist ? "Try a manual launch" : "Try a clean landing"
+            };
+            string path=game.ExtraLight ? "Ward + reserve power" : game.RouteId;
+            WrappedLabel(panel,$"{path}    /    {game.Length:0} m\nLen    {game.Room.Restored}\n\n{game.Category}    /    {game.TimeResult}\n{game.RunSeconds:0.00} simulated seconds\n{extra}\nStored {game.Banks}    Counters {game.reflex.Returns}    Hits {game.Hits}\n\n{next}\nReplay    {challenge}",66,272,460,386,24,White);
             if(game.Level<4) Link("NEXT CHAPTER   [Enter]",677,()=>game.StartMission(game.Level+1),true,27);
             else Link("FULL RUN   /   640 m",677,()=>game.StartRun(false),true,27);
             Link("REPLAY   [R]",753,()=>game.ResetStage(true),false,27);
@@ -82,10 +89,11 @@ namespace KineticShadow.Escape
                 coachKeys.text=$"Training    {game.Lesson+1} / 4        Keep D held        Enter   Skip lessons";
             }
             bool clear=focusing || teaching || game.Ending || game.Training;
+            bool compact=game.CalmRun && (!game.ShowTelemetry || game.Editing);
             energy.enabled=energyTrack.enabled=!clear;
             for (int i=0;i<2;i++)
             {
-                bool show=!clear && (i==0 ? game.implantA : game.implantB)>=0;
+                bool show=!compact && !clear && (i==0 ? game.implantA : game.implantB)>=0;
                 if(slotRoots[i].gameObject.activeSelf!=show) slotRoots[i].gameObject.SetActive(show);
             }
             reserve.enabled=game.Reserve && !clear && !game.Editing;
@@ -109,12 +117,7 @@ namespace KineticShadow.Escape
             {
                 var pad=game.selectedPlatform;
                 bannerText.SetText("Boost   {0:1} m      /      Reserve   {1:1} m",pad.Gap+2.5f,pad.Gap+5.5f);
-                if (game.Level==0) prompt.text="Hold Left to fly farther. Press Space when green.";
             }
-            else if(game.Level==3 && game.Distance>425 && game.Distance<441)
-                prompt.text="Jump onto the high rail to store a dash.";
-            else if(game.Level==4 && !game.Editing && game.SafetyMargin<10)
-                prompt.text="Blackout closing. Dash with C!";
         }
     }
 }

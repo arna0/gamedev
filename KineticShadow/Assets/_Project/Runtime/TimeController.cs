@@ -2,15 +2,14 @@ using UnityEngine;
 
 namespace KineticShadow.Escape
 {
-    /// <summary>
-    /// Dual-Time Sandevistan Engine:
-    /// Keeps Unity Time.timeScale = 1.0 during Sandevistan so the MC moves at 100% FULL SPEED
-    /// (zero MC slowdown!), while WorldTimeScale drops smoothly to 0.12x to freeze/slow
-    /// enemies, hostile bullets, dynamic props, curve platforms, rain, and city transit!
-    /// Only pause Freeze() and crisp HitStop micro-freezes alter Unity's global Time.timeScale.
-    /// </summary>
+    // Pace changes real reaction time while the simulation keeps its 20 ms step.
+    // Slipstream applies a separate multiplier to the surrounding world.
     public sealed class TimeController : MonoBehaviour
     {
+        EscapeGame game;
+        void Awake() => game=GetComponent<EscapeGame>();
+        public float Pace => game && game.Playing && game.CalmRun ? .68f : 1f;
+        float RunningScale => Focus ? .14f : tutorial>0 ? .45f : Pace;
         public bool Slow { get; set; }
         public float WorldTimeScale { get; private set; } = 1f;
         public const float SandevistanWorldScale = 0.12f;
@@ -27,7 +26,7 @@ namespace KineticShadow.Escape
             if (!value)
             {
                 hitStopRemaining = 0f;
-                Time.timeScale = 1f;
+                Time.timeScale = RunningScale;
                 Time.fixedDeltaTime = 0.02f;
             }
             else
@@ -65,7 +64,7 @@ namespace KineticShadow.Escape
 
             // Keep the same simulation step in focus to preserve measured trajectories.
             if (tutorial > 0f) tutorial -= Time.captureDeltaTime > 0 ? Time.captureDeltaTime : Time.unscaledDeltaTime;
-            Time.timeScale = Focus ? 0.14f : tutorial > 0f ? .45f : 1f;
+            Time.timeScale = RunningScale;
             Time.fixedDeltaTime = 0.02f;
 
             float target = Slow ? SandevistanWorldScale : 1f;
@@ -74,6 +73,10 @@ namespace KineticShadow.Escape
             WorldTimeScale = Mathf.Abs(next - target) < 0.002f ? target : next;
         }
 
-        void OnDisable() => ResetTime();
+        void OnDisable()
+        {
+            Time.timeScale=1;
+            Time.fixedDeltaTime=.02f;
+        }
     }
 }

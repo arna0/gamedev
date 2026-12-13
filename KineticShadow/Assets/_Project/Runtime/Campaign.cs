@@ -11,12 +11,12 @@ namespace KineticShadow.Escape
         public int Level { get; private set; } = -1;
         public int Unlocked { get; private set; }
         public bool Story => Level >= 0;
-        public float LevelStart => Story ? Course.Sectors[Level] : 0;
-        public float LevelEnd => Story && Level<Last ? Course.Sectors[Level+1] : Course.Finish;
-        public float Length => LevelEnd-LevelStart;
-        public int PadCount => Level switch { 0 or 4 => 1, 2 => 2, 1 or 3 => 0, _ => 4 };
+        public float LevelStart => InRoom ? 0 : Story ? Course.Sectors[Level] : 0;
+        public float LevelEnd => InRoom ? Room.Length : Story && Level<Last ? Course.Sectors[Level+1] : Course.Finish;
+        public float Length => Story ? (Level<Last ? Course.Sectors[Level+1] : Course.Finish)-Course.Sectors[Level]+Room.Length : Course.Finish;
+        public int PadCount => (InRoom && Room.HasField ? 1 : 0) + (Level switch { 0 or 4 => 1, 2 => 2, 1 or 3 => 0, _ => 4 });
         public static float RealStep => Time.captureDeltaTime>0 ? Time.captureDeltaTime : Time.unscaledDeltaTime;
-        public bool Teaching => Level==0 && Guidance && !skipLessons;
+        public bool Teaching => !InRoom && Level==0 && Guidance && !skipLessons;
         public bool LessonPaused { get; private set; }
         public int Lesson { get; private set; }
         public bool HighLine { get; private set; }
@@ -54,11 +54,12 @@ namespace KineticShadow.Escape
             "Hold D to run. Keep holding it through each obstacle.",
             "Keep D held and hold S to slide under the beam.",
             "Release S. Hold D and Space to clear the gap.",
-            "Press C to dash. More speed means more energy to break glass."
+            "Keep D held. Tap C to dash through the glass."
         };
 
         void LoadCampaign()
         {
+            learnedCounter=!Application.isBatchMode && PlayerPrefs.GetInt(LessonKey,0)==1;
             Unlocked = Application.isBatchMode ? 0 : Mathf.Clamp(PlayerPrefs.GetInt(ProgressKey,0),0,Last);
         }
 
@@ -83,9 +84,10 @@ namespace KineticShadow.Escape
 
         void ResetMissionState()
         {
+            ReadingWarning=ReflexLessonActive=false;
             LessonPaused=false;
-            Lesson=0;
-            if (Retries==0) HighLine=false;
+            if (!InRoom) Lesson=0;
+            if (!InRoom && Retries==0) HighLine=false;
             Blackout=Checkpoint-16;
             outage=null;
             if (Level!=Last) return;
@@ -110,6 +112,7 @@ namespace KineticShadow.Escape
             SnapCamera();
             ui.Show(UIManager.Page.Run);
             if (Teaching) BeginLesson();
+            else if (Level==1 && Guidance && !learnedCounter) StartReflexLesson();
             else Cue(Missions[Level],3.4f);
             introRoutine=null;
         }
@@ -183,7 +186,7 @@ namespace KineticShadow.Escape
             LessonPaused=false;
             clock.Freeze(false);
             selectionFrame=Time.frameCount;
-            runner.InputMove(1,Lesson==2,Lesson==1,Lesson==1,Lesson==3,Lesson==2);
+            runner.ReadMovement(1,Lesson==2,Lesson==1,Lesson==1,Lesson==3,Lesson==2);
             Lesson++;
             audioFx.PlayTune();
         }
@@ -203,7 +206,7 @@ namespace KineticShadow.Escape
                 BeginLesson();
                 return;
             }
-            if (Level!=Last || Won) return;
+            if (Level!=Last || Distance>=LevelEnd || InRoom && !RoomStarted) return;
             Blackout+=7.4f*Time.deltaTime;
             outage.localPosition=new Vector3(Blackout,0);
             if (SafetyMargin<=0) FinishRun("BLACKOUT");

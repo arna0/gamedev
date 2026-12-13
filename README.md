@@ -15,7 +15,7 @@ The Unity entry is in **KineticShadow**. Open `Assets/_Project/Extraction.unity`
 - Choose **Story** for guided training, **Practice** for the course without pursuit, or **Full Run** for the continuous chase. Hold **D**, slide with **S**, then hold **Space** at the edge. **C** dashes.
 - At a launch field, drag Rise left or hold the left arrow. A red arc falls short. Violet clears the gap. Green targets an immediate boost. Cyan stores an extra dash. Press **Space** to apply. **H** offers an assisted setting.
 - Choose **Reflex Training** to rehearse dodging, redirecting and storing a dash. Mistakes repeat just that step. Press **P** during play to check FPS and frame time. Low FX and the other settings persist locally.
-- When the view closes in, read the time and required vertical clearance. Duck or jump to dodge. Press **F** on green to counter. Press **G** on green to turn a bolt into a spare dash.
+- When the view closes in, choose one response. **T** shows time and clearance. Duck or jump to dodge. In **Relaxed**, tap **F** as soon as the warning appears to counter, or **G** to store a bolt as a spare dash. For the original timing, switch Pace to **Classic** in Settings or Pause and press on green.
 - Press **R** to retry from a checkpoint. **Esc** pauses and **T** switches on physics readings.
 
 ## Physics is the basis of the game
