@@ -70,6 +70,7 @@ namespace KineticShadow.Escape
             {
                 float x=(a+b)*.5f;
                 Block(stage,"Relay floor",x,-2,b-a,4);
+                RoofFace(stage,a,b);
                 Rect(stage,x,-.035f,b-a,.065f,Art.NeonLavender,2);
                 for(float stripe=a+.35f;stripe<b;stripe+=1.5f)
                     Rect(stage,stripe,-.23f,.32f,.035f,ink,2);

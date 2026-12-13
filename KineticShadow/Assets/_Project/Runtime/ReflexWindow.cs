@@ -207,6 +207,7 @@ namespace KineticShadow.Escape
             else { End(); return false; }
             if (!game.ReflexLessonActive) Returns++;
             game.runner.rig.Attack(Offset.normalized, 1);
+            game.runner.rig.ReactToCounter(true);
             if (!game.ReflexLessonActive) game.runner.AwardFlowTrick(projectile ? "REDIRECT" : "COUNTER");
             game.audioFx.PlayCounter(projectile);
             if(!game.Training) game.Notify(GuideKind.Result,projectile ? "Redirected" : "Countered",.85f);

@@ -199,8 +199,10 @@ namespace KineticShadow.Escape
             BuildStage(true, true);
         }
 
+        float cameraLead;
         void SnapCamera()
         {
+            cameraLead=3.4f;
             Vector2 pos = runner.Body.position;
             view.orthographicSize = 5.6f;
             view.transform.position = new Vector3(pos.x + 3.4f, Mathf.Max(1.9f, pos.y + 0.75f), -10f);
@@ -221,6 +223,7 @@ namespace KineticShadow.Escape
             Paused = false;
             InIntro = false;
 
+            fx.ClearGlass();
             stage = Art.Node(transform, "Rooftop");
             if (InRoom)
             {
@@ -458,15 +461,23 @@ namespace KineticShadow.Escape
             if (!Active) return;
             reflex.Tick();
             Vector2 p = runner.Body.position;
-            float lookAheadX = runner.Facing * 3.4f + Mathf.Clamp(runner.Body.linearVelocity.x * 0.16f, -2.5f, 2.5f);
-            // Keep the landing area in view through a turn or a jump.
-            if (Relaxed) lookAheadX=Mathf.Clamp(3.4f+runner.Body.linearVelocity.x*.065f,1.6f,4.7f);
-            float height=Relaxed ? Mathf.Max(1.9f,1.9f+(p.y-1.8f)*.48f) : Mathf.Max(1.9f,p.y+.75f);
-            Vector3 goal = new(p.x + lookAheadX, height, -10f);
+            float dt=Mathf.Min(RealStep,.05f);
+            float vx=runner.Body.linearVelocity.x;
+            float desiredLead=Mathf.Clamp(vx*.24f+runner.Facing*1.45f,-4.9f,4.9f);
+            if(runner.InFlight) desiredLead=Mathf.Clamp(vx*.33f,-5,5);
+            cameraLead=Mathf.Lerp(cameraLead,desiredLead,1-Mathf.Exp(-dt*7));
+            float h=Mathf.Max(1.9f,p.y*.60f+1);
+            // Follow sustained climbs fully and absorb small jumps.
+            h=Mathf.Max(h,p.y-1.15f);
+            if(runner.InFlight && runner.Body.linearVelocity.y<0) h=Mathf.Max(1.9f,h-.47f);
+            Vector3 goal=new(p.x+cameraLead,h,-10);
             if (reflex.Live) goal = new Vector3(p.x + Mathf.Clamp(reflex.Offset.x * .42f,-2.4f,2.4f), p.y+.45f,-10);
-            view.transform.position = Vector3.Lerp(view.transform.position, goal,
-                1f - Mathf.Exp(-(Relaxed ? 7f : 10f)*Time.unscaledDeltaTime)) + fx.Shake;
-
+            Vector3 next=Vector3.Lerp(view.transform.position,goal,1f-Mathf.Exp(-(reflex.Live ? 12 : Relaxed ? 7 : 10)*dt));
+            // Keep the runner inside the unobstructed portion of the game view.
+            next.y=Mathf.Clamp(next.y,p.y-view.orthographicSize*.54f,p.y+view.orthographicSize*.56f);
+            float safeWidth=view.orthographicSize*view.aspect*.72f;
+            next.x=Mathf.Clamp(next.x,p.x-safeWidth,p.x+safeWidth);
+            view.transform.position=next+fx.Shake;
             float targetSize = reflex.Live ? (ReducedFX || Relaxed ? 4.35f : 3.35f) : 5.6f + (Relaxed ? 0 : fx.CameraZoomOffset);
             view.orthographicSize = Mathf.Lerp(view.orthographicSize, targetSize, 1f - Mathf.Exp(-(reflex.Live ? 10f : 6f) * RealStep));
         }

@@ -86,6 +86,11 @@ namespace KineticShadow.Escape
 
                 Color col = BodyBlack;
 
+                // Narrow light-catching edge keeps the hood legible against ironwork.
+                float rim=Mathf.Min(dTop,dBack);
+                if (py>-.3f && rim>=0 && rim<.087f)
+                    col=Color.Lerp(SeamGray,NeonLavender,.42f*(1-rim/.087f));
+
                 // Crisp charcoal hood rim & wrapped scarf folds
                 float hoodEdge = Mathf.Abs((px - (0.18f + 0.22f * py))) < 0.032f && py > -0.25f && py < 0.58f ? 1f : 0f;
                 float scarfFold1 = Mathf.Abs(py + 0.44f + px * 0.18f) < 0.030f && Mathf.Abs(px) < 0.52f ? 1f : 0f;

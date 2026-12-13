@@ -255,6 +255,133 @@ namespace KineticShadow.Escape
             g.ResetStage(false);
         }
 
+        static IEnumerator StrideTest(EscapeGame g,int hz,bool low)
+        {
+            g.ReducedFX=low;
+            Time.captureDeltaTime=1f/hz;
+            yield return PracticeRoof(g);
+            var r=g.runner;
+            var floor=Art.Node(g.stage,"Stride check",14,10).gameObject;
+            floor.layer=Layers.Ground;
+            floor.AddComponent<BoxCollider2D>().size=new Vector2(80,1);
+            r.Body.position=new Vector2(0,11.42f);
+            for(int i=0;i<hz/2;i++) yield return null;
+            Transform last=null;
+            float worst=0, start=0;
+            int samples=0;
+            for(int i=0;i<hz*4;i++)
+            {
+                r.InputMove(1,false,false,false,false);
+                yield return null;
+                var ankle=r.rig.PlantedAnkle;
+                if(ankle)
+                {
+                    if(ankle!=last) start=ankle.position.x;
+                    else { worst=Mathf.Max(worst,Mathf.Abs(ankle.position.x-start)); samples++; }
+                }
+                last=ankle;
+                if(!low && hz==60 && i>=72 && i<113 && i%5==2) Record(g,$"stride-{i}");
+            }
+            Check(samples>4 && worst<.01f,$"Foot drift {worst:F4} m at {hz} Hz low={low} samples={samples}");
+            if(!low && hz==60)
+            {
+                var trail=r.GetComponent<TrailRenderer>();
+                g.fx.Shockwave(r.transform.position,Color.white);
+                yield return null;
+                SpriteRenderer ring=null;
+                foreach(var candidate in g.fx.GetComponentsInChildren<SpriteRenderer>())
+                    if(candidate.enabled && candidate.name.StartsWith("Shockwave_")) { ring=candidate; break; }
+                bool live=ring && trail && trail.emitting;
+                var scale=ring ? ring.transform.localScale : Vector3.zero;
+                g.Pause(true);
+                for(int i=0;i<8;i++) yield return null;
+                bool held=live && ring.enabled && ring.transform.localScale==scale && trail.emitting;
+                g.Pause(false);
+                yield return null;
+                Check(held && ring.transform.localScale.x>scale.x,"Pause freezes live shockwave and trail until resume");
+            }
+
+            bool moving=r.Body.linearVelocity.x>4;
+            bool airborne=false, landed=false, framed=true;
+            r.InputMove(-1,true,false,false,false);
+            for(int i=0;i<hz*2;i++)
+            {
+                yield return null;
+                airborne|=!r.Grounded && r.Body.linearVelocity.y>1;
+                landed|=airborne && r.Grounded && r.Body.linearVelocity.y<=.1f;
+                var point=g.view.WorldToViewportPoint(r.transform.position);
+                framed&=point.y>.17f && point.y<.82f && point.x>.12f && point.x<.88f;
+                if(i==hz/2 && !low && hz==60) Record(g,"turn-jump");
+            }
+            Check(moving && landed && r.Grounded && r.Body.linearVelocity.x<0 && r.Facing<0 && g.Active,"Reverse at speed, jump and regain ground");
+            Check(framed,"Camera keeps the runner inside the HUD through flight");
+            if(low)
+            {
+                g.fx.ScatterGlass(r.Body.position,Vector2.left*12);
+                yield return null;
+                Check(g.stage.GetComponentsInChildren<Rigidbody2D>().Length>0,"Live world after shatter");
+                g.fx.ClearGlass();
+            }
+            g.ResetStage(false);
+        }
+
+        // Native editor, offscreen 960 x 540. Include a GPU readback and the
+        // normal player loop between samples. Never infer FPS from captureDeltaTime.
+        static IEnumerator MeasureRender(EscapeGame g,bool low)
+        {
+            var camera=g.view;
+            var rendering=camera.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+            bool post=rendering.renderPostProcessing;
+            var canvas=g.ui.GetComponentInChildren<Canvas>();
+            var mode=canvas.renderMode;
+            var previous=camera.targetTexture;
+            var prior=RenderTexture.active;
+            var target=RenderTexture.GetTemporary(960,540,24);
+            var pixel=new Texture2D(1,1,TextureFormat.RGB24,false);
+            float distance=canvas.planeDistance;
+            var oldCamera=canvas.worldCamera;
+            var samples=new double[90];
+            g.ReducedFX=low;
+            try
+            {
+                rendering.renderPostProcessing=!low;
+                canvas.renderMode=RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera=camera;
+                canvas.planeDistance=1;
+                camera.targetTexture=target;
+                var r=g.runner;
+                r.Body.position=new Vector2(0,.91f);
+                r.Body.linearVelocity=Vector2.zero;
+                double last=0;
+                for(int i=-20;i<samples.Length;i++)
+                {
+                    r.InputMove(i<0 ? 0 : 1,false,false,false,false);
+                    yield return null;
+                    camera.Render();
+                    RenderTexture.active=target;
+                    pixel.ReadPixels(new Rect(0,0,1,1),0,0,false);
+                    RenderTexture.active=prior;
+                    double now=Time.realtimeSinceStartupAsDouble;
+                    if(i>=0) samples[i]=1000*(now-last);
+                    last=now;
+                }
+                Array.Sort(samples);
+                Debug.Log($"FRAME TEST low={low} 960x540 median={samples[45]:F1}ms p95={samples[85]:F1}ms gpu={SystemInfo.graphicsDeviceName}");
+                Check(g.Active && r.Grounded && r.Body.position.x>5,"Rendered moving run in quality mode "+low);
+            }
+            finally
+            {
+                camera.targetTexture=previous;
+                canvas.renderMode=mode;
+                canvas.worldCamera=oldCamera;
+                canvas.planeDistance=distance;
+                rendering.renderPostProcessing=post;
+                RenderTexture.active=prior;
+                RenderTexture.ReleaseTemporary(target);
+                UnityEngine.Object.Destroy(pixel);
+            }
+        }
+
         static IEnumerator Presentation(EscapeGame g)
         {
             yield return PracticeRoof(g);
@@ -272,6 +399,21 @@ namespace KineticShadow.Escape
             g.Pause(false);
             yield return null;
             Check(g.ui.Current==UIManager.Page.Run && g.audioFx.Score.clip,"Live HUD and score");
+            bool reduced=g.ReducedFX;
+            foreach(int hz in new[]{30,60})
+                foreach(bool low in new[]{false,true}) yield return StrideTest(g,hz,low);
+            g.ReducedFX=reduced;
+            yield return PracticeRoof(g);
+            var runner=g.runner;
+            int bodies=g.stage.GetComponentsInChildren<Rigidbody2D>().Length;
+            for(int i=0;i<12;i++) g.fx.ScatterGlass(runner.Body.position,Vector2.right*14);
+            yield return null;
+            Check(g.stage.GetComponentsInChildren<Rigidbody2D>().Length==bodies,"Glass effects add no bodies to gameplay");
+            g.fx.ClearGlass();
+            yield return MeasureRender(g,false);
+            yield return MeasureRender(g,true);
+            g.ReducedFX=reduced;
+            Time.captureDeltaTime=1f/60;
             g.ResetStage(false);
         }
     }

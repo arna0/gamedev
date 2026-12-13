@@ -96,6 +96,7 @@ namespace KineticShadow.Escape
             if (Reserve) return;
             Banks++;
             Reserve=true;
+            runner.rig.ChargeSpine();
             audioFx.PlayStored();
             Cue("Reserve charged    /    Dash again during cooldown");
         }

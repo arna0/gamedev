@@ -46,9 +46,17 @@ namespace KineticShadow.Escape
             {
                 float x=i*7;
                 Rect(express,x,0,6.85f,1.55f,Art.Ink,-8);
+                Rect(express,x,.81f,5.43f,.085f,Art.Steel,-7);
+                Rect(express,x,-.61f,6.7f,.04f,Art.Steel,-7);
+                for(int side=-1;side<=1;side+=2)
+                {
+                    Rect(express,x+side*1.75f,-.07f,.09f,1.2f,Art.Steel,-6);
+                    Art.Shape(express,art.oval,x+side*2.5f,-.74f,.4f,.4f,Art.Ink,-8);
+                }
+                if(i==0) Art.Shape(express,art.glow,x-3.4f,0,2,1.35f,Art.NeonLavender,-6);
                 Rect(express,x,-.38f,6.85f,.07f,Art.NeonPurple,-7);
                 for(int j=-3;j<=3;j++)
-                    Rect(express,x+j*.87f,.18f,.68f,.48f,j==0 ? Art.Signal : Art.NeonLavender,-7);
+                    Rect(express,x+j*.87f,.18f,.68f,.48f,j==0 ? Art.Signal*.72f : Art.NeonLavender*.59f,-7);
             }
             for(int x=506;x<640;x+=24)
             {

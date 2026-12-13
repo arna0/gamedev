@@ -75,6 +75,7 @@ namespace KineticShadow.Escape
             ClearBuffer();
             InFlight = true;
             lastFall = wallUntil = dashUntil = jumpUntil = coyoteUntil = 0;
+            rig.TakeOff(.5f*MassKg*velocity.sqrMagnitude);
             RecoveredJ=0;
             Body.gravityScale = 1f;
             Body.linearVelocity = velocity;
@@ -296,6 +297,7 @@ namespace KineticShadow.Escape
 
         public void Repel(float direction,float incoming,float carried)
         {
+            rig.ReactToCounter(false);
             Motion=Move.Stumble;
             moveStartedAt=Time.time;
             moveUntil=moveStartedAt+.28f;
@@ -396,6 +398,7 @@ namespace KineticShadow.Escape
                 if (core.Anchored) core.Slam(lastFall);
                 else
                 {
+                    rig.TouchDown(.5f*MassKg*lastFall*lastFall);
                     if (lastFall > 3.5f && game.audioFx)
                         game.audioFx.PlayLand(Mathf.InverseLerp(3.5f, 15f, lastFall));
 
@@ -407,6 +410,7 @@ namespace KineticShadow.Escape
                             // Add recovered energy, not speeds. Use the landing velocity before motor forces.
                             float speed = RollSpeed(v.x, lastFall);
                             LastRollKJ = impactKJ * RollEfficiency;
+                            rig.ChargeSpine();
                             // The roll has already returned 85% to horizontal kinetic energy.
                             // Bank only the remaining part of a measured fall, once.
                             float potential=MassKg*(-Physics2D.gravity.y)*Mathf.Max(0,apexY-p.y);

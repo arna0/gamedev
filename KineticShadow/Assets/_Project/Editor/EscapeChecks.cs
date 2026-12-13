@@ -663,7 +663,7 @@ namespace KineticShadow.Escape
                 float launchAt=0, landedAt=0, prediction=0;
                 bool jumped=campaign && chapter>0, shot=jumped, edited=false, slid=false, slick=false, grip=false;
                 int launches=0;
-                bool retried=false, captured=false;
+                bool retried=false, captured=false, exteriorSeen=false;
                 int budget=30*(int)(g.Length/5f+55);
                 for(int frame=0;frame<budget && g.Playing;frame++)
                 {
@@ -751,6 +751,11 @@ namespace KineticShadow.Escape
                         edited=true;
                     }
                     float x=g.Distance, offset=sector*1.25f;
+                    if(campaign && !exteriorSeen && mission<5 && !g.InRoom && x>g.LevelStart+7 && !g.reflex.Live)
+                    {
+                        Record(g,$"district-{chapter}");
+                        exteriorSeen=true;
+                    }
                     if(g.InRoom)
                     {
                         var spec=g.Room;

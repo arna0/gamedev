@@ -667,7 +667,7 @@ namespace KineticShadow.Escape
             Band(panel, 0, 84, 1920, 2, Hairline);
 
             speed = Label("", 36, 8, 236, 68, 29, White, true);
-            physicsReadout = Label("", 276, 8, 608, 68, 19, Muted, true);
+            physicsReadout = Label("", 276, 8, 608, 68, 23, White, true);
             health = Label("", 894, 8, 180, 68, 23, White, true);
 
             var v = game ? game.sprites : null;
@@ -1037,7 +1037,7 @@ namespace KineticShadow.Escape
             speed.color = spd > 13f ? Art.Signal : spd > 8.5f ? Purple : White;
 
             float x = game.Distance;
-            physicsReadout.color = Muted;
+            physicsReadout.color = game.ShowTelemetry ? White : Muted;
             if (game.clock.Slow || game.Editing || game.ShowTelemetry)
                 physicsReadout.SetText("{0:0} J    /    g {1:2} m/s²    /    {2:0} N s",ekKJ*1000,-Physics2D.gravity.y,pNs);
             else if (Mathf.Abs(x-game.GlassX)<6f || Mathf.Abs(x-91.5f)<5f || Mathf.Abs(x-123.5f)<5f)

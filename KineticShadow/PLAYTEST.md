@@ -50,3 +50,16 @@ Start on a separate local profile with permission. Do not reset the owner's prog
 | 5 | | | | | | | | | |
 
 Record active, simulated, coaching, editing, pause and film seconds separately. Compare median first clear per chapter with 25–50 active seconds. Target four of five for comprehension, reaching the arc within 30 active seconds, an independent response within two attempts, understanding failure and clearing Chapter 1 within three attempts. Track whether three of five voluntarily replay. Log stalled location, device, display and observed FPS. Two stalls at the same point merit a focused retest.
+
+## Phase 2 animation checks in Unity
+
+Run `./Test-Extraction.ps1 -Native -Group Presentation` from the project directory. Use `./Test-Extraction.ps1 -Native -Soak` for all chapter and full-run checks. These automated results are separate from the player sessions above.
+
+| Steady sprint on a flat roof | Worst planted ankle drift before | After |
+| --- | ---: | ---: |
+| 30 Hz simulation, standard / Low FX | 19.86 / 19.88 cm | 0.00 / 0.00 cm |
+| 60 Hz simulation, standard / Low FX | 17.27 / 16.54 cm | 0.00 / 0.00 cm |
+
+Drift measures horizontal displacement during the planted part of a step, rounded to 0.01 cm. The test also checks camera bounds during a running reversal and jump, requires a landing, and pauses a live trail and shockwave before resuming. Inspect moving platforms separately at normal speed.
+
+The 960 × 540 Unity Editor render probe on a GTX 1650 recorded median / 95th percentile times of 20.7 / 25.0 ms with standard effects and 16.7 / 19.6 ms with Low FX. Each 90-frame sample includes a forced render and synchronous pixel readback. Measure standalone frame rate separately.

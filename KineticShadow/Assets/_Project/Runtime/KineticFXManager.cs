@@ -72,6 +72,11 @@ namespace KineticShadow.Escape
             game = owner;
             art = gameObject.AddComponent<Art>();
             art.Init(game.unlit);
+            for (int i=0;i<fragments.Length;i++)
+            {
+                fragments[i].Sprite=Art.Shape(transform,art.taper,0,0,.045f+i%3*.014f,.13f+i%4*.037f,Art.Steel,12);
+                fragments[i].Sprite.enabled=false;
+            }
 
             var sky = Art.Node(transform, "Overcast").gameObject.AddComponent<Light2D>();
             sky.lightType = Light2D.LightType.Global;
@@ -259,6 +264,68 @@ namespace KineticShadow.Escape
             ringCursor = (ringCursor + 1) % ringPool.Length;
         }
 
+        // Cosmetic fragments use a bounded ring and the current district's gravity.
+        // No scene bodies, collision callbacks or allocations per broken pane.
+        struct Fragment
+        {
+            public SpriteRenderer Sprite;
+            public Vector2 Position,Velocity;
+            public float Angle,Spin,Life;
+        }
+        readonly Fragment[] fragments=new Fragment[36];
+        int shardCursor;
+        Transform shardStage;
+        public void ClearGlass()
+        {
+            foreach(var piece in fragments) if(piece.Sprite) piece.Sprite.enabled=false;
+            shardCursor=0;
+            shardStage=null;
+        }
+
+        public void ScatterGlass(Vector2 origin,Vector2 incoming)
+        {
+            shardStage=game.stage;
+            int count=game.ReducedFX ? 4 : 12;
+            Vector2 axis=incoming.sqrMagnitude>.01f ? incoming.normalized : Vector2.right;
+            Vector2 normal=new Vector2(-axis.y,axis.x);
+            float speed=Mathf.Clamp(incoming.magnitude*.42f,3,11);
+            for(int i=0;i<count;i++)
+            {
+                ref var piece=ref fragments[shardCursor];
+                shardCursor=(shardCursor+1)%fragments.Length;
+                float spread=(i*7%count)/(float)(count-1)-.5f;
+                piece.Position=origin+Vector2.up*(spread*1.72f);
+                piece.Velocity=axis*(speed*(.57f+.14f*(i%5)))+normal*(spread*9)+Vector2.up*2;
+                piece.Life=.55f+.087f*(i%5);
+                piece.Angle=i*37;
+                piece.Spin=(i%2==0 ? 1 : -1)*(160+i*24);
+                piece.Sprite.color=i%3==0 ? Art.NeonPurple : i%3==1 ? Art.NeonLavender : Art.Steel;
+                piece.Sprite.transform.position=piece.Position;
+                piece.Sprite.enabled=true;
+            }
+        }
+
+        void AdvanceGlass()
+        {
+            if(!shardStage) return;
+            if(shardStage!=game.stage) { ClearGlass(); return; }
+            float dt=Time.deltaTime;
+            for(int i=0;i<fragments.Length;i++)
+            {
+                ref var piece=ref fragments[i];
+                if(!piece.Sprite.enabled) continue;
+                piece.Life-=dt;
+                if(piece.Life<=0) { piece.Sprite.enabled=false; continue; }
+                piece.Position+=piece.Velocity*dt+Physics2D.gravity*(.5f*dt*dt);
+                piece.Velocity+=Physics2D.gravity*dt;
+                piece.Angle+=piece.Spin*dt;
+                piece.Sprite.transform.SetPositionAndRotation(piece.Position,Quaternion.Euler(0,0,piece.Angle));
+                var tint=piece.Sprite.color;
+                tint.a=Mathf.Clamp01(piece.Life*4)*(game.reflex.Live || game.Editing ? .14f : 1);
+                piece.Sprite.color=tint;
+            }
+        }
+
         public void Sparks(Vector2 position, Color tint, int count = 10)
         {
             if (game.ReducedFX) count = Mathf.Max(1,count/3);
@@ -324,6 +391,8 @@ namespace KineticShadow.Escape
 
         void Update()
         {
+            if (game && game.Paused) return;
+            AdvanceGlass();
             float dt = EscapeGame.RealStep;
             trauma = Mathf.MoveTowards(trauma, 0f, dt * 2.4f);
             pulse = Mathf.MoveTowards(pulse, 0f, dt * 5.8f);
@@ -379,8 +448,9 @@ namespace KineticShadow.Escape
                 lens.intensity.value = 0;
                 fringe.intensity.value = 0;
                 vignette.intensity.value = .3f;
-                flash.intensity *= .25f;
-                halo.color *= .25f;
+                flash.intensity=0;
+                halo.color=Color.clear;
+                bloom.intensity.value=.32f;
             }
             if (colorGrading)
             {
@@ -396,14 +466,19 @@ namespace KineticShadow.Escape
 
             var tr = game.runner.GetComponent<TrailRenderer>();
             if (!tr) return;
+            tr.emitting=!quiet && game.Active && rawSpeed>6;
+            if(!tr.emitting) { if(tr.positionCount>0) tr.Clear(); return; }
             float speed = Mathf.InverseLerp(4.0f, 16f, rawSpeed);
+            tr.time=Mathf.Lerp(.048f,.145f,Mathf.InverseLerp(9,24,rawSpeed));
             tr.startWidth = (inSandy ? 0.28f : 0.16f) * Mathf.Max(speed, inSandy ? 0.65f : 0f);
             Color trailTint = inSandy
                 ? Color.Lerp(Art.NeonPurple * 2.5f, Art.Signal * 2.5f, Mathf.PingPong(Time.unscaledTime * 7f, 1f))
                 : game.runner.core && game.runner.core.Phased
                     ? Art.NeonLavender * 2.3f
                     : Color.Lerp(Art.NeonPurple * 1.4f, Art.Signal * 2.1f, speed);
-            tr.startColor = Color.Lerp(Color.clear, trailTint, Mathf.Max(speed, inSandy ? 0.75f : 0f));
+            bool dash=game.runner.Motion==KineticRunner.Move.Dash;
+            if(!inSandy) trailTint=Color.Lerp(Art.NeonPurple,Art.NeonLavender,speed);
+            tr.startColor = Color.Lerp(Color.clear, trailTint, inSandy || dash ? .86f : speed*.33f);
         }
 
         void OnDestroy()
