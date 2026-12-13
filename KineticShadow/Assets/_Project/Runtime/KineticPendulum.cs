@@ -8,7 +8,7 @@ namespace KineticShadow.Escape
     /// </summary>
     public sealed class KineticPendulum : MonoBehaviour
     {
-        public static void Spawn(EscapeGame owner, Transform parent, float anchorX, float anchorY, float chainLen)
+        public static KineticProp Spawn(EscapeGame owner, Transform parent, float anchorX, float anchorY, float chainLen)
         {
             var art = owner.fx.art;
             var anchor = Art.Node(parent, "PendulumAnchor", anchorX, anchorY).gameObject;
@@ -39,6 +39,7 @@ namespace KineticShadow.Escape
             Art.Shape(bob.transform, art.oval, 0f, 0f, 0.96f, 0.96f, Art.Ink, 5);
             Art.Shape(bob.transform, art.oval, 0f, 0f, 0.34f, 0.34f, Art.NeonPurple, 6);
             Art.Shape(bob.transform, art.box, 0f, chainLen * 0.5f, 0.055f, chainLen, Color.black, 3);
+            return prop;
         }
     }
 }

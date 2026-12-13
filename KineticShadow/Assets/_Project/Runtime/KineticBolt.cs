@@ -20,6 +20,8 @@ namespace KineticShadow.Escape
         float baseSpeed;
         Vector2 baseDir;
         bool spent, stuck;
+        public bool Reflected { get; private set; }
+        public bool Hostile => !spent && kind == Shot.Hostile;
         readonly HashSet<Agent> pierced = new();
 
         public static KineticBolt Spawn(EscapeGame game, Vector2 origin, Vector2 dir, Shot type, Agent sender)
@@ -45,7 +47,7 @@ namespace KineticShadow.Escape
             var col = go.AddComponent<CircleCollider2D>();
             col.radius = charge ? 0.14f : 0.075f;
             col.isTrigger = true;
-            if (!sender) col.excludeLayers = 1 << Layers.Runner;
+            if (!sender && !game.Training) col.excludeLayers = 1 << Layers.Runner;
             Art.Shape(go.transform, game.fx.art.oval, 0, 0, col.radius * 2, col.radius * 2, charge ? Color.black : Color.white, 13);
             var trail = game.fx.Trail(go.transform, type == Shot.Rail ? 0.25f : 0.08f, type == Shot.Rail ? 0.075f : 0.04f);
             trail.startColor = type == Shot.Rail ? Art.NeonPurple * 2f : Art.Signal * 2f;
@@ -58,6 +60,7 @@ namespace KineticShadow.Escape
             baseDir = source ? (source.Body.position - body.position).normalized : -baseDir;
             baseSpeed = 30f;
             body.linearVelocity = baseDir * baseSpeed;
+            Reflected=true;
             kind = Shot.Burst;
             GetComponent<Collider2D>().excludeLayers = 1 << Layers.Runner;
         }
@@ -70,6 +73,7 @@ namespace KineticShadow.Escape
             if (kind == Shot.Hostile)
             {
                 body.linearVelocity = baseDir * (baseSpeed * ws);
+                game.reflex.Observe(this,body);
             }
 
             lifeRemaining -= Time.fixedDeltaTime * ws;
@@ -87,6 +91,7 @@ namespace KineticShadow.Escape
             }
         }
 
+        public void Absorb() { if (Hostile) Consume(); }
         void Consume() { spent = true; Destroy(gameObject); }
 
         void OnTriggerEnter2D(Collider2D hit)
@@ -99,7 +104,8 @@ namespace KineticShadow.Escape
                 if (hit.TryGetComponent(out KineticRunner player))
                 {
                     if (player.core.Phased) return;
-                    player.Hurt(3f);
+                    if (game.Training) game.RecordTrainingContact();
+                    else player.Hurt(3f);
                 }
                 Consume();
                 return;

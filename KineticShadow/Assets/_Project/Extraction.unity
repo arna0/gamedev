@@ -162,8 +162,9 @@ MonoBehaviour:
   city: {fileID: 0}
   selectedPlatform: {fileID: 0}
   sector: 0
-  weapon: 0
-  implant: 0
+  weapon: 1
+  implantA: 0
+  implantB: -1
   shake: 1
   rain: 1
   audioEnabled: 1

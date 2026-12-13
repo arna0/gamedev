@@ -46,7 +46,7 @@ namespace KineticShadow.Escape
         {
             get
             {
-                if (!game || !game.shake || trauma <= 0.001f) return Vector3.zero;
+                if (!game || !game.shake || game.Relaxed || game.ReducedFX || game.reflex.Live || trauma <= 0.001f) return Vector3.zero;
                 float t = trauma * trauma;
                 float n = Time.unscaledTime * 42f;
                 float x = (Mathf.PerlinNoise(n, 0.3f) - 0.5f) * 0.58f * t + shakeDir.x * t * 0.16f;
@@ -195,6 +195,7 @@ namespace KineticShadow.Escape
             sparkSystem = go.AddComponent<ParticleSystem>();
             sparkSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = sparkSystem.main;
+            main.useUnscaledTime=true;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.18f, 0.42f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(4.5f, 13.5f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.035f, 0.075f);
@@ -241,7 +242,7 @@ namespace KineticShadow.Escape
             Shockwave(position, Art.NeonLavender, 5.6f);
             Shockwave(position, Art.Signal, 3.2f);
             Sparks(position, Art.NeonPurple, 26);
-            Popup(position + Vector2.up * 1.45f, "SANDEVISTAN // 0.12x WORLD", Art.NeonLavender);
+            Popup(position + Vector2.up * 1.45f, "SLIPSTREAM // 0.12x WORLD", Art.NeonLavender);
             HitStop(0.045f);
         }
 
@@ -260,6 +261,7 @@ namespace KineticShadow.Escape
 
         public void Sparks(Vector2 position, Color tint, int count = 10)
         {
+            if (game.ReducedFX) count = Mathf.Max(1,count/3);
             if (!sparkSystem) return;
             sparkSystem.transform.position = new Vector3(position.x, position.y, 0f);
             var main = sparkSystem.main;
@@ -322,7 +324,7 @@ namespace KineticShadow.Escape
 
         void Update()
         {
-            float dt = Time.unscaledDeltaTime;
+            float dt = EscapeGame.RealStep;
             trauma = Mathf.MoveTowards(trauma, 0f, dt * 2.4f);
             pulse = Mathf.MoveTowards(pulse, 0f, dt * 5.8f);
             sandevistanPulse = Mathf.MoveTowards(sandevistanPulse, 0f, dt * 3.0f);
@@ -365,12 +367,21 @@ namespace KineticShadow.Escape
                 tmp.color = c;
             }
 
-            float surge = Mathf.Max(trauma, sandevistanBlend);
+            bool quiet = game.reflex.Live || game.Editing || game.ReducedFX;
+            float surge = quiet ? .1f : Mathf.Max(trauma, sandevistanBlend);
             bloom.intensity.value = 0.42f + surge * 1.15f + sandevistanPulse * 0.55f;
             fringe.intensity.value = Mathf.Clamp01(trauma * 0.52f + sandevistanBlend * 0.72f + sandevistanPulse * 0.35f);
             vignette.intensity.value = 0.30f + trauma * 0.14f + sandevistanBlend * 0.28f;
             vignette.color.value = Color.Lerp(Color.black, new Color(0.36f, 0.04f, 0.56f), sandevistanBlend * 0.85f);
             lens.intensity.value = -sandevistanPulse * 0.36f - sandevistanBlend * 0.12f;
+            if (quiet)
+            {
+                lens.intensity.value = 0;
+                fringe.intensity.value = 0;
+                vignette.intensity.value = .3f;
+                flash.intensity *= .25f;
+                halo.color *= .25f;
+            }
             if (colorGrading)
             {
                 colorGrading.contrast.value = Mathf.Lerp(10f, 26f, sandevistanBlend);

@@ -546,25 +546,30 @@ namespace KineticShadow.EditorTools
 
             // Full-bleed rooftop backdrop
             GameObject bgObj = CreateStretchPanel(menuRoot.transform, "MenuBackdrop");
+            // Frame the skyline between the reference artwork's printed header and footer.
+            RectTransform backdrop = bgObj.GetComponent<RectTransform>();
+            backdrop.anchorMin = new Vector2(-0.0575f, -0.225f);
+            backdrop.anchorMax = new Vector2(1.2825f, 1.115f);
+            backdrop.offsetMin = backdrop.offsetMax = Vector2.zero;
             Image bgImg = bgObj.AddComponent<Image>();
             bgImg.sprite = backdropSprite;
             bgImg.preserveAspect = false;
             bgImg.color = Color.white;
 
-            // Dark left column scrim for clean raw-text legibility
+            // Cover the printed menu so only the interactive buttons are visible.
             GameObject scrim = new GameObject("LeftScrim", typeof(RectTransform));
             scrim.transform.SetParent(menuRoot.transform, false);
             RectTransform scrimRt = scrim.GetComponent<RectTransform>();
             scrimRt.anchorMin = new Vector2(0f, 0f);
             scrimRt.anchorMax = new Vector2(0f, 1f);
             scrimRt.pivot = new Vector2(0f, 0.5f);
-            scrimRt.sizeDelta = new Vector2(560f, 0f);
+            scrimRt.sizeDelta = new Vector2(620f, 0f);
             scrimRt.anchoredPosition = Vector2.zero;
             Image scrimImg = scrim.AddComponent<Image>();
-            scrimImg.color = new Color(0.02f, 0.025f, 0.035f, 0.92f);
+            scrimImg.color = new Color(0.02f, 0.025f, 0.035f, 1f);
 
             // Title block
-            CreateLabel(menuRoot.transform, "Title_KINETIC", "KINETIC SHADOW", 64f, FontStyles.Bold, new Vector2(72f, -110f), new Vector2(520f, 80f), Color.white);
+            CreateLabel(menuRoot.transform, "Title_KINETIC", "KINETIC SHADOW", 50f, FontStyles.Bold, new Vector2(72f, -110f), new Vector2(520f, 80f), Color.white);
             CreateLabel(menuRoot.transform, "Subtitle", "// TACTICAL PHYSICS ACTION-PLATFORMER", 18f, FontStyles.Normal, new Vector2(74f, -172f), new Vector2(520f, 34f), new Color(0.6f, 0.68f, 0.76f, 0.85f));
 
             // Left-anchored Sliding Panels

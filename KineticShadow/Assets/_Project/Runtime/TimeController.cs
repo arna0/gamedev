@@ -2,19 +2,21 @@ using UnityEngine;
 
 namespace KineticShadow.Escape
 {
-    /// <summary>
-    /// Dual-Time Sandevistan Engine:
-    /// Keeps Unity Time.timeScale = 1.0 during Sandevistan so the MC moves at 100% FULL SPEED
-    /// (zero MC slowdown!), while WorldTimeScale drops smoothly to 0.12x to freeze/slow
-    /// enemies, hostile bullets, dynamic props, curve platforms, rain, and city transit!
-    /// Only pause Freeze() and crisp HitStop micro-freezes alter Unity's global Time.timeScale.
-    /// </summary>
+    // Pace changes real reaction time while the simulation keeps its 20 ms step.
+    // Slipstream applies a separate multiplier to the surrounding world.
     public sealed class TimeController : MonoBehaviour
     {
+        EscapeGame game;
+        void Awake() => game=GetComponent<EscapeGame>();
+        public float Pace => game && game.Playing && game.CalmRun ? .68f : 1f;
+        float RunningScale => Focus ? .14f : tutorial>0 ? .45f : Pace;
         public bool Slow { get; set; }
         public float WorldTimeScale { get; private set; } = 1f;
         public const float SandevistanWorldScale = 0.12f;
 
+        public bool Focus { get; set; }
+        float tutorial;
+        public void Teach() => tutorial = 0.8f;
         bool frozen;
         float hitStopRemaining;
 
@@ -24,7 +26,7 @@ namespace KineticShadow.Escape
             if (!value)
             {
                 hitStopRemaining = 0f;
-                Time.timeScale = 1f;
+                Time.timeScale = RunningScale;
                 Time.fixedDeltaTime = 0.02f;
             }
             else
@@ -41,7 +43,8 @@ namespace KineticShadow.Escape
 
         public void ResetTime()
         {
-            Slow = false;
+            Slow = Focus = false;
+            tutorial = 0;
             WorldTimeScale = 1f;
             hitStopRemaining = 0f;
             Freeze(false);
@@ -53,24 +56,27 @@ namespace KineticShadow.Escape
 
             if (hitStopRemaining > 0f)
             {
-                hitStopRemaining -= Time.unscaledDeltaTime;
+                hitStopRemaining -= Time.captureDeltaTime > 0 ? Time.captureDeltaTime : Time.unscaledDeltaTime;
                 Time.timeScale = 0.02f;
                 Time.fixedDeltaTime = 0.02f * 0.02f;
                 return;
             }
 
-            if (Time.timeScale != 1f)
-            {
-                Time.timeScale = 1f;
-                Time.fixedDeltaTime = 0.02f;
-            }
+            // Keep the same simulation step in focus to preserve measured trajectories.
+            if (tutorial > 0f) tutorial -= Time.captureDeltaTime > 0 ? Time.captureDeltaTime : Time.unscaledDeltaTime;
+            Time.timeScale = RunningScale;
+            Time.fixedDeltaTime = 0.02f;
 
             float target = Slow ? SandevistanWorldScale : 1f;
             float rate = Slow ? 24f : 14f;
-            float next = Mathf.Lerp(WorldTimeScale, target, 1f - Mathf.Exp(-rate * Time.unscaledDeltaTime));
+            float next = Mathf.Lerp(WorldTimeScale, target, 1f - Mathf.Exp(-rate * Time.deltaTime));
             WorldTimeScale = Mathf.Abs(next - target) < 0.002f ? target : next;
         }
 
-        void OnDisable() => ResetTime();
+        void OnDisable()
+        {
+            Time.timeScale=1;
+            Time.fixedDeltaTime=.02f;
+        }
     }
 }

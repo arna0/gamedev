@@ -63,44 +63,43 @@ namespace KineticShadow.Escape
             // 1. MC Hooded Head + Wrapped Neck Scarf + Slanted Glowing Purple Visor Slit
             mcHead = MakeColor(192, 192, (u, v) =>
             {
-                // Facing +X; pivot at neck base (0.48, 0.18)
+                // Crisp sleek angular hood profile matching Panel 01 & Panel 02 (slightly taller/sharper crown!)
                 float px = (u - 0.50f) * 2.0f;
-                float py = (v - 0.48f) * 2.0f;
+                float py = (v - 0.46f) * 2.0f;
 
-                // Angular deep cyberpunk hood polygon (flat angled top crown, jutting front brow, draped back hood)
-                float dTop = (0.76f - 0.12f * px) - py;
-                float dBack = px - (-0.64f + 0.16f * Mathf.Max(0f, py + 0.1f));
-                float dFrontTop = (0.58f - 0.24f * Mathf.Max(0f, py - 0.25f)) - px;
-                float dFrontFace = (0.48f - 0.28f * Mathf.Max(0f, -py)) - px;
-                float dFront = py > 0.22f ? dFrontTop : dFrontFace;
+                // Angular deep cyberpunk hood (flat sloped crown, sharp front brow overhang, clean rear drape)
+                float dTop = (0.82f - 0.14f * px) - py;
+                float dBack = px - (-0.58f + 0.14f * Mathf.Max(0f, py + 0.15f));
+                float dFrontTop = (0.56f - 0.20f * Mathf.Max(0f, py - 0.20f)) - px;
+                float dFrontFace = (0.46f - 0.26f * Mathf.Max(0f, -py)) - px;
+                float dFront = py > 0.20f ? dFrontTop : dFrontFace;
                 float dBot = py - (-0.42f);
                 float hoodD = Mathf.Min(Mathf.Min(dTop, dBot), Mathf.Min(dBack, dFront));
 
-                // Inner rounded mask/chin contour
-                float face = 0.50f - new Vector2((px - 0.10f) / 0.88f, (py - 0.04f) / 0.96f).magnitude;
-                // Wrapped multi-fold neck scarf collar at bottom
-                float scarf = 1f - new Vector2((px + 0.04f) / 0.58f, (py + 0.52f) / 0.28f).magnitude;
+                // Inner mask contour & thick wrapped multi-fold neck scarf collar
+                float face = 0.50f - new Vector2((px - 0.08f) / 0.84f, (py - 0.04f) / 0.94f).magnitude;
+                float scarf = 1f - new Vector2((px + 0.02f) / 0.56f, (py + 0.54f) / 0.30f).magnitude;
 
                 float shape = Mathf.Max(Mathf.Max(hoodD * 2.4f, face * 2.2f), scarf);
-                float a = Smooth(shape, 0.07f);
+                float a = Smooth(shape, 0.06f);
                 if (a <= 0.001f) return Color.clear;
 
                 Color col = BodyBlack;
 
-                // Crisp charcoal hood opening rim & scarf fold creases matching Panel 01/02
-                float hoodEdge = Mathf.Abs((px - (0.20f + 0.24f * py))) < 0.032f && py > -0.25f && py < 0.55f ? 1f : 0f;
-                float scarfFold1 = Mathf.Abs(py + 0.44f + px * 0.18f) < 0.028f && Mathf.Abs(px) < 0.52f ? 1f : 0f;
-                float scarfFold2 = Mathf.Abs(py + 0.58f + px * 0.14f) < 0.025f && Mathf.Abs(px) < 0.48f ? 1f : 0f;
+                // Crisp charcoal hood rim & wrapped scarf folds
+                float hoodEdge = Mathf.Abs((px - (0.18f + 0.22f * py))) < 0.032f && py > -0.25f && py < 0.58f ? 1f : 0f;
+                float scarfFold1 = Mathf.Abs(py + 0.44f + px * 0.18f) < 0.030f && Mathf.Abs(px) < 0.52f ? 1f : 0f;
+                float scarfFold2 = Mathf.Abs(py + 0.58f + px * 0.14f) < 0.026f && Mathf.Abs(px) < 0.48f ? 1f : 0f;
                 if (hoodEdge > 0f || scarfFold1 > 0f || scarfFold2 > 0f)
-                    col = Color.Lerp(col, SeamGray, 0.72f);
+                    col = Color.Lerp(col, SeamGray, 0.85f);
 
-                // ICONIC SLANTED GLOWING NEON-PURPLE VISOR SLIT!
-                float slitY = 0.14f - (px - 0.28f) * 0.36f;
+                // SHARP HIGH-CONTRAST SLANTED NEON-PURPLE VISOR SLIT (reads clearly even at full camera distance!)
+                float slitY = 0.18f - (px - 0.28f) * 0.38f;
                 float slitDist = Mathf.Abs(py - slitY);
-                if (px > 0.18f && px < 0.47f && slitDist < 0.065f)
+                if (px > 0.14f && px < 0.48f && slitDist < 0.078f)
                 {
-                    float core = Smooth(0.045f - slitDist, 0.025f);
-                    col = Color.Lerp(col, Color.Lerp(CyberPurple, CyberCore, core * 0.65f), Smooth(0.065f - slitDist, 0.025f));
+                    float core = Smooth(0.052f - slitDist, 0.026f);
+                    col = Color.Lerp(col, Color.Lerp(CyberPurple, CyberCore, core * 0.78f), Smooth(0.078f - slitDist, 0.024f));
                 }
 
                 col.a = a;
@@ -132,17 +131,17 @@ namespace KineticShadow.Escape
                     col = Color.Lerp(col, SeamGray, 0.78f);
 
                 // ICONIC 7 SEGMENTED GLOWING NEON-PURPLE SANDEVISTAN VERTEBRAE ALONG REAR SPINE EDGE (-X)!
-                float spineX = cx - halfW * 0.80f;
-                if (v > 0.17f && v < 0.79f && Mathf.Abs(u - spineX) < 0.11f)
+                float spineX = cx - halfW * 0.76f;
+                if (v > 0.16f && v < 0.80f && Mathf.Abs(u - spineX) < 0.13f)
                 {
-                    float segF = (v - 0.17f) / (0.62f / 7f);
+                    float segF = (v - 0.16f) / (0.64f / 7f);
                     float localSeg = Mathf.Repeat(segF, 1f) - 0.5f;
-                    float vertDist = new Vector2((u - spineX) / 0.085f, localSeg / 0.36f).magnitude;
+                    float vertDist = new Vector2((u - spineX) / 0.105f, localSeg / 0.37f).magnitude;
                     if (vertDist < 1.15f)
                     {
-                        float glowVal = Smooth(1.15f - vertDist, 0.35f);
-                        float coreVal = Smooth(0.65f - vertDist, 0.25f);
-                        col = Color.Lerp(col, Color.Lerp(CyberPurple, CyberCore, coreVal * 0.7f), glowVal);
+                        float glowVal = Smooth(1.15f - vertDist, 0.32f);
+                        float coreVal = Smooth(0.68f - vertDist, 0.24f);
+                        col = Color.Lerp(col, Color.Lerp(CyberPurple, CyberCore, coreVal * 0.78f), glowVal);
                     }
                 }
 

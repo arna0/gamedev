@@ -14,7 +14,7 @@ namespace KineticShadow.Escape
     }
 
     /// <summary>
-    /// Physics-driven modular combat with EXACT SI Conservation-of-Momentum weapon recoil:
+    /// Physics-driven modular combat with impulse-based weapon recoil:
     /// Delta-V = -RecoilMomentumNs / runner.MassKg (so 720 kg Density Anchor reduces recoil by 10x!),
     /// directional melee combos, and Dual Ballistic Trajectory Preview during Sandevistan!
     /// </summary>
@@ -36,7 +36,7 @@ namespace KineticShadow.Escape
             public void Fire(CombatSystem owner, Vector2 direction)
             {
                 action(owner, direction);
-                // Exact SI Conservation of Momentum: p_player = -p_bullet => deltaV = -RecoilMomentumNs / massKg
+                // Configured recoil impulse: deltaV = -RecoilMomentumNs / massKg
                 float deltaV = RecoilMomentumNs / Mathf.Max(10f, owner.runner.MassKg);
                 owner.runner.Impulse(-direction * deltaV);
                 if (owner.runner.game.audioFx) owner.runner.game.audioFx.PlayShot(Heavy);
@@ -62,7 +62,7 @@ namespace KineticShadow.Escape
         KineticRunner runner;
         LineRenderer wire, bulletArc, recoilArc;
         float next, meleeReady, wireUntil, parryUntil;
-        public bool Parrying => Time.unscaledTime < parryUntil;
+        public bool Parrying => Time.time < parryUntil;
 
         public void Init(KineticRunner owner)
         {
@@ -81,13 +81,13 @@ namespace KineticShadow.Escape
 
         void Update()
         {
-            if (!runner.game.Active)
+            if (!runner.game.Active || runner.game.Training || runner.game.ReflexLessonActive)
             {
                 if (bulletArc) bulletArc.enabled = false;
                 if (recoilArc) recoilArc.enabled = false;
                 return;
             }
-            if (Time.unscaledTime >= wireUntil) wire.enabled = false;
+            if (Time.time >= wireUntil) wire.enabled = false;
 
             UpdateSandevistanTrajectories();
 
@@ -98,14 +98,13 @@ namespace KineticShadow.Escape
                 runner.game.weapon = (runner.game.weapon + 1) % kit.Length;
                 if (runner.game.audioFx) runner.game.audioFx.PlayUI();
             }
-            if (k != null && k.fKey.wasPressedThisFrame || mouse != null && mouse.rightButton.wasPressedThisFrame) Melee();
-            if (mouse != null && mouse.leftButton.isPressed && !runner.game.IsPointerOverCurveUI) Fire(runner.game.aim);
+            if (mouse != null && mouse.leftButton.isPressed && !runner.game.Editing && !runner.game.SelectingWithMouse) Fire(runner.game.aim);
         }
 
         void UpdateSandevistanTrajectories()
         {
-            bool show = runner.game.clock && runner.game.clock.Slow;
-            bulletArc.enabled = show;
+            bool show = runner.game.clock && runner.game.clock.Slow && !runner.game.reflex.Live;
+            bulletArc.enabled = show && runner.game.weapon != 3;
             recoilArc.enabled = show;
             if (!show) return;
 
@@ -124,7 +123,7 @@ namespace KineticShadow.Escape
                 bulletArc.SetPosition(i, pt);
             }
 
-            // Exact Conservation-of-Momentum predicted player launch arc (Delta-V = -p_bullet / MassKg)!
+            // Free flight estimate before steering or collision.
             Vector2 pStart = runner.Body.position;
             float deltaV = w.RecoilMomentumNs / Mathf.Max(10f, runner.MassKg);
             Vector2 postVel = runner.Body.linearVelocity - dir * deltaV;
@@ -139,10 +138,10 @@ namespace KineticShadow.Escape
 
         public bool Fire(Vector2 direction)
         {
-            if (Time.unscaledTime < next || !runner.game.Active) return false;
+            if (Time.time < next || !runner.game.Active) return false;
             var weapon = kit[runner.game.weapon];
             weapon.Fire(this, direction.normalized);
-            next = Time.unscaledTime + weapon.Recovery * (runner.game.clock.Slow ? 0.65f : 1f);
+            next = Time.time + weapon.Recovery * (runner.game.clock.Slow ? 0.65f : 1f);
             runner.rig.Attack(direction, 0);
             return true;
         }
@@ -152,7 +151,7 @@ namespace KineticShadow.Escape
             for (int i = 0; i < 3; i++)
             {
                 Shoot(dir, Shot.Burst);
-                yield return new WaitForSecondsRealtime(0.055f);
+                yield return new WaitForSeconds(0.055f);
             }
         }
 
@@ -169,9 +168,9 @@ namespace KineticShadow.Escape
 
         public void Melee()
         {
-            if (Time.unscaledTime < meleeReady || !runner.game.Active) return;
-            meleeReady = Time.unscaledTime + 0.30f;
-            parryUntil = Time.unscaledTime + 0.22f;
+            if (!runner.game.Active || runner.game.reflex.Intercept() || Time.time < meleeReady) return;
+            meleeReady = Time.time + 0.46f;
+            parryUntil = Time.time + 0.16f;
             int style = runner.Low ? 2 : runner.Grounded ? 1 : 3;
             Vector2 fDir = Vector2.right * runner.Facing;
             runner.rig.Attack(fDir, style);
@@ -208,7 +207,7 @@ namespace KineticShadow.Escape
         void Whip(Vector2 dir)
         {
             wire.enabled = true;
-            wireUntil = Time.unscaledTime + 0.16f;
+            wireUntil = Time.time + 0.16f;
             for (int i = 0; i < 10; i++)
             {
                 float t = i / 9f;
