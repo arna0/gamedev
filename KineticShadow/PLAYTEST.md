@@ -24,3 +24,7 @@ If two players stall at the same point, change the preceding instruction or impr
 Record machine, graphics mode, browser or Windows player version and display resolution. Test offline with the extracted package. Play through a focus event, a manual landing, pause and retry. Check text at projection distance and compare normal and Low FX performance. Test whether unlocks persist on relaunch. Keep the standalone player, web backup and a video on the laptop.
 
 No participant results or hardware measurements are filled in by scripted tests.
+
+## Reflex follow-up
+
+After the uncoached run, ask the player to try Reflex Training. Record the first missed step and whether the player recovered without help. Ask what the marker, countdown and vertical distance mean. Check whether they can spend the stored dash with C during cooldown in a subsequent run.

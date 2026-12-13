@@ -4,6 +4,8 @@
 
 Use a desktop keyboard and mouse. Choose Story to help Mara restore power to a hospital through five relays. Full Run keeps the continuous 640 m chase, and Practice removes enemy pursuit.
 
+**Reflex Training** takes you straight to a safe roof. Hold S when the path appears. On the next two passes, wait for the white marker to enter green. Press F to redirect on the second pass and G to store a dash on the third. A miss repeats that step without taking health or changing records. R restarts the drill.
+
 **Windows offline build** Extract the entire Windows zip to a writable folder. Open `KineticShadow.exe` and keep its adjacent data folder and libraries in place.
 
 **From a packaged WebGL build** install Node.js 22 or later, extract the entire folder, then run `Play Unity.cmd` on Windows or `node serve.mjs` on other systems. Visit [the local player](http://127.0.0.1:8080/). Keep the terminal open until you finish. The server supplies gzip and WebAssembly headers. Opening the HTML directly will fail.
@@ -28,6 +30,7 @@ Use a desktop keyboard and mouse. Choose Story to help Mara restore power to a h
 | Space in editor | Apply a viable curve. A red arc stays open. |
 | H in launch editor | Request an assisted launch. Press Space to accept. |
 | T | Toggle vertical velocity and physics telemetry |
+| P | Toggle the one-second average FPS and frame time during play. Hidden during close-ups. |
 | Esc | Close editor, pause or resume, back from menus |
 | R | Retry from a checkpoint, or start a new run after success |
 
@@ -45,7 +48,7 @@ The suit can hold one spare dash at a time. The reserve indicator disappears whe
 
 ## Route and timing
 
-**Practice** keeps the obstacles, removes pursuit and excludes the run from personal records. Settings include hints, rain, camera shake and sound. Low FX caps playback at 30 fps, disables post-processing, rain and camera shake, and reduces particle effects. Guidance briefly slows the first slide, jump and barrier approach.
+**Practice** keeps the obstacles, removes pursuit and excludes the run from personal records. Settings save hints, rain, camera shake, sound and Low FX on this device. In WebGL keep browser site storage enabled. Low FX uses a gentler close-up, targets 30 fps, disables post-processing, rain and camera shake, and reduces particle effects. Guidance briefly slows the first slide, jump and barrier approach.
 
 | Section | Distance | Look for |
 | --- | --- | --- |

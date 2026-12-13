@@ -125,6 +125,7 @@ namespace KineticShadow.Escape
             reflex = new ReflexWindow(this);
             ui = gameObject.AddComponent<UIManager>();
             ui.Init(this);
+            LoadComfort();
             ResetStage(false);
         }
 
@@ -168,7 +169,7 @@ namespace KineticShadow.Escape
 
         public void ResetStage(bool start)
         {
-            if (!start) { Practice = false; Level = -1; }
+            if (!start) { Training = Practice = false; Level = -1; }
             ClearStats();
             Retries = 0;
             RunSeconds = 0;
@@ -213,8 +214,9 @@ namespace KineticShadow.Escape
             director = stage.gameObject.AddComponent<NPCDirector>();
             director.Init(this);
 
-            if (retry)
+            if (retry || Training)
             {
+                if (Training) PrepareTraining();
                 Playing = true;
                 SnapCamera();
                 ui.Show(UIManager.Page.Run);
@@ -346,7 +348,7 @@ namespace KineticShadow.Escape
             if (keys != null && keys.rKey.wasPressedThisFrame &&
                 (Active || ui.Current == UIManager.Page.Result))
             {
-                if (Won) ResetStage(true); else Retry();
+                if (Won || Training) ResetStage(true); else Retry();
                 return;
             }
             if (Editing)
@@ -380,6 +382,7 @@ namespace KineticShadow.Escape
             }
             if (!Active) return;
 
+            if (Training) { UpdateTraining(keys); return; }
             if (keys!=null && keys.gKey.wasPressedThisFrame) reflex.Capture();
             TickCourse();
             if (Story && !Editing) TickMission();
@@ -424,7 +427,7 @@ namespace KineticShadow.Escape
             view.transform.position = Vector3.Lerp(view.transform.position, goal,
                 1f - Mathf.Exp(-10f * Time.unscaledDeltaTime)) + fx.Shake;
 
-            float targetSize = reflex.Live ? 3.35f : 5.6f + fx.CameraZoomOffset;
+            float targetSize = reflex.Live ? (ReducedFX ? 4.35f : 3.35f) : 5.6f + fx.CameraZoomOffset;
             view.orthographicSize = Mathf.Lerp(view.orthographicSize, targetSize, 1f - Mathf.Exp(-6f * Time.unscaledDeltaTime));
         }
 

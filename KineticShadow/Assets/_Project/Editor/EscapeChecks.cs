@@ -202,7 +202,7 @@ namespace KineticShadow.Escape
         static IEnumerator Suite(EscapeGame g)
         {
             yield return null;
-            Check(g.ui.Current==UIManager.Page.Main && g.ui.GetComponentsInChildren<Button>().Length==9,"Menu includes story, chapters, full run and practice");
+            Check(g.ui.Current==UIManager.Page.Main && g.ui.GetComponentsInChildren<Button>().Length==10,"Menu includes story, chapters, full run, practice and reflex training");
             Check(g.view.GetUniversalAdditionalCameraData().scriptableRenderer.GetType().Name=="Renderer2D","2D renderer");
             Check(g.view.GetComponent<AudioListener>() && g.audioFx.Enabled,"Listener and synth enabled");
             var score=g.audioFx.GetComponents<AudioSource>().SingleOrDefault(a=>a.clip && a.clip.name=="NightCircuit");
@@ -413,6 +413,34 @@ namespace KineticShadow.Escape
             Check(!g.Reserve,"Second dash spends the reserve");
             g.ResetStage(false);
             Check(g.Unlocked==0 && !g.Reserve,"Practice did not progress story");
+            g.StartTraining();
+            Check(g.Training && g.Practice && g.Active && g.Exercise==0,"Fresh reflex drill");
+            g.Pause(true);
+            yield return null;
+            Check(!g.Active && g.DrillSeconds==0,"Training clock stops during pause");
+            g.Pause(false);
+            for(int j=0;j<500 && g.Misses==0;j++) yield return null;
+            Check(g.Misses==1 && g.Exercise==0 && g.runner.Integrity==3,"Miss repeats the step without damage");
+            for(int j=0;j<400 && !g.reflex.Live;j++) yield return null;
+            g.runner.InputMove(0,false,true,true,false);
+            for(int j=0;j<160 && g.Exercise==0;j++) yield return null;
+            Check(g.Exercise==1 && !g.Pursuit,"Crouching clears training contact");
+            for(int j=0;j<400 && !g.reflex.Ready;j++) yield return null;
+            Record(g,"training-ready");
+            g.reflex.Intercept();
+            yield return null;
+            Check(g.Exercise==2 && g.reflex.Returns==1,"Redirect progresses to reserve drill");
+            for(int j=0;j<400 && !g.reflex.Live;j++) yield return null;
+            Check(!g.reflex.Capture() && g.reflex.Early,"Early capture gives timing feedback");
+            for(int j=0;j<160 && !g.reflex.Ready;j++) yield return null;
+            Check(g.reflex.Capture() && g.Reserve,"Third exercise banks a dash");
+            yield return null;
+            Check(g.Exercise==3 && !g.Playing && g.ui.Current==UIManager.Page.Result && !g.Won && g.Unlocked==0 && g.RunSeconds==0,"Training finishes outside records and campaign");
+            g.StartTraining();
+            Check(g.Misses==0 && g.Exercise==0 && !g.Reserve && g.Active,"Training restarts cleanly");
+            g.ResetStage(false);
+            Check(!g.Training && !g.Practice && g.ui.Current==UIManager.Page.Main,"Training exits to menu");
+
             g.StartMission(0);
             g.SkipFilm=true;
             for(int j=0;j<45 && !g.LessonPaused;j++) yield return null;

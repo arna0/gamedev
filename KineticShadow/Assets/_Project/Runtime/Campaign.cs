@@ -66,7 +66,7 @@ namespace KineticShadow.Escape
         {
             if (index<0 || index>Unlocked || index>Last) return;
             Level=index;
-            Practice=false;
+            Training=Practice=false;
             skipLessons=false;
             ResetStage(true);
         }

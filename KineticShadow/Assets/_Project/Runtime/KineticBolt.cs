@@ -46,7 +46,7 @@ namespace KineticShadow.Escape
             var col = go.AddComponent<CircleCollider2D>();
             col.radius = charge ? 0.14f : 0.075f;
             col.isTrigger = true;
-            if (!sender) col.excludeLayers = 1 << Layers.Runner;
+            if (!sender && !game.Training) col.excludeLayers = 1 << Layers.Runner;
             Art.Shape(go.transform, game.fx.art.oval, 0, 0, col.radius * 2, col.radius * 2, charge ? Color.black : Color.white, 13);
             var trail = game.fx.Trail(go.transform, type == Shot.Rail ? 0.25f : 0.08f, type == Shot.Rail ? 0.075f : 0.04f);
             trail.startColor = type == Shot.Rail ? Art.NeonPurple * 2f : Art.Signal * 2f;
@@ -102,7 +102,8 @@ namespace KineticShadow.Escape
                 if (hit.TryGetComponent(out KineticRunner player))
                 {
                     if (player.core.Phased) return;
-                    player.Hurt(3f);
+                    if (game.Training) game.RecordTrainingContact();
+                    else player.Hurt(3f);
                 }
                 Consume();
                 return;

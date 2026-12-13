@@ -454,7 +454,8 @@ namespace KineticShadow.Escape
                 Link("NEURAL IMPLANTS",572,()=>{ inspectImplant=game.implantA; Show(Page.Implants); },false,28);
                 Link("ARSENAL",638,()=>Show(Page.Arsenal),false,28);
                 Link("SETTINGS",704,()=>Show(Page.Settings),false,28);
-                Link("QUIT",770,Quit,false,28);
+                Link("REFLEX TRAINING",770,game.StartTraining,false,28);
+                Link("QUIT",836,Quit,false,28);
 
                 string impAName = game.runner.core.modules[game.implantA].Name.ToUpperInvariant();
                 string impBName = game.implantB >= 0 ? game.runner.core.modules[game.implantB].Name.ToUpperInvariant() : "NONE (1-SLOT)";
@@ -541,11 +542,11 @@ namespace KineticShadow.Escape
                     break;
 
                 case Page.Settings:
-                    Link("Hints    " + (game.Guidance ? "ON" : "OFF"), 440, () => { game.Guidance = !game.Guidance; Show(page); }, game.Guidance, 28);
-                    Link("Low FX    " + (game.ReducedFX ? "ON" : "OFF"), 502, () => { game.ReducedFX = !game.ReducedFX; game.ApplyQuality(); Show(page); }, game.ReducedFX, 28);
-                    Link("Rain    " + (game.rain ? "ON" : "OFF"), 246, () => { game.rain = !game.rain; Show(page); }, game.rain, 28);
-                    Link("Camera shake    " + (game.shake ? "ON" : "OFF"), 312, () => { game.shake = !game.shake; Show(page); }, game.shake, 28);
-                    Link("Audio synth    " + (game.audioEnabled ? "ON" : "OFF"), 378, () => { game.SetAudioEnabled(!game.audioEnabled); Show(page); }, game.audioEnabled, 28);
+                    Link("Hints    " + (game.Guidance ? "ON" : "OFF"), 440, () => { game.Guidance = !game.Guidance; game.SaveComfort(); Show(page); }, game.Guidance, 28);
+                    Link("Low FX    " + (game.ReducedFX ? "ON" : "OFF"), 502, () => { game.ReducedFX = !game.ReducedFX; game.ApplyQuality(); game.SaveComfort(); Show(page); }, game.ReducedFX, 28);
+                    Link("Rain    " + (game.rain ? "ON" : "OFF"), 246, () => { game.rain = !game.rain; game.SaveComfort(); Show(page); }, game.rain, 28);
+                    Link("Camera shake    " + (game.shake ? "ON" : "OFF"), 312, () => { game.shake = !game.shake; game.SaveComfort(); Show(page); }, game.shake, 28);
+                    Link("Audio synth    " + (game.audioEnabled ? "ON" : "OFF"), 378, () => { game.SetAudioEnabled(!game.audioEnabled); game.SaveComfort(); Show(page); }, game.audioEnabled, 28);
                     WrappedLabel(panel,
                         "A / D           Move (manual physics forces)\n" +
                         "Space / W       Jump, Speed Vault, Slide-Launch, Wall-Kick\n" +
@@ -555,7 +556,7 @@ namespace KineticShadow.Escape
                         "E / 2           Equipped Implant SLOT 2 (if equipped)\n" +
                         "Tab             Edit platform motion\n" +
                         "LMB / F / Q     Fire (recoil), Melee, Cycle weapon\n" +
-                        "R   Retry     /     T   Physics data     /     H   Assist",
+                        "R   Retry    /    T   Physics    /    H   Assist    /    P   FPS",
                         66, 580, 548, 350, 18, White);
                     break;
 
@@ -566,6 +567,7 @@ namespace KineticShadow.Escape
                     break;
 
                 case Page.Result:
+                    if (game.Training) { TrainingResult(); break; }
                     if (game.Story && game.Won) { ChapterResult(); break; }
                     if (game.Won)
                     {
@@ -697,7 +699,7 @@ namespace KineticShadow.Escape
                 }
             }
 
-            Band(panel, 48, 1056, 676, 5, new Color(0.14f, 0.12f, 0.20f, 0.9f));
+            energyTrack = Band(panel, 48, 1056, 676, 5, new Color(0.14f, 0.12f, 0.20f, 0.9f));
             energy = Band(panel, 48, 1056, 676, 5, Purple);
 
             flowBadge = Label("", 746, 982, 316, 74, 20, Purple, true, TextAlignmentOptions.Midline);
@@ -706,15 +708,17 @@ namespace KineticShadow.Escape
 
             bannerText = Label("", 432, 162, 1056, 56, 26, Art.NeonLavender,true,TextAlignmentOptions.Midline);
             BuildCoaching();
-            focusPanel = Rect(panel,"Reflex",468,724,984,190);
-            Band(focusPanel,0,0,984,190,PanelBg);
-            Band(focusPanel,0,0,5,190,Art.Signal);
-            focusData = CreatePanelLabel(focusPanel,"",28,15,932,44,27,White,true);
-            focusAction = CreatePanelLabel(focusPanel,"",28,114,932,56,28,White,true);
+            rateLabel=Label("",36,98,450,51,22,White,true);
+            rateLabel.enabled=false;
+            focusPanel = Rect(panel,"Reflex",426,722,1068,200);
+            Band(focusPanel,0,0,1068,200,PanelBg);
+            focusStripe=Band(focusPanel,0,0,6,200,Art.Signal);
+            focusAction = CreatePanelLabel(focusPanel,"",24,12,1020,62,34,White,true);
+            focusData = CreatePanelLabel(focusPanel,"",24,133,1020,50,24,Muted,true);
             focusData.alignment = focusAction.alignment = TextAlignmentOptions.Midline;
-            Band(focusPanel,54,79,876,10,Hairline);
-            meterTarget = Band(focusPanel,54,79,397,10,Art.SafeGreen);
-            meterFill = Band(focusPanel,54,69,8,30,White);
+            Band(focusPanel,64,96,940,10,Hairline);
+            meterTarget = Band(focusPanel,64,96,940*ReflexWindow.Window/ReflexWindow.Horizon,10,Art.SafeGreen);
+            meterFill = Band(focusPanel,64,85,8,32,White);
             focusPanel.gameObject.SetActive(false);
             BuildCurveEditorOverlay();
 
@@ -1041,7 +1045,8 @@ namespace KineticShadow.Escape
 
             health.SetText("CORE {0} / 3", r.Integrity);
             health.color = r.Integrity <= 1 ? Art.Signal : White;
-            if (game.Level==4) gap.SetText("BLACKOUT   {0:1} m",Mathf.Max(0,game.SafetyMargin));
+            if (game.Training) gap.SetText("MISSES   {0}",game.Misses);
+            else if (game.Level==4) gap.SetText("BLACKOUT   {0:1} m",Mathf.Max(0,game.SafetyMargin));
             else if (game.Level==0) gap.text="TRAINING";
             else if (game.Practice) gap.text = "PRACTICE";
             else if (game.director.Inbound) gap.text = "INBOUND";
@@ -1085,14 +1090,7 @@ namespace KineticShadow.Escape
             if (focusPanel.gameObject.activeSelf != focusing) focusPanel.gameObject.SetActive(focusing);
             if (focusing)
             {
-                focusData.SetText(focus.IsBolt ? "BOLT    /    {0:2} s to impact    /    Move {1:2} m vertically" :
-                    "STRIKE    /    {0:2} s to impact    /    Move {1:2} m vertically",focus.Eta,Mathf.Abs(focus.Shift));
-                focusAction.text = focus.Early ? "Too early. Wait for green." :
-                    focus.Ready ? (focus.IsBolt ? (game.Reserve ? "F    /    REDIRECT NOW" : "F   Redirect     /     G   Store dash") : "F    /    COUNTER NOW") :
-                    focus.Shift<0 ? "S to duck    /    F when the marker reaches green" :
-                    r.Grounded ? "Space to jump    /    F when the marker reaches green" : "F when the marker reaches green";
-                focusAction.color = focus.Ready ? Art.SafeGreen : White;
-                meterFill.rectTransform.anchoredPosition = new Vector2(54+876*Mathf.Clamp01(focus.Eta/.32f),-69);
+                ShowFocus(focus);
                 fallWarning.text = "";
             }
             bannerText.text = game.Ending ? (game.Story ? "RELAY ONLINE" : "SIGNAL SECURED    /    SPINE DELIVERED") :
@@ -1128,6 +1126,7 @@ namespace KineticShadow.Escape
             }
             energy.rectTransform.localScale = new Vector3(r.core.Energy / 100f, 1, 1);
             MissionHud(focusing);
+            DisplayFrameRate();
             if (Mouse.current != null) PlaceCrosshair(Mouse.current.position.ReadValue());
         }
 

@@ -38,6 +38,8 @@ Bring the project history, the team's asset credits and dates, and a short expla
 
 ## Rehearsal
 
-Test the extracted Windows player offline on the presentation laptop and keep the WebGL build as backup. Verify keyboard layout, projection, sound, pause and retry. Keep a local copy of the tested build and source revision. If an attack misses in the live demo, use the recorded example.
+Test the extracted Windows player offline on the presentation laptop and keep the WebGL build as backup. Verify keyboard layout, projection, sound, pause and retry. Keep a local copy of the tested build and source revision. Press P during a run to check average FPS and frame time. Compare the same stretch with Low FX enabled. Reload the player once to confirm that settings persist.
+
+If no close-up occurs during the demo, choose Reflex Training from the main menu. Let the first pass hit to demonstrate automatic retries. Hold S for the next pass. On the last two passes, press F and then G as the marker reaches green. Point out how the time and clearance change.
 
 Ask five new players to attempt a run without coaching. Log first hesitation, first death, understanding of the arc, response to the close-up, use of retry and completion. Check whether each person understands the difference between changing the launch curve and pressing F to time a counter.

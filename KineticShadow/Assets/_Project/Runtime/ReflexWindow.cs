@@ -5,7 +5,8 @@ namespace KineticShadow.Escape
     /// A short look ahead in game time. The real contact solver still decides whether a dodge succeeds.
     public sealed class ReflexWindow
     {
-        const float Horizon = .32f;
+        public const float Horizon = .32f;
+        public const float Window = .145f;
         readonly EscapeGame game;
         readonly LineRenderer path, clearance;
         KineticBolt bolt;
@@ -18,7 +19,7 @@ namespace KineticShadow.Escape
         public Vector2 Offset { get; private set; }
         public float Eta { get; private set; }
         public float Shift { get; private set; }
-        public bool Ready => Live && Eta <= .145f;
+        public bool Ready => Live && Eta <= Window;
         public bool Early => Time.time < flashUntil;
         public int Returns { get; private set; }
         public ReflexWindow(EscapeGame owner)
@@ -122,7 +123,12 @@ namespace KineticShadow.Escape
 
         public bool Capture()
         {
-            if (!Ready || Early || !projectile || !bolt || !bolt.Hostile || game.Reserve) return false;
+            if (!Live || !projectile || !bolt || !bolt.Hostile || game.Reserve) return false;
+            if (!Ready || Early)
+            {
+                if (!Early) flashUntil=Time.time+.06f;
+                return false;
+            }
             bolt.Absorb();
             game.BankDash();
             game.fx.Shockwave(game.runner.Body.position,Color.cyan,2.3f);
@@ -150,6 +156,7 @@ namespace KineticShadow.Escape
             game.runner.rig.Attack(Offset.normalized, 1);
             game.runner.AwardFlowTrick(projectile ? "REDIRECT" : "COUNTER");
             game.audioFx.PlayCounter(projectile);
+            if(!game.Training) game.Cue(projectile ? "Redirected" : "Countered",.8f);
             game.fx.Shockwave(point, Art.SafeGreen, 2.5f);
             End();
             return true;

@@ -69,6 +69,7 @@ namespace KineticShadow.Escape
 
         public void LightMast(float progress)
         {
+            power=progress;
             for(int i=0;i<lamps.Length;i++)
                 if(lamps[i]) lamps[i].color=progress*lamps.Length>i ? Art.SafeGreen : Art.Signal;
         }

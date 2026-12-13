@@ -46,7 +46,7 @@ namespace KineticShadow.Escape
         {
             get
             {
-                if (!game || !game.shake || game.ReducedFX || trauma <= 0.001f) return Vector3.zero;
+                if (!game || !game.shake || game.ReducedFX || game.reflex.Live || trauma <= 0.001f) return Vector3.zero;
                 float t = trauma * trauma;
                 float n = Time.unscaledTime * 42f;
                 float x = (Mathf.PerlinNoise(n, 0.3f) - 0.5f) * 0.58f * t + shakeDir.x * t * 0.16f;

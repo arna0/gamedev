@@ -745,12 +745,18 @@ namespace KineticShadow.Escape
         {
             if (!game || game.Paused || game.Editing) return;
 
-            bool inSandy = (game.clock && game.clock.Slow) || Time.unscaledTime < introSandyFlashUntil;
-            float udt = game.Playing && !game.Ending ? Time.deltaTime : Time.unscaledDeltaTime;
+            bool settling=runner && (game.Ending || game.EndProgress>=1);
+            if (settling)
+            {
+                float u=Mathf.Clamp01(game.EndProgress*1.7f);
+                root.localPosition=Vector3.down*(game.FinishDrop*u*u);
+            }
+            bool inSandy = !settling && ((game.clock && game.clock.Slow) || Time.unscaledTime < introSandyFlashUntil);
+            float udt = game.Playing && !game.Ending ? Time.deltaTime : EscapeGame.RealStep;
             float dt = agent ? udt * (game.clock ? game.clock.WorldTimeScale : 1f) : udt;
 
-            float rawVx = body ? Mathf.Abs(body.linearVelocity.x) : 0f;
-            float rawVy = body ? body.linearVelocity.y : 0f;
+            float rawVx = body && !settling ? Mathf.Abs(body.linearVelocity.x) : 0f;
+            float rawVy = body && !settling ? body.linearVelocity.y : 0f;
             smoothVx = Mathf.SmoothDamp(smoothVx, rawVx, ref vxVel, 0.045f, 140f, udt);
             smoothVy = Mathf.SmoothDamp(smoothVy, rawVy, ref vyVel, 0.045f, 140f, udt);
             recoilKick = Mathf.MoveTowards(recoilKick, 0f, udt * 6.5f);
@@ -817,7 +823,22 @@ namespace KineticShadow.Escape
             bool braking = runner && !airborne && !low && Mathf.Abs(runner.MoveInput) < 0.08f && smoothVx > 3.8f;
             bool hideWeapon = false;
 
-            if (runner && game.Ending && game.Level==4) { target = EvalIdlePose(idleTime); blendRate=10f; hideWeapon=true; }
+            if (settling)
+            {
+                float u=Mathf.Clamp01(game.EndProgress*1.7f);
+                target=game.FinishDrop>.5f && u<.94f ? EvalAirPose(-9*u,0) : EvalIdlePose(idleTime);
+                if (game.FinishDrop>.5f)
+                {
+                    float absorb=Mathf.Clamp01(1f-Mathf.Abs(game.EndProgress-.60f)*9);
+                    target.pelvisY-=.105f*absorb;
+                    target.kneeL-=24*absorb;
+                    target.kneeR-=24*absorb;
+                    target.thighL+=12*absorb;
+                    target.thighR+=12*absorb;
+                }
+                blendRate=14f;
+                hideWeapon=true;
+            }
             else if (anchored) { target = EvalAnchorDropPose(); blendRate = 26f; hideWeapon = true; }
             else if (rolling) { target = EvalRollPose(Mathf.Clamp01(runner ? runner.MoveElapsed / 0.42f : actionTime * 2.4f)); blendRate = 38f; hideWeapon = true; }
             else if (attacking && strike > 0) { target = EvalMeleePose(strike, comboStep, actionTime / 0.32f); blendRate = 32f; hideWeapon = true; }
@@ -847,6 +868,10 @@ namespace KineticShadow.Escape
                 striding = true;
                 // Lengthen the stride with speed. Cap cadence during boosts.
                 float cycles = Mathf.Min(2.75f,smoothVx/Mathf.Lerp(2.1f,4.65f,speed01));
+                // Re-enter with the forward leg already leading. Resetting to
+                // the same foot after every jump caused a visible leg swap.
+                if (lastStrideHalf<0)
+                    gaitPhase=Mathf.DeltaAngle(currentPose.thighR,currentPose.thighL)>=0 ? 0 : .5f;
                 gaitPhase = Mathf.Repeat(gaitPhase + dt*cycles,1f);
                 int contact = gaitPhase < .5f ? 0 : 1;
                 if (contact != lastStrideHalf && smoothVx > 2f && runner && game.Active)
@@ -872,7 +897,7 @@ namespace KineticShadow.Escape
                 target.elbowR = 14f + recoilKick * 18f;
             }
 
-            if (!striding && !airborne && !rolling && !wall && !low)
+            if (!settling && !striding && !airborne && !rolling && !wall && !low)
             {
                 // Bend both knees on contact, then return to the gait phase driven by travel.
                 float bend = Mathf.Clamp01(-landCompress/.19f);
@@ -888,7 +913,6 @@ namespace KineticShadow.Escape
             if (!striding)
             {
                 lastStrideHalf = -1;
-                gaitPhase = 0;
                 shoulderL.localPosition=Vector3.Lerp(shoulderL.localPosition,new Vector3(-.05f,.47f,0),alpha);
                 shoulderR.localPosition=Vector3.Lerp(shoulderR.localPosition,new Vector3(.05f,.47f,0),alpha);
             }
@@ -934,7 +958,7 @@ namespace KineticShadow.Escape
             }
 
             TickSandevistanGhosts(udt, inSandy);
-            bool spawnGhost = inSandy || isDashing || isVaulting || isWallKick || smoothVx > 17f;
+            bool spawnGhost = !settling && (inSandy || isDashing || isVaulting || isWallKick || smoothVx > 17f);
             ghostTimer -= udt;
             if (spawnGhost && !game.ReducedFX && !game.reflex.Live && ghostTimer <= 0f)
             {

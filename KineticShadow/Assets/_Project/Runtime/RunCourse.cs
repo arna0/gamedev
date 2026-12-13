@@ -96,10 +96,12 @@ namespace KineticShadow.Escape
         string cue;
         public string RecentCue => Time.time < cueUntil ? cue : null;
         public float EndProgress { get; private set; }
+        public float FinishDrop { get; private set; }
         bool promptedSlide, promptedJump, promptedDash;
         public void StartRun(bool practice)
         {
             Level = -1;
+            Training = false;
             Practice = practice;
             ResetStage(true);
         }
@@ -231,8 +233,12 @@ namespace KineticShadow.Escape
                 PlayerPrefs.Save();
             }
             audioFx.PlayResult(true);
+            // Let the visual rig land even if the crossing happened mid-roll
+            // or mid-jump. Never move the rigidbody after recording the finish.
+            var floor=Physics2D.Raycast(runner.Body.position,Vector2.down,15f,1<<Layers.Ground);
+            FinishDrop=floor ? Mathf.Max(0,floor.distance-.9f) : 0;
             var origin = view.transform.position;
-            var goal = runner.transform.position + new Vector3(0.7f, 0.35f, -10);
+            var goal = runner.transform.position + new Vector3(0.7f, 0.35f-FinishDrop, -10);
             fx.Shockwave(runner.Body.position, Art.NeonLavender, 7f);
             fx.Sparks(runner.Body.position, Art.SafeGreen, 28);
             while (EndProgress < 1)

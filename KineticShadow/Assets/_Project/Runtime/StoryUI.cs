@@ -81,7 +81,13 @@ namespace KineticShadow.Escape
                 coaching.text=EscapeGame.Lessons[game.Lesson];
                 coachKeys.text=$"Training    {game.Lesson+1} / 4        Keep D held        Enter   Skip lessons";
             }
-            bool clear=focusing || teaching || game.Ending;
+            bool clear=focusing || teaching || game.Ending || game.Training;
+            energy.enabled=energyTrack.enabled=!clear;
+            for (int i=0;i<2;i++)
+            {
+                bool show=!clear && (i==0 ? game.implantA : game.implantB)>=0;
+                if(slotRoots[i].gameObject.activeSelf!=show) slotRoots[i].gameObject.SetActive(show);
+            }
             reserve.enabled=game.Reserve && !clear && !game.Editing;
             physicsReadout.enabled=loadout.enabled=hudWeaponIcon.enabled=flowBadge.enabled=!clear;
             if (cross && cross.gameObject.activeSelf!=(!clear && !game.Editing)) cross.gameObject.SetActive(!clear && !game.Editing);
@@ -90,6 +96,14 @@ namespace KineticShadow.Escape
                 prompt.text="";
                 sandyOverlayGroup.alpha=speedLinesGroup.alpha=0;
                 if (teaching) bannerText.text="";
+                if (game.Training)
+                {
+                    speed.text="REFLEX TRAINING";
+                    speed.fontSize=23;
+                    health.SetText("STEP {0} / 3",game.Exercise+1);
+                    if (!focusing) bannerText.text=game.CoachLine;
+                    prompt.text="R   Restart drill       Esc   Pause";
+                }
             }
             else if (game.Editing && game.selectedPlatform.IsLauncher)
             {

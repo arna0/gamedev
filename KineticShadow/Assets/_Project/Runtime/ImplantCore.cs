@@ -119,7 +119,7 @@ namespace KineticShadow.Escape
             if (!runner.game.Active) return;
             Tick(Time.deltaTime);
             var k = Keyboard.current;
-            if (k != null)
+            if (k != null && !runner.game.Training)
             {
                 // Strictly respect the player's 1-2 equipped implants!
                 int slotA = runner.game.implantA;
@@ -128,7 +128,7 @@ namespace KineticShadow.Escape
                     TriggerOrToggle(slotA);
                 if (slotB >= 0 && (k.eKey.wasPressedThisFrame || k.digit2Key.wasPressedThisFrame))
                     TriggerOrToggle(slotB);
-                if (k.gKey.wasPressedThisFrame && Tethered) End(4);
+                if (k.gKey.wasPressedThisFrame && Tethered && !runner.game.reflex.Live) End(4);
             }
             aura.enabled = Siphoning || Phased || Live(0);
             if (Tethered)

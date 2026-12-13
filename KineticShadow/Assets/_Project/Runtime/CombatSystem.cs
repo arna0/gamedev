@@ -81,7 +81,7 @@ namespace KineticShadow.Escape
 
         void Update()
         {
-            if (!runner.game.Active)
+            if (!runner.game.Active || runner.game.Training)
             {
                 if (bulletArc) bulletArc.enabled = false;
                 if (recoilArc) recoilArc.enabled = false;

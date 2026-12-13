@@ -396,6 +396,7 @@ namespace KineticShadow.Escape
             KineticPendulum.Spawn(game, t, 96.5f, 5.75f, 3.2f);
             BuildExtension(t);
             BuildLandmarks(t);
+            PrepareAtmosphere(t);
         }
 
         void BuildExtension(Transform t)
@@ -538,6 +539,7 @@ namespace KineticShadow.Escape
             float ws = game && game.clock ? game.clock.WorldTimeScale : 1f;
             worldTime += Time.deltaTime * ws;
             AnimateLandmarks();
+            UpdateAtmosphere(c.x);
 
             sky.position = new Vector3(c.x, c.y, 0);
             far.position = new Vector3(c.x - 21f * Mathf.Sin(c.x * .0043f), c.y * 0.82f, 0);
