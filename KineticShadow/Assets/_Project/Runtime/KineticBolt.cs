@@ -38,6 +38,8 @@ namespace KineticShadow.Escape
             b.baseSpeed = type == Shot.Rail ? 55f : type == Shot.Charge ? 14f : type == Shot.Hostile ? 19f : 32f;
 
             b.body = go.AddComponent<Rigidbody2D>();
+            // Hostile energy packets use the same 60 kg per body unit as Mara.
+            if (type==Shot.Hostile) b.body.mass=.4f;
             b.body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
             bool charge = type == Shot.Charge;
             b.body.gravityScale = charge ? 1.7f : 0f;

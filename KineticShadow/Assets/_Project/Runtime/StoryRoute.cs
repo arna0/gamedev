@@ -46,7 +46,7 @@ namespace KineticShadow.Escape
         struct RoomSave
         {
             public int Health, Banks, Precision, Assisted, Landings;
-            public float Dash, Energy, Lead;
+            public float Dash, Energy, Lead, RollJ;
             public float[] Cooldowns;
             public bool Reserve, High, Bypass, Extra;
             public string Route;
@@ -57,7 +57,7 @@ namespace KineticShadow.Escape
         void SaveRoom(float lead)
         {
             roomSave=new RoomSave {
-                Health=runner.Integrity, Dash=runner.DashRemaining, Energy=runner.core.Energy,
+                Health=runner.Integrity, RollJ=runner.RecoveredJ, Dash=runner.DashRemaining, Energy=runner.core.Energy,
                 Cooldowns=runner.core.RemainingCooldowns(), Reserve=Reserve,Banks=Banks,High=RoomHigh,
                 Bypass=Bypass, Lead=lead, Route=RouteId, Extra=ExtraLight, Precision=Precision,
                 Assisted=Assisted, Landings=Landings, Landing=LastLanding
@@ -78,7 +78,7 @@ namespace KineticShadow.Escape
         void RestoreRoom()
         {
             var state=roomSave;
-            runner.RestoreRoomVitals(state.Health,state.Dash);
+            runner.RestoreRoomVitals(state.Health,state.Dash,state.RollJ);
             runner.core.RestoreCharge(state.Energy,state.Cooldowns);
             Reserve=state.Reserve; Banks=state.Banks; Bypass=state.Bypass;
             RoomHigh=state.High; RouteId=state.Route; ExtraLight=state.Extra;
@@ -165,7 +165,7 @@ namespace KineticShadow.Escape
         {
             float x=Distance;
             if (runner.InFlight) return "Hold S to roll on landing";
-            if (NextField && NextField.startPos.x-x<11) return Linked ? "Hold D to launch" : "Prepare to aim. The field will pause.";
+            if (NextField && NextField.startPos.x-x<11) return RunUpHint;
             if (runner.JumpQueued) return "Jump ready. Keep holding D";
             if (x>=Room.Gate-WarningRange && x<Room.Gate+1.4f && runner.Body.position.y<2)
                 return "Hold S under the beam";

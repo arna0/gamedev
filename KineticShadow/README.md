@@ -4,9 +4,9 @@
 
 Use a desktop keyboard and mouse. Choose Story to help Mara restore power to a hospital through five relays. Full Run keeps the continuous 640 m chase, and Practice removes enemy pursuit.
 
-**Relaxed** is the default pace. It runs at 68% speed with a steady camera and one main instruction at the bottom. The simulation still uses the same gravity and distances. Press Esc and click Pace to switch between Relaxed and Classic, or use Settings. T reveals detailed measurements and equipment. The game remembers your pace locally.
+**Relaxed** is the default pace. It runs at 68% speed with a steady camera and one main instruction at the bottom. The simulation still uses the same gravity and distances. Press Esc and click Pace to switch between Relaxed and Classic, or use Settings. Telemetry starts on. T toggles the readings. The game remembers your pace locally.
 
-**Reflex Training** takes you straight to a safe roof. Hold S when the path appears. Press F to redirect on the second pass and G to store a dash on the third. In Relaxed you can tap as soon as you see the prompt. In Classic wait for green. A miss repeats that step without taking health or changing records. R restarts the drill.
+**Reflex Training** takes you straight to a safe roof. Hold S when the path appears. Press F to redirect on the second pass and G to store a dash on the third. A short run-up gives you enough momentum for the second exercise. A miss repeats that step without taking health or changing records. R restarts the drill.
 
 **Windows offline build** Extract the entire Windows zip to a writable folder. Open `KineticShadow.exe` and keep its adjacent data folder and libraries in place.
 
@@ -23,15 +23,15 @@ Use a desktop keyboard and mouse. Choose Story to help Mara restore power to a h
 | S or down | Slide. Hold before landing for a roll. |
 | C or left Ctrl | Dash. Press again during cooldown to spend a stored dash. |
 | Mouse and left click | Aim and fire. The recoil moves you opposite the aim direction. |
-| F or right click | Melee and short parry. During a close-up, redirect a bolt or counter a strike. In Classic wait for green. |
+| F or right click | Melee and short parry. During a close-up, redirect a bolt or counter a strike. Your forward momentum must exceed the incoming value. |
 | Q | Cycle the five available tools |
 | Left Shift or 1 | Primary implant, initially Slipstream |
 | E or 2 | Optional second implant, selected in Neural Implants |
 | Tab | Edit the closest available platform. The spine link also opens on approach. |
-| Left / right in launch editor | Adjust rise time. You can also drag the two sliders. |
-| Space in editor | Apply a viable curve. A red arc stays open. |
-| H in launch editor | Request an assisted launch. Press Space to accept. |
-| T | Toggle the detailed HUD with equipment and physics measurements |
+| Left / right in launch editor | Set launch angle or drag its slider. |
+| Space in editor | Launch immediately, even if the approach was too slow. |
+| H in launch editor | Chapter 1 and Practice suggest an angle using your current energy. |
+| T | Toggle the default energy and gravity readings |
 | P | Toggle the one-second average FPS and frame time during play. Hidden during close-ups. |
 | Esc | Close editor, pause or resume, back from menus |
 | R | Retry from a checkpoint, or start a new run after success |
@@ -40,11 +40,15 @@ Use a desktop keyboard and mouse. Choose Story to help Mara restore power to a h
 
 Choose Chapters to replay an unlocked level. The campaign saves the highest unlocked chapter locally. Continue starts that chapter from the beginning. Enter on a successful result advances, and R replays the level. Each district has separate best times. A checkpoint retry within a mission keeps the run clock and score.
 
-1. **Borrowed light** teaches D, S, Space and C. Keep D held as you follow each prompt. The world waits for the requested input. Turn hints off in Settings for an uninterrupted lesson-free replay.
-2. **The night shift** introduces a slower Hunter, industrial hazards and glass. Build speed to pass through reinforced panes.
-3. **Two live wires** requires two launches. Green gives 6 m/s on landing. Cyan stores a spare dash. A suggested launch with H does not earn a reward.
-4. **Last train** offers a high rail near 446 m with a reserve reward, or a street route through the patrol.
-5. **Daybreak** brings the Hunter to full speed and adds a moving blackout. Keep the displayed distance above zero. On retry it starts 16 m behind the checkpoint.
+Story spans 1,140 m. Each rooftop leads to a relay room with its own checkpoint. Full Run and Practice stay on the original 640 m course.
+
+1. **Borrowed light** teaches movement and the launch. Follow the prompts, then cross the 72 m ward corridor.
+2. **The night shift** teaches a counter on a safe roof. In the 92 m switch house, push the pendulum into the switch or slide under it and dash through the glass.
+3. **Two live wires** adds a third field in the 104 m river junction. Ride the high cable or break through below.
+4. **Last train** has two rail approaches. Jump for the express line or slide through the 112 m street section.
+5. **Daybreak** ends with a 120 m hospital roof. Outrun the blackout, cross the final gap and power the mast.
+
+Run into the field with D. Choose an angle with the arrows or slider, then press Space. The full path is visible in Chapter 1 and Practice. Red falls short, violet clears, green boosts and cyan stores a dash. Elsewhere, only the first quarter of the path is visible. Use the gap markers and gravity reading.
 
 The suit can hold one spare dash at a time. The reserve indicator disappears when you use it. The field preview estimates the landing, and the final reward depends on actual contact.
 
@@ -60,11 +64,12 @@ The suit can hold one spare dash at a time. The reserve indicator disappears whe
 | Transit | 385–490 m | High rail above the shield patrol |
 | Extraction | 490–640 m | Last launch, pursuit and final glass |
 
-In Relaxed, keep D held and tap Space when the jump prompt appears. The suit remembers the press in the last 5.5 m and jumps at the lip. Release S before dashing. If a pane stops you, face it and tap C when the dash is ready. In the launch editor, release the movement arrows. Hold Left until you can reach the roof, or press H. Confirm with Space and keep running with D.
+In Relaxed, keep D held and tap Space when the jump prompt appears. The suit remembers the press in the last 5.5 m and jumps at the lip. Release S before dashing. If a pane stops you, face it and tap C when the dash is ready. In the launch editor, release the movement arrows. Choose the angle. Try 45 degrees for maximum range or use H in training. Confirm with Space and keep running with D.
 
-During a close-up the line shows the projected path. In Relaxed, tap F once to counter or redirect. For a bolt you can choose G instead if the reserve is empty. The suit remembers the choice for this encounter and performs it when the marker reaches green. If S appears, duck under the path. Space is offered when a jump can clear the predicted contact. In Classic, press F or G on green. An early tap can be retried. The vertical line shows the estimated clearance. T reveals the simulated time to contact and the distance in metres.
 
-Each district stores its best time locally in Unity PlayerPrefs. The result panel also grades manual precision, flow, damage, retries and assistance. R restarts from a saved position with a fresh runner. Choosing Restart in the pause menu clears run statistics.
+During a close-up compare your momentum toward the threat with its opposing momentum. Press F when yours is higher. A slower counter pushes you back. Dodge with S or Space when offered. G stores a bolt in an empty reserve. Both paces accept a single tap and resolve the choice at contact.
+
+Local bests use simulated seconds and separate Story, Full Run, gravity, pace and launch assistance. Switching pace during a run makes it unranked even if you switch back. A checkpoint retry keeps the clock. Training and Practice have no best times.
 
 ## Run music
 
@@ -77,20 +82,20 @@ The source project stores a stereo PCM WAV as `Assets/_Project/Resources/NightCi
 - One world unit is one metre. The runner's 1.2 engine mass units represent 72 kg. The anchor multiplies that by ten. Recoil speed is the configured impulse divided by current mass.
 - Each district sets world gravity to 9.81, 7.85 or 12.26 m/s². Normal runner gravity is 3.1 times the district value for short parkour jumps. Dash, wall contact, the anchor and rails modify movement. Gap labels estimate a held, level jump from the lip without steering.
 - A pane compares incoming motion with its threshold using `mass × speed² / 2000` in kJ. Special moves and shockwaves can also break glass. On a roll the outgoing horizontal speed is `sqrt(vx² + 0.85 × fallSpeed²)` before friction.
-- The purple field uses a three-key displacement curve. Its sampled forward peak speed during the rise drives the launch along a fixed track, capped at 30.5 m/s. The preview includes the discrete gravity step and assumes a level takeoff. Extra impulses, a higher takeoff or an obstacle can change the landing.
-- Slipstream slows enemies, hostile projectiles and moving platforms toward 12% while the runner keeps control. Curve editing pauses simulation. The run clock excludes editing and pauses and carries over between checkpoint retries.
+- The field redirects motion under district gravity. It takes ½mv² at entry plus energy saved from a roll. The roll already returned 85% of vertical impact energy to horizontal motion. Only the remaining 15% can be stored, bounded by the measured drop energy mgh. The next launch consumes it once. For a level crossing, range is approximately v² sin(2θ) / g. The game also accounts for launch height and Unity's 20 ms gravity step.
+- Slipstream slows enemies, hostile projectiles and moving platforms toward 12% while the runner keeps control. Aiming slows time to 0.2× and holds the runner. Successful launches and redirects have a 40 ms hitstop. Lift editing still pauses simulation. The run clock excludes editing and pauses and carries over between checkpoint retries.
 
 ## Build and verify
 
 In Unity Hub install WebGL support for the editor above. Close the project in the editor and leave Hub signed in. In PowerShell from this directory run
 
 ```powershell
-.\Test-Extraction.ps1 -Build
+.\Test-Extraction.ps1 -Native -Soak
 ```
 
 Run `.\Build-Windows.ps1` for the standalone x64 build on a Windows editor with desktop support. It packages under `Builds`.
 
-The test script covers the five story chapters in all three gravity settings. Omit `-Build` to run only Play Mode checks. Add `-Soak` for 20 consecutive scripted runs across the three districts. Add `-RecordCourse` to capture the first scripted run at 30 frames per second in `Builds/Footage`. The editor mixes the music, wind and actual effect triggers into `mix.wav` alongside the frames. To make an MP4 with FFmpeg, start with an empty footage directory and run the following after recording.
+The test script covers the five story chapters in all three gravity settings. Use `-Native` to stay on Windows. `-Soak` checks both paces and 20 consecutive full courses. Add `-RecordCourse` to capture the first scripted run at 30 frames per second in `Builds/Footage`. The editor mixes the music, wind and actual effect triggers into `mix.wav` alongside the frames. To make an MP4 with FFmpeg, start with an empty footage directory and run the following after recording.
 
 ```powershell
 ffmpeg -framerate 30 -i Builds/Footage/%05d.jpg -i Builds/Footage/mix.wav -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest Builds/Kinetic-Run.mp4

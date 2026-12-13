@@ -3,7 +3,7 @@
 | Material | Evidence and remaining checks |
 | --- | --- |
 | Gameplay and city | Unity scripts under `Assets/_Project`. Git history records revisions. Confirm submission dates against the organizer's opening time and deadline. |
-| Original music | Night Circuit, a 32-bar instrumental. `Tools/score.mjs` generates oscillators and deterministic noise. No third-party samples, lyrics or recordings are included. |
+| Original music | Night Circuit, a 32-bar instrumental. `Tools/score.mjs` generates oscillators and deterministic noise. KineticAudio generates two additional four-bar layers with sine waves and envelopes at runtime. No third-party samples, lyrics or recordings are included. |
 | Sound effects | The game's audio synthesizer generates effects in `KineticAudio.cs`. |
 | Artwork | The project supplied its menu illustration, equipment art and character references in `Assets/Sprites`. Record creators, origins and usage permissions for each shipped asset before submission. |
 | Engine and libraries | Unity 6000.7.0f1, URP, TextMesh Pro and Input System. See the Unity package manifest and included third-party notices. |

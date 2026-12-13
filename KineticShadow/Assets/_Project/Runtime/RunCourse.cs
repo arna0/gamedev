@@ -49,7 +49,7 @@ namespace KineticShadow.Escape
     public sealed partial class EscapeGame
     {
         public bool Practice { get; private set; }
-        public bool Guidance = true, ReducedFX, ShowTelemetry;
+        public bool Guidance = true, ReducedFX, ShowTelemetry=true;
         public bool Ending { get; private set; }
         public float PeakSpeed, PeakEnergy, BestTime;
         public int BestFlow, Hits, Precision, Assisted, Landings;
@@ -73,7 +73,7 @@ namespace KineticShadow.Escape
         }
         public static string BestKey(int chapter,int gravity,bool relaxed,bool assisted)
         {
-            string route=chapter<0 ? "full.1.640" : "story.2."+chapter;
+            string route=chapter<0 ? "full.2.640" : "story.3."+chapter;
             return $"KS.best.v2.{route}.{gravity}.{(relaxed ? "relaxed" : "classic")}.{(assisted ? "assist" : "manual")}";
         }
         public bool MixedPace { get; private set; }
@@ -109,6 +109,7 @@ namespace KineticShadow.Escape
         public KineticCurvePlatform[] fields = new KineticCurvePlatform[Course.Pads.Length];
         public KineticCurvePlatform NextField { get; private set; }
         KineticCurvePlatform airborneField;
+        bool LastShortfall;
         int fieldIndex;
         float launchAt, cueUntil;
         string cue;
@@ -145,13 +146,13 @@ namespace KineticShadow.Escape
         {
             fieldIndex = index;
             NextField = index < fields.Length ? fields[index] : null;
-            Linked = NextField == null;
         }
 
         void RestoreCourse()
         {
             ResetMissionState();
             Ending = false;
+            LastShortfall=false;
             airborneField = null;
             cueUntil = guideTime = 0;
             notice=default;
@@ -222,35 +223,33 @@ namespace KineticShadow.Escape
             if (airborneField && !runner.InFlight && runner.Grounded) RecordLanding(x);
             if (airborneField && runner.Body.position.y<-.5f)
             {
+                LastShortfall=true;
                 airborneField=null;
-                Notify(GuideKind.Physics,"Short landing. Hold Left for more range.");
+                Notify(GuideKind.Physics,"Short landing. Build speed and aim near 45 degrees.");
             }
 
             if (InRoom) TickRoom();
             else TickExterior(x);
 
-            if (NextField && x >= NextField.startPos.x - 5f)
+            if (NextField && x>=NextField.startPos.x && !runner.InFlight)
+                SelectCurvePlatform(NextField);
+        }
+
+        void LaunchField(KineticCurvePlatform field)
+        {
+            launchAt=Distance;
+            launchHeight=runner.Body.position.y;
+            airborneField=field;
+            if (field.Assisted)
             {
-                if (!Linked)
-                {
-                    SelectCurvePlatform(NextField);
-                    return;
-                }
-                if (x >= NextField.startPos.x)
-                {
-                    launchAt = x;
-                    launchHeight=runner.Body.position.y;
-                    airborneField = NextField;
-                    if (NextField.Assisted)
-                    {
-                        Assisted++;
-                        UsedAssist=true;
-                        ReadBest();
-                    }
-                    NextField.Release(runner);
-                    SetField(fieldIndex + 1);
-                }
+                Assisted++;
+                UsedAssist=true;
+                ReadBest();
             }
+            SelectCurvePlatform(null);
+            field.Release(runner);
+            SetField(fieldIndex+1);
+            clock.ResolveImpulse();
         }
 
         void TickExterior(float x)
@@ -270,7 +269,7 @@ namespace KineticShadow.Escape
 
         public void Assist()
         {
-            if (!Editing || !selectedPlatform.IsLauncher) return;
+            if (!Editing || !selectedPlatform.IsLauncher || !selectedPlatform.FullPreview) return;
             selectedPlatform.TuneForDistrict();
             ui.SyncCurveEditor(selectedPlatform);
             audioFx.PlayTune();

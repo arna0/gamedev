@@ -11,7 +11,11 @@ namespace KineticShadow.Escape
         readonly LineRenderer path, clearance;
         KineticBolt bolt;
         Agent foe;
-        float until, cooldown, flashUntil, observed;
+        float until, cooldown, observed;
+        Rigidbody2D threat;
+        public float RunnerMomentum => Live ? game.runner.MassKg*Mathf.Max(0,Mathf.Sign(Offset.x)*game.runner.Body.linearVelocity.x) : 0;
+        public float RequiredMomentum => threat ? threat.mass*60f*Mathf.Max(0,-Mathf.Sign(Offset.x)*threat.linearVelocity.x) : 0;
+        public bool CanCounter => Live && threat && RunnerMomentum>RequiredMomentum;
         bool active, projectile;
         public enum Choice { None, Counter, Store }
         public Choice Pending { get; private set; }
@@ -22,7 +26,7 @@ namespace KineticShadow.Escape
             if (!active || EncounterId!=encounterId || choice==Choice.None || Pending!=Choice.None) return false;
             if (choice==Choice.Store && (!projectile || game.Reserve)) return false;
             if (choice==Choice.Store) return Capture() || Pending==choice;
-            return Intercept() && !Early;
+            return Intercept();
         }
 
         public bool CanLeap => Live && game.runner.Grounded && !game.runner.Low && Shift>0 &&
@@ -45,7 +49,6 @@ namespace KineticShadow.Escape
         public float Eta { get; private set; }
         public float Shift { get; private set; }
         public bool Ready => Live && Eta <= Window;
-        public bool Early => Live && !Ready && Time.time < flashUntil;
         public int Returns { get; private set; }
         public ReflexWindow(EscapeGame owner)
         {
@@ -58,7 +61,7 @@ namespace KineticShadow.Escape
         public void Reset()
         {
             End();
-            cooldown = flashUntil = holdLowUntil = 0;
+            cooldown = holdLowUntil = 0;
             duckingUnder=null;
             if (!game.InRoom && game.Retries == 0) Returns = 0;
         }
@@ -67,7 +70,7 @@ namespace KineticShadow.Escape
         {
             if (active) cooldown = Time.time + (game.Relaxed ? .38f : 1.35f);
             Pending=Choice.None;
-            flashUntil=0;
+            threat=null;
             active = game.clock.Focus = path.enabled = clearance.enabled = false;
             bolt = null;
             foe = null;
@@ -127,6 +130,7 @@ namespace KineticShadow.Escape
                 foe = agent;
                 game.audioFx.PlayAlert();
             }
+            threat=body;
             Offset = d;
             observed = Time.time;
             Eta = eta;
@@ -143,7 +147,7 @@ namespace KineticShadow.Escape
                 if (!active) return;
             }
             path.enabled = clearance.enabled = true;
-            path.startColor = path.endColor = Ready ? Art.SafeGreen : Art.Signal;
+            path.startColor = path.endColor = CanCounter ? Art.SafeGreen : Art.Signal;
             path.SetPosition(0,body.position);
             path.SetPosition(1,contact);
             clearance.SetPosition(0,p+Vector2.right*.55f);
@@ -162,8 +166,7 @@ namespace KineticShadow.Escape
             if (!Live || !projectile || !bolt || !bolt.Hostile || game.Reserve) return false;
             if (!Ready)
             {
-                if (game.Relaxed) Pending=Choice.Store;
-                else flashUntil=Time.time+.06f;
+                Pending=Choice.Store;
                 return false;
             }
             bolt.Absorb();
@@ -179,11 +182,23 @@ namespace KineticShadow.Escape
             if (!active) return false;
             if (!Ready)
             {
-                if (game.Relaxed) Pending=Choice.Counter;
-                else flashUntil=Time.time+.06f;
+                if (Pending==Choice.None) Pending=Choice.Counter;
                 return true;
             }
             Vector2 point = game.runner.Body.position;
+            if (!threat || (projectile ? !bolt || !bolt.Hostile : !foe || foe.Dead)) { End(); return false; }
+            if (!CanCounter)
+            {
+                // Contact transfers the opposing impulse. The threat is spent, never returned.
+                float incoming=RequiredMomentum;
+                float carried=RunnerMomentum;
+                if (projectile) bolt.Absorb();
+                game.runner.Repel(Mathf.Sign(Offset.x),incoming,carried);
+                game.Notify(GuideKind.Result,$"Pushed back    {carried:0} / {incoming:0} N s    Dodge next time");
+                if (game.Training) game.RecordTrainingContact();
+                End();
+                return true;
+            }
             if (projectile && bolt && bolt.Hostile) bolt.Reflect();
             else if (!projectile && foe && !foe.Dead)
             {
@@ -197,6 +212,7 @@ namespace KineticShadow.Escape
             if(!game.Training) game.Notify(GuideKind.Result,projectile ? "Redirected" : "Countered",.85f);
             game.fx.Shockwave(point, Art.SafeGreen, 2.5f);
             End();
+            game.clock.ResolveImpulse();
             return true;
         }
     }

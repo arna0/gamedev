@@ -99,6 +99,10 @@ namespace KineticShadow.Escape
             return distance<=3.9f ? "Tap C now to break the glass" : "Glass ahead. Get ready to dash";
         }
 
+        string RunUpHint => NextField && NextField.startPos.x-Distance<6 &&
+            runner.KineticEnergyKJ*2000+2*runner.RecoveredJ<runner.MassKg*(-Physics2D.gravity.y)*(NextField.Gap+.5f) &&
+            runner.GetDashState()==DashState.Ready ? "Low speed. Tap C before the field" : "Hold D to build launch speed";
+
         public string NextAction()
         {
             float x=Distance;
@@ -106,11 +110,10 @@ namespace KineticShadow.Escape
             {
                 var field=selectedPlatform;
                 if (!field.IsLauncher) return "Adjust the lift, then press Space to resume";
-                if (!field.ClearsGap) return "Hold Left to reach the roof, or press H for help";
-                return field.Assisted ? "Press Space to apply the safe path" :
-                    field.Bullseye ? "Green gives a speed boost. Press Space to apply" :
-                    field.ReserveBand ? "Cyan stores a dash. Press Space to apply" :
-                    "You can reach the roof. Press Space to apply";
+                if (!field.FullPreview) return "Aim with Left / Right. Space launches. R restarts the run-up.";
+                if (!field.ClearsGap) return field.Speed*field.Speed < field.Gap*field.CommittedGravity ?
+                    "Too slow. Press R and sprint onto the field" : "Aim nearer 45 degrees for distance. H helps.";
+                return "Space launches. Green boosts speed. Cyan stores a dash.";
             }
             if (!Guidance) return "";
             if (InRoom) return RoomGuide();
@@ -122,7 +125,7 @@ namespace KineticShadow.Escape
             }
             if (runner.InFlight) return "Hold S to roll when you land";
             if (NextField && NextField.startPos.x-x<=10)
-                return Linked ? "Hold D to enter the launch field" : "Launch ahead. Time will stop while you aim";
+                return RunUpHint;
             if (runner.JumpQueued) return "Jump ready. Keep holding D";
             if (x<16 && x>=4 || x>=102 && x<112 || x>=125 && x<133.5f)
                 return "Hold S to slide under the gate";
@@ -144,7 +147,7 @@ namespace KineticShadow.Escape
             if (runner.FallImpactKJ>=2) return "Hold S to roll when you land";
             if (!runner.Grounded) return "Keep holding D through the landing";
             if (LevelEnd-x<10) return Story ? "Run into the relay room" : "Run through the beacon";
-            if (Pursuit && director.Gap<6) return "Hunter close. Tap F during a close-up";
+            if (Pursuit && director.Gap<6) return "Hunter close. Compare momentum before tapping F";
             return "Hold D to run";
         }
     }
@@ -170,7 +173,7 @@ namespace KineticShadow.Escape
 
         void ReadableHud(bool focusing)
         {
-            bool simple=game.Relaxed && !game.Training && (!game.ShowTelemetry || game.Editing);
+            bool simple=game.Relaxed && !game.Training;
             bool guideVisible=simple && !game.Ending && !game.LessonPaused && !focusing;
             guide.enabled=paceLabel.enabled=dashLabel.enabled=guideVisible;
             if (!simple) return;
@@ -184,12 +187,18 @@ namespace KineticShadow.Escape
             if (!guideVisible) return;
             var message=game.ResolveGuide();
             guide.text=message.Text;
-            guide.color=message.Kind==GuideKind.Result || game.runner.JumpQueued || (game.Editing && game.selectedPlatform.ClearsGap) ? Art.SafeGreen : White;
-            paceLabel.text=game.Editing ? "Time paused" : game.clock.Slow ? "Slipstream" : "Relaxed";
+            guide.color=message.Kind==GuideKind.Result || game.runner.JumpQueued || (game.Editing && game.selectedPlatform.FullPreview && game.selectedPlatform.ClearsGap) ? Art.SafeGreen : White;
+            paceLabel.text=game.Editing ? (game.selectedPlatform.IsLauncher ? "Aim" : "Time paused") : game.clock.Slow ? "Slipstream" : "Relaxed";
             if (game.Editing) dashLabel.text=game.selectedPlatform.IsLauncher ? "Esc   Pause" : "Esc   Back";
             else if (game.runner.GetDashState()==DashState.Cooling)
                 dashLabel.SetText("Dash   {0:1} s",game.runner.DashRemaining);
             else dashLabel.text=game.runner.DashHint;
+            if(game.ShowTelemetry)
+            {
+                physicsReadout.enabled=true;
+                physicsReadout.color=White;
+                return;
+            }
             physicsReadout.enabled=true;
             physicsReadout.color=White;
             physicsReadout.SetText("{0:0} m to relay",game.RemainingToRelay);

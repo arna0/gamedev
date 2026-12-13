@@ -110,10 +110,10 @@ namespace KineticShadow.Escape
                     Check(g.Editing && lastLesson==3,$"Prompt-only approach after {delay} frames at {g.Distance:F1}");
                     if (g.Editing)
                     {
-                        float start=g.NextField.midTime;
+                        float start=g.NextField.Angle;
                         InputSystem.QueueStateEvent(keyboard,new KeyboardState());
                         yield return null;
-                        Check(Mathf.Approximately(g.NextField.midTime,start),"Editor waits for a deliberate input");
+                        Check(Mathf.Approximately(g.NextField.Angle,start),"Editor waits for a deliberate input");
                     }
                     g.ResetStage(false);
                     InputSystem.QueueStateEvent(keyboard,new KeyboardState());
@@ -137,7 +137,10 @@ namespace KineticShadow.Escape
             source.enabled=false;
             for(int i=0;i<2;i++)
             {
-                KineticBolt.Spawn(g,r.Body.position+new Vector2(6,.38f),Vector2.left,Shot.Hostile,source);
+                r.Body.position=new Vector2(0,.91f);
+                r.InputMove(1,false,false,false,false);
+                r.Body.linearVelocity=new Vector2(10,0);
+                KineticBolt.Spawn(g,r.Body.position+new Vector2(8,.38f),Vector2.left,Shot.Hostile,source);
                 for(int j=0;j<60 && !g.reflex.Live;j++) yield return null;
                 int id=g.reflex.EncounterId;
                 Check(g.reflex.Live && !g.reflex.TryChoose(ReflexWindow.Choice.Counter,id-1),"Reject stale response");
@@ -146,18 +149,53 @@ namespace KineticShadow.Escape
                 Check(g.reflex.Returns==i+1 && r.Integrity==3,"Counter resolves once");
                 for(int j=0;j<45;j++) yield return null;
             }
+            r.InputMove(0,false,false,false,false);
+            r.Body.linearVelocity=Vector2.zero;
+            var slow=KineticBolt.Spawn(g,r.Body.position+new Vector2(6,.38f),Vector2.left,Shot.Hostile,source);
+            for(int j=0;j<80 && !g.reflex.Live;j++) yield return null;
+            Check(g.reflex.Live && !g.reflex.CanCounter && g.reflex.RequiredMomentum>400,"Stationary counter below threshold");
+            g.reflex.Intercept();
+            for(int j=0;j<130 && g.reflex.Live;j++) yield return null;
+            Check(r.Body.linearVelocity.x<0 && (!slow || !slow.Reflected) && !g.Reserve && g.reflex.Returns==2,"Underpowered counter recoils without award");
             g.ResetStage(false);
         }
 
         static IEnumerator Launch(EscapeGame g)
         {
             yield return PracticeRoof(g);
+            Check(g.ShowTelemetry,"Physics visible at startup");
+            var weak=g.NextField;
+            g.runner.Body.position=new Vector2(weak.startPos.x,.91f);
+            g.runner.Body.linearVelocity=new Vector2(6,0);
+            g.SelectCurvePlatform(weak);
+            for(int a=4;a<=72;a++) { weak.SetAngle(a); if(weak.ClearsGap) throw new Exception("Impossible low-speed launch"); }
+            g.Assist();
+            Check(!weak.ClearsGap && weak.FullPreview && Mathf.Abs(weak.Speed-6)<.01f,"Practice never fabricates power");
+            g.ApplyCurve();
+            for(int j=0;j<200 && g.Playing;j++) yield return null;
+            Check(!g.Playing && g.Landings==0 && g.Precision==0,$"Insufficient energy physically falls short at {g.runner.Body.position} time={Time.timeScale}");
+            g.ResetStage(false);
+            g.sector=1;
+            g.StartRun(true);
+            g.Retry();
+            var near=g.fields[2];
+            var probe=g.runner;
+            probe.ReadKeyboard=false;
+            probe.Body.position=new Vector2(near.startPos.x,.90f);
+            probe.Body.linearVelocity=Vector2.right*11.29f;
+            near.Latch(probe);
+            near.SetAngle(45);
+            Check(near.ClearsGap && near.PredictedX>near.Landing && near.PredictedX<near.Landing+.2f,
+                "16.08 m clears the 16 m river crossing");
+            near.SetAngle(38);
+            Check(!near.ClearsGap && near.PredictedX<near.Landing,"Same energy falls short at 38 degrees");
+            g.ResetStage(false);
             for (int sector=0;sector<3;sector++)
             for (int pace=0;pace<2;pace++)
             {
                 if (g.Relaxed!=(pace==0)) g.TogglePace();
                 g.sector=sector;
-                g.ResetStage(true);
+                g.StartRun(true);
                 g.Retry();
                 var r=g.runner;
                 r.ReadKeyboard=false;
@@ -166,16 +204,25 @@ namespace KineticShadow.Escape
                     var pad=g.NextField;
                     if (!pad) { Check(false,"Field missing"); break; }
                     r.Body.position=new Vector2(pad.startPos.x,.905f);
-                    r.Body.linearVelocity=Vector2.zero;
+                    r.Body.linearVelocity=Vector2.right*16.5f;
                     g.SelectCurvePlatform(pad);
+                    for(int k=0;k<12;k++) yield return null;
+                    pad.SetAngle(18);
+                    float v=pad.LaunchVelocity.magnitude;
+                    pad.SetAngle(62);
+                    Check(Mathf.Abs(pad.LaunchVelocity.magnitude-v)<.001f &&
+                        Mathf.Abs(.5f*r.MassKg*v*v-pad.EntryJ-pad.RecoveredJ)<.02f,"Angle conserves energy");
                     g.Assist();
                     Check(pad.ClearsGap && pad.Assisted,"Safe assist for "+pad.Gap);
                     g.ApplyCurve();
-                    for(int j=0;j<230 && g.Landings<=i;j++) yield return null;
+                    Check(Time.timeScale==0 && r.RecoveredJ==0,"Hitstop and spent roll energy");
+                    for(int j=0;j<6 && Time.timeScale==0;j++) yield return null;
+                    Check(Mathf.Approximately(Time.timeScale,1f),"Launch returns to full speed");
+                    for(int j=0;j<320 && g.Landings<=i;j++) yield return null;
                     var report=g.LastLanding;
                     Check(g.Landings==i+1 && report.HasValue && report.Value.Assisted &&
                         Mathf.Abs(report.Value.Error)<=.75f && g.Precision==0 && !g.Reserve,
-                        $"Measured field {i} gravity {sector} pace {pace} error {report?.Error}");
+                        $"Measured field {i} gravity {sector} pace {pace} error {report?.Error} at {r.Body.position} v={r.Body.linearVelocity} active={g.Active} flight={r.InFlight} time={Time.timeScale}");
                     if (!g.Active) break;
                 }
                 g.ResetStage(false);

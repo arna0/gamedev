@@ -342,6 +342,11 @@ namespace KineticShadow.Escape
                 yield return null;
             }
             Check(converted && r.Integrity==3,"Roll converts a high fall to forward speed");
+            Check(r.RecoveredJ>0 && r.RecoveredJ<.15f*.5f*r.MassKg*16*16,"Drop energy bank excludes the roll impulse");
+            var rolled=g.NextField;
+            rolled.Latch(r);
+            Check(Mathf.Abs(rolled.Speed*rolled.Speed*.5f*r.MassKg-r.KineticEnergyKJ*1000-r.RecoveredJ)<.03f,
+                "Field includes the unspent part of mgh");
             g.Retry();
             r=g.runner;
             r.ReadKeyboard=false;
@@ -389,14 +394,16 @@ namespace KineticShadow.Escape
             for(int j=0;j<12;j++) yield return null;
             Check(!g.reflex.Live,"An overhead miss does not trigger focus");
             var source=g.director.Spawn(Role.Turret,r.Body.position.x+9,4);
-            var danger=KineticBolt.Spawn(g,r.Body.position+new Vector2(5,.35f),Vector2.left,Shot.Hostile,source);
+            r.InputMove(1,false,false,false,false);
+            r.Body.linearVelocity=Vector2.right*10;
+            var danger=KineticBolt.Spawn(g,r.Body.position+new Vector2(8,.35f),Vector2.left,Shot.Hostile,source);
             for(int j=0;j<15 && !g.reflex.Live;j++) yield return null;
             Check(g.reflex.Live && g.reflex.IsBolt && g.reflex.Shift<0,"Incoming shot predicts duck clearance");
             for(int j=0;j<100 && !g.reflex.Ready;j++) yield return null;
             Check(score && score.isPlaying && score.volume<.12f && score.pitch==1f,"Focus lowers the music without changing tempo");
-            Check(g.reflex.Ready && Time.timeScale<.2f && g.view.orthographicSize<4.6f,"Intercept window slows and zooms");
+            Check(g.reflex.Ready && Mathf.Abs(Time.timeScale-.2f)<.001f && g.view.orthographicSize<4.6f,$"Intercept window slows and zooms at {Time.timeScale} size {g.view.orthographicSize}");
             r.combat.Melee();
-            Check(danger && !danger.Hostile && !g.reflex.Live && g.reflex.Returns==1,"Timed redirect changes projectile ownership");
+            Check(danger && !danger.Hostile && !g.reflex.Live && g.reflex.Returns==1,"Higher momentum redirects the bolt");
             g.Retry();
             r = g.runner;
             r.ReadKeyboard=false;
@@ -412,11 +419,13 @@ namespace KineticShadow.Escape
             g.Retry();
             r=g.runner;
             r.ReadKeyboard=false;
-            var striker=g.director.Spawn(Role.Interceptor,3,.92f);
+            r.InputMove(1,false,false,false,false);
+            r.Body.linearVelocity=Vector2.right*11;
+            var striker=g.director.Spawn(Role.Interceptor,5,.92f);
             for(int j=0;j<150 && !g.reflex.Ready;j++) yield return null;
             Check(g.reflex.Ready && !g.reflex.IsBolt,"Melee strike forecasts contact");
             r.combat.Melee();
-            Check(striker && striker.Dead && r.Integrity==3,"Timed close counter");
+            Check(striker && striker.Dead && r.Integrity==3,"Moving close counter");
             g.Retry();
             r=g.runner;
             r.ReadKeyboard=false;
@@ -526,7 +535,10 @@ namespace KineticShadow.Escape
             keys.MakeCurrent();
             try
             {
-                var opponent=g.director.Spawn(Role.Interceptor,4,.92f);
+                r.ReadKeyboard=false;
+                r.InputMove(1,false,false,false,false);
+                r.Body.linearVelocity=Vector2.right*11;
+                var opponent=g.director.Spawn(Role.Interceptor,6,.92f);
                 for(int j=0;j<220 && !g.reflex.Live;j++) yield return null;
                 Check(g.reflex.Live && !g.reflex.IsBolt && !g.reflex.Ready,"Early melee warning on the practice roof");
                 InputSystem.QueueStateEvent(keys,new KeyboardState(UnityEngine.InputSystem.Key.F));
@@ -540,6 +552,7 @@ namespace KineticShadow.Escape
                 yield return null;
                 Check(g.reflex.Pending==ReflexWindow.Choice.Counter && Time.timeScale==0,"Pausing preserves the chosen response");
                 g.Pause(false);
+                r.InputMove(1,false,false,false,false);
                 for(int j=0;j<200 && !opponent.Dead;j++) yield return null;
                 Check(opponent.Dead && r.Integrity==3 && !g.reflex.Live,"Queued melee counter resolves after resume");
                 g.Retry();
@@ -562,6 +575,9 @@ namespace KineticShadow.Escape
                 KineticBolt.Spawn(g,r.Body.position+new Vector2(6,.38f),Vector2.left,Shot.Hostile,dummy);
                 for(int j=0;j<80 && !g.reflex.Live;j++) yield return null;
                 Check(g.reflex.Live && !g.reflex.Capture() && g.reflex.Pending==ReflexWindow.Choice.None,"Full reserve rejects a second capture");
+                r.ReadKeyboard=false;
+                r.InputMove(1,false,false,false,false);
+                r.Body.linearVelocity=Vector2.right*10;
                 g.reflex.Intercept();
                 for(int j=0;j<200 && g.reflex.Live;j++) yield return null;
                 Check(g.Reserve && r.Integrity==3 && g.Banks==1,"Counter still available with a full reserve");
@@ -669,6 +685,7 @@ namespace KineticShadow.Escape
                     {
                         if (g.ReadingWarning)
                         {
+                            if(frame>600) { Check(false,"Lesson repeated unexpectedly"); yield break; }
                             Check(Time.timeScale==0 && !g.Pursuit,"Guided counter waits safely");
                             Record(g,"guided-counter");
                             float before=g.RunSeconds;
@@ -701,30 +718,25 @@ namespace KineticShadow.Escape
                             for(int still=0;still<24;still++) Record(g);
                         }
                         if (campaign && chapter==0 && sector==0) { yield return null; Record(g,"calm-editor"); }
-                        Check(Time.timeScale==0 && pad==g.NextField && !pad.ClearsGap,"Short arc previews in stopped time");
-                        g.ApplyCurve();
-                        Check(g.Editing && !pad.ClearsGap,"Space cannot solve an invalid arc");
-                        if (campaign && g.InRoom && (sector==2 || !g.Relaxed && chapter==4)) g.Assist();
-                        else if (campaign && chapter==2 && launches==0)
+                        for(int wait=0;wait<6;wait++) yield return null;
+                        Check(Mathf.Abs(Time.timeScale-.2f)<.001f && pad==g.NextField && !r.Body.simulated,"Field holds energy at 0.2x");
+                        Check(pad.FullPreview==(campaign && chapter==0),"Correct trajectory visibility");
+                        if (campaign && sector==0 && g.Relaxed) Record(g,pad.FullPreview ? "guided-angle" : "vector-angle");
+                        float goal=pad.Gap+(campaign && chapter==2 && launches==0 ? 5.5f : 2.5f);
+                        float best=45,error=float.MaxValue;
+                        for(int n=16;n<=180;n++)
                         {
-                            for(int step=400;step>=100;step--)
-                            {
-                                pad.SetMiddleKeyframe(step*.001f,1);
-                                if(Mathf.Abs(pad.Range-pad.Gap-5.5f)<.32f) break;
-                            }
-                            Check(pad.ReserveBand && !pad.Assisted,"Cyan landing selectable "+sector);
+                            pad.SetAngle(n*.25f);
+                            if(Mathf.Abs(pad.Range-goal)<error) { error=Mathf.Abs(pad.Range-goal); best=pad.Angle; }
                         }
-                        else if (launches==1 && run%2==0) g.Assist();
-                        else
+                        pad.SetAngle(best);
+                        if (!pad.FullPreview)
                         {
-                            // Use the public slider inputs. Sweep the rise time until we reach the target band.
-                            for(int step=60;step>=10;step--)
-                            {
-                                pad.SetMiddleKeyframe(step*.01f,1);
-                                if(pad.Bullseye) break;
-                            }
+                            g.Assist();
+                            Check(!pad.Assisted && pad.Angle==best && pad.PreviewFraction==.25f,"No hidden aim assist");
                         }
-                        Check(pad.ClearsGap,"Playable arc in "+sector+" at "+pad.startPos.x);
+                        Check(pad.ClearsGap,$"Playable {sector} at {pad.startPos.x} speed={pad.Speed:F2} range={pad.Range:F2}");
+                        if(campaign && chapter==2 && launches==0) Check(pad.ReserveBand,"Cyan landing selectable "+sector);
                         if (launches==0) prediction=pad.Range;
                         if (record && run==0)
                         {
@@ -733,6 +745,7 @@ namespace KineticShadow.Escape
                             for(int still=0;still<24;still++) Record(g);
                         }
                         g.ApplyCurve();
+                        Check(r.InFlight && !g.Editing && Time.timeScale==0 && Mathf.Abs(r.SpeedMs-pad.Speed)<.01f,"Release preserves energy and starts hitstop");
                         if(g.Editing) break;
                         launches++;
                         edited=true;
@@ -762,7 +775,7 @@ namespace KineticShadow.Escape
                         bool up=r.Grounded && (x>spec.Edge-.85f && x<spec.Edge+.25f ||
                             chapter==3 && alternate && x>21 && x<23 || chapter==2 && alternate && x>41 && x<45);
                         bool burst=x>spec.Pane-2.7f && x<spec.Pane;
-                        if(g.reflex.Ready) r.combat.Melee();
+                        if(g.reflex.Ready) { if(g.reflex.CanCounter || !g.reflex.IsBolt || g.Reserve) r.combat.Melee(); else g.reflex.Capture(); }
                         if(frame%150==0) Debug.Log($"ROOM {chapter} {sector} {r.Body.position} {r.Motion} {g.RouteId} {g.SafetyMargin}");
                         r.InputMove(1,up,low,false,burst);
                         yield return null;
@@ -785,7 +798,8 @@ namespace KineticShadow.Escape
                     foreach (float gate in Course.Gates) slide |= x>gate-5 && x<gate+1;
                     foreach (float barrier in Course.Panes) dash |= x>barrier-2.4f && x<barrier;
                     foreach (float edge in Course.Edges) jump |= r.Grounded && x>edge-1 && x<edge+.5f;
-                    if(g.reflex.Ready) r.combat.Melee();
+                    if (g.NextField && g.NextField.startPos.x-x<4 && r.SpeedMs<15f && !r.InFlight) dash=true;
+                    if(g.reflex.Ready) { if(g.reflex.CanCounter || !g.reflex.IsBolt || g.Reserve) r.combat.Melee(); else g.reflex.Capture(); }
                     r.InputMove(1,jump,slide,false,dash);
                     if(!shot && jumped && !r.Grounded) shot=r.combat.Fire(Vector2.left);
                     if(x>74 && x<77 || x>112 && x<115 || x>198 && x<200 || x>396 && x<398 || x>486 && x<488 || x>580 && x<582) r.core.Trigger(0);
@@ -827,7 +841,7 @@ namespace KineticShadow.Escape
                     if(!g.Won) yield break;
                     continue;
                 }
-                if(g.Won && launches==4 && g.ui.Current==UIManager.Page.Result && !g.Practice && slid && slick && grip && shot && edited
+                if(g.Won && launches==4 && g.Landings==4 && g.ui.Current==UIManager.Page.Result && !g.Practice && slid && slick && grip && shot && edited
                     && Mathf.Abs(landedAt-launchAt-prediction)<1.2f)
                     completed++;
                 if(g.Checkpoint>0)

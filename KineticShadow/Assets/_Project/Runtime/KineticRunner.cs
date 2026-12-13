@@ -64,6 +64,8 @@ namespace KineticShadow.Escape
         public static float LevelJumpSpeed(float gap, float gravity) =>
             gap / (2f * JumpSpeed / gravity - Time.fixedDeltaTime);
         public bool InFlight { get; private set; }
+        float apexY;
+        public float RecoveredJ { get; private set; }
         public float LastRollKJ { get; private set; }
         public bool Invulnerable => Time.time < protectUntil;
         public float DashRemaining => Mathf.Max(0, dashReady - Time.time);
@@ -73,7 +75,8 @@ namespace KineticShadow.Escape
             ClearBuffer();
             InFlight = true;
             lastFall = wallUntil = dashUntil = jumpUntil = coyoteUntil = 0;
-            Body.gravityScale = Gravity;
+            RecoveredJ=0;
+            Body.gravityScale = 1f;
             Body.linearVelocity = velocity;
             Perform(Move.Jump, 0.3f, Vector2.zero, "CURVE LAUNCH");
             game.audioFx.PlayDash();
@@ -208,6 +211,7 @@ namespace KineticShadow.Escape
         {
             if (!game.Active)
             {
+                if (game.Paused) return;
                 MoveInput = 0f;
                 return;
             }
@@ -276,8 +280,9 @@ namespace KineticShadow.Escape
             if (boost.sqrMagnitude > 0.001f) Impulse(boost);
         }
 
-        public void RestoreRoomVitals(int health,float cooldown)
+        public void RestoreRoomVitals(int health,float cooldown,float rollJ)
         {
+            RecoveredJ=rollJ;
             Integrity=Mathf.Clamp(health,1,3);
             dashReady=Time.time+cooldown;
         }
@@ -287,6 +292,17 @@ namespace KineticShadow.Escape
             bool repaired = Integrity < 3;
             if (repaired) Integrity++;
             if (repaired || !game.CalmRun) game.fx.Popup(Body.position + Vector2.up * 1.5f, repaired ? "SAVED  /  CORE +1" : "SAVED", Art.SafeGreen);
+        }
+
+        public void Repel(float direction,float incoming,float carried)
+        {
+            Motion=Move.Stumble;
+            moveStartedAt=Time.time;
+            moveUntil=moveStartedAt+.28f;
+            protectUntil=moveStartedAt+.42f;
+            float deficit=Mathf.Max(0,incoming-carried)/MassKg;
+            Body.linearVelocity=new Vector2(-direction*Mathf.Clamp(deficit,2,11),2f);
+            game.audioFx.PlayRefusal();
         }
 
         public void Hurt(float strength)
@@ -312,7 +328,7 @@ namespace KineticShadow.Escape
 
         void FixedUpdate()
         {
-            if (!Body || !Hull) return;
+            if (!Body || !Hull || !Body.simulated) return;
 
             Vector2 p = Body.position, v = Body.linearVelocity;
             int mask = core && core.Phased ? 1 << Layers.Ground : Layers.Solid;
@@ -340,7 +356,13 @@ namespace KineticShadow.Escape
             float reflexAccel = inSandy ? 1.38f : 1.0f;
             float topSpeed = inSandy ? Mathf.Max(currentMaxSpeed * 1.25f, 14.0f) : currentMaxSpeed;
 
-            if (Grounded || v.y < -3f && p.y < 0.5f) InFlight = false;
+            // Traction on the runway still requires forward input and distance to accelerate.
+            if (Grounded && game.NextField && game.NextField.startPos.x-p.x<=12f &&
+                MoveInput>0 && !Low && !game.reflex.Live) topSpeed=Mathf.Max(topSpeed,16.5f);
+            if (wasGrounded || !Grounded && p.y>apexY) apexY=p.y;
+
+            // A missed crossing stays ballistic. A ledge auto-vault cannot rescue a short vector.
+            if (Grounded) InFlight=false;
             if (Grounded)
             {
                 coyoteUntil=unscaledNow+.15f;
@@ -385,6 +407,10 @@ namespace KineticShadow.Escape
                             // Add recovered energy, not speeds. Use the landing velocity before motor forces.
                             float speed = RollSpeed(v.x, lastFall);
                             LastRollKJ = impactKJ * RollEfficiency;
+                            // The roll has already returned 85% to horizontal kinetic energy.
+                            // Bank only the remaining part of a measured fall, once.
+                            float potential=MassKg*(-Physics2D.gravity.y)*Mathf.Max(0,apexY-p.y);
+                            RecoveredJ+=(1-RollEfficiency)*Mathf.Min(potential,impactKJ*1000);
                             if (!InFlight) game.RollReport(LastRollKJ);
                             Perform(Move.Roll, 0.42f, new Vector2(Facing * speed - v.x, 0f));
                             AwardFlowTrick($"ROLL +{LastRollKJ:0.0} kJ", 0.75f);
@@ -501,6 +527,9 @@ namespace KineticShadow.Escape
                 if (Mathf.Abs(MoveInput) > 0.08f)
                 {
                     float targetSpeed = MoveInput * (Low ? (SurfaceMu < 0.1f ? topSpeed * 1.15f : topSpeed * 0.80f) : topSpeed);
+                    // Holding forward preserves existing airborne momentum on the runway.
+                    if (!Grounded && MoveInput>0 && v.x>targetSpeed && game.NextField &&
+                        game.NextField.startPos.x-p.x<12f) targetSpeed=v.x;
                     float diff = targetSpeed - v.x;
                     float accelRate = Grounded ? (Mathf.Sign(diff) == Mathf.Sign(v.x) ? 11.4f : 17.8f) * muAccelScale : 6.2f;
                     float forceX = Mathf.Clamp(diff * accelRate * reflexAccel, -64f * reflexAccel * muAccelScale, 64f * reflexAccel * muAccelScale);

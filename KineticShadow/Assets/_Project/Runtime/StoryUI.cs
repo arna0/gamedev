@@ -89,7 +89,7 @@ namespace KineticShadow.Escape
                 coachKeys.text=$"Training    {game.Lesson+1} / 4        Keep D held        Enter   Skip lessons";
             }
             bool clear=focusing || teaching || game.Ending || game.Training;
-            bool compact=game.CalmRun && (!game.ShowTelemetry || game.Editing);
+            bool compact=game.CalmRun;
             energy.enabled=energyTrack.enabled=!clear;
             for (int i=0;i<2;i++)
             {
@@ -116,7 +116,7 @@ namespace KineticShadow.Escape
             else if (game.Editing && game.selectedPlatform.IsLauncher)
             {
                 var pad=game.selectedPlatform;
-                bannerText.SetText("Boost   {0:1} m      /      Reserve   {1:1} m",pad.Gap+2.5f,pad.Gap+5.5f);
+                bannerText.text=pad.FullPreview ? "Green boosts speed. Cyan stores a dash." : "Trade height for distance";
             }
         }
     }

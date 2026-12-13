@@ -15,8 +15,24 @@ namespace KineticShadow.Escape
         KineticBolt lessonBolt;
         float emitAfter;
 
-        KineticBolt PracticePass() => KineticBolt.Spawn(this,runner.Body.position+new Vector2(8,.4f),
-            Vector2.left,Shot.Hostile,null);
+        Vector2 lessonOrigin;
+        KineticBolt PracticePass()
+        {
+            if (ReflexLessonActive || Exercise==1)
+            {
+                // A real run-up supplies the momentum for the guided demonstration.
+                runner.InputMove(1,false,false,false,false);
+                return KineticBolt.Spawn(this,runner.Body.position+new Vector2(13,.4f),Vector2.left,Shot.Hostile,null);
+            }
+            return KineticBolt.Spawn(this,runner.Body.position+new Vector2(8,.4f),Vector2.left,Shot.Hostile,null);
+        }
+
+        void ResetDemonstration()
+        {
+            runner.InputMove(0,false,false,false,false);
+            runner.Body.linearVelocity=Vector2.zero;
+            runner.Body.position=lessonOrigin;
+        }
 
         void ReadResponse(Keyboard k)
         {
@@ -43,6 +59,7 @@ namespace KineticShadow.Escape
 
         void StartReflexLesson()
         {
+            lessonOrigin=runner.Body.position;
             ReflexLessonActive=true;
             ReadingWarning=false;
             runner.ClearBuffer();
@@ -54,9 +71,10 @@ namespace KineticShadow.Escape
         {
             if (lessonBolt && lessonBolt.Hostile) lessonBolt.Absorb();
             lessonBolt=null;
+            ResetDemonstration();
             ReflexLessonActive=ReadingWarning=false;
             reflex.Cancel();
-            clock.Freeze(Paused);
+            if (!completed) clock.Freeze(Paused);
             if (completed)
             {
                 learnedCounter=true;
@@ -74,6 +92,7 @@ namespace KineticShadow.Escape
         {
             if (!ReadingWarning || Paused) return;
             ReadingWarning=false;
+            runner.InputMove(1,false,false,false,false);
             clock.Freeze(false);
         }
 
@@ -88,6 +107,7 @@ namespace KineticShadow.Escape
             if (!lessonBolt || !lessonBolt.Hostile)
             {
                 if (Time.time<emitAfter) return;
+                ResetDemonstration();
                 lessonBolt=PracticePass();
                 emitAfter=Time.time+1.5f;
                 shownWarning=false;
@@ -97,11 +117,6 @@ namespace KineticShadow.Escape
             {
                 ReadingWarning=shownWarning=true;
                 clock.Freeze(true);
-                return;
-            }
-            if (ReadingWarning && !Relaxed)
-            {
-                if (k!=null && k.spaceKey.wasPressedThisFrame) ResumeWarning();
                 return;
             }
             ReadResponse(k);
