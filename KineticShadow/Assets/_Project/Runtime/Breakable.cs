@@ -18,7 +18,8 @@ namespace KineticShadow.Escape
         void Start()
         {
             if (!game || !game.font) return;
-            var go = Art.Node(transform, "EnergyTag", 0f, 1.65f).gameObject;
+            var go = Art.Node(transform, "EnergyTag", 0f, 0.5f + 0.35f / transform.localScale.y).gameObject;
+            go.transform.localScale = new Vector3(1f / transform.localScale.x, 1f / transform.localScale.y, 1f);
             tagText = go.AddComponent<TextMeshPro>();
             tagText.font = game.font;
             tagText.fontSize = 2.4f;
@@ -27,7 +28,7 @@ namespace KineticShadow.Escape
             tagText.textWrappingMode = TextWrappingModes.NoWrap;
             tagText.sortingOrder = 22;
             tagText.raycastTarget = false;
-            tagText.text = $"{shatterThresholdKJ:0.1} kJ";
+            tagText.text = $"{shatterThresholdKJ:0.0} kJ";
             tagText.color = Art.NeonLavender;
         }
 
@@ -39,9 +40,7 @@ namespace KineticShadow.Escape
             tagText.enabled = visible;
             if (!visible) return;
 
-            bool ready = game.runner.KineticEnergyKJ >= shatterThresholdKJ
-                || (game.runner.core && (game.runner.core.Anchored || game.runner.core.Phased))
-                || game.runner.Motion == KineticRunner.Move.Dash;
+            bool ready = game.runner.KineticEnergyKJ >= shatterThresholdKJ;
             tagText.color = ready ? Art.SafeGreen : Art.Signal;
         }
 
@@ -52,11 +51,11 @@ namespace KineticShadow.Escape
             if (!forceBreak && ekKJ < shatterThresholdKJ)
             {
                 game.fx.Sparks(transform.position, Art.Signal, 8);
-                game.fx.Popup(transform.position + Vector3.up * 0.9f, $"BLOCKED {ekKJ:0.1} / {shatterThresholdKJ:0.1} kJ", Art.Signal);
+                game.fx.Popup(transform.position + Vector3.up * 0.9f, $"BLOCKED {ekKJ:0.0} / {shatterThresholdKJ:0.0} kJ", Art.Signal);
                 return false;
             }
 
-            Shatter(velocity, Mathf.Max(ekKJ, shatterThresholdKJ));
+            Shatter(velocity, forceBreak ? 0f : ekKJ);
             return true;
         }
 
@@ -69,7 +68,7 @@ namespace KineticShadow.Escape
             game.fx.Shockwave(transform.position, Art.NeonPurple, 3.8f);
             game.fx.Sparks(transform.position, Art.NeonLavender, 18);
             if (measuredKJ > 0.1f)
-                game.fx.Popup(transform.position + Vector3.up * 0.85f, $"{measuredKJ:0.1} kJ SHATTER!", Art.SafeGreen);
+                game.fx.Popup(transform.position + Vector3.up * 0.85f, $"{measuredKJ:0.0} kJ SHATTER!", Art.SafeGreen);
 
             for (int i = 0; i < 12; i++)
             {

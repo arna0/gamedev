@@ -16,7 +16,7 @@ namespace KineticShadow.Escape
         public static MagneticAcceleratorRail Spawn(EscapeGame owner, Transform parent, float x, float y, float length)
         {
             var go = Art.Node(parent, "MagneticRail", x, y).gameObject;
-            go.layer = Layers.Anchor;
+            go.layer = Layers.Rail;
 
             var rail = go.AddComponent<MagneticAcceleratorRail>();
             rail.game = owner;
@@ -38,20 +38,23 @@ namespace KineticShadow.Escape
             if (!other.TryGetComponent(out KineticRunner r)) return;
             rider = r;
 
+            if (r.InFlight || r.Body.linearVelocity.y > 7f) return;
             if (r.core && r.core.Anchored)
             {
                 Vector2 p = r.Body.position;
                 game.fx.Shockwave(p, Art.Signal, 5.5f);
                 game.fx.Sparks(p, Art.NeonPurple, 18);
                 game.fx.HitStop(0.04f);
-                CombatSystem.Pulse(game, p, 5.0f, 24f);
+                r.core.Slam();
                 r.Impulse(new Vector2(r.Facing * 9f, -14f));
                 rider = null;
                 return;
             }
 
             var v = r.Body.linearVelocity;
-            float dir = Mathf.Abs(v.x) > 1f ? Mathf.Sign(v.x) : r.Facing;
+            // Never lock an impact recoil into a sustained backwards rail ride.
+            float dir = Mathf.Abs(r.MoveInput) > .1f ? Mathf.Sign(r.MoveInput) :
+                Mathf.Abs(v.x) > 1f ? Mathf.Sign(v.x) : r.Facing;
             r.Body.gravityScale = 0f;
             float targetY = transform.position.y + 0.92f;
             float pullY = (targetY - r.Body.position.y) * 14f;

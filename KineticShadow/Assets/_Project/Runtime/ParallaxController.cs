@@ -4,12 +4,7 @@ using UnityEngine;
 namespace KineticShadow.Escape
 {
     /// <summary>
-    /// Authentic Limbo/Vector Multi-Tier Parkour Rooftop Environment (145 m Extraction Course)
-    /// with Live Diegetic SI Physics Measurements:
-    /// - Measured Chasm Rangefinders computing exact launch speed v_req from real SectorGravityMs2 (g)!
-    /// - Breakable Glass walls with live 2.4 kJ & Heavy 5.0 kJ kinetic energy thresholds!
-    /// - Cryo-Slick Wet Steel Slide Strips (mu = 0.03) and High-Grip Traction Launch Strips (mu = 1.40)!
-    /// - Multi-level catwalks, launch ramps, billboards, 4 Curve Platforms, 3 Magnetic Rails, barrels & pendulums!
+    /// Three districts share an extraction route with different gravity and gap widths.
     /// </summary>
     public sealed class ParallaxController : MonoBehaviour
     {
@@ -21,9 +16,20 @@ namespace KineticShadow.Escape
         ParticleSystem rain;
         SpriteRenderer sun, horizonGlow, corridorGlow;
         float worldTime;
+        PhysicsMaterial2D roof, grip, slick;
+
+        void OnDestroy()
+        {
+            if (roof) Destroy(roof);
+            if (grip) Destroy(grip);
+            if (slick) Destroy(slick);
+        }
 
         public void Init(EscapeGame owner)
         {
+            roof = new PhysicsMaterial2D("Concrete") { friction = 0.65f };
+            grip = new PhysicsMaterial2D("Grip") { friction = 1.4f };
+            slick = new PhysicsMaterial2D("Wet steel") { friction = 0.03f };
             game = owner;
             art = game.fx.art;
             sky = Art.Node(transform, "Sky");
@@ -198,7 +204,7 @@ namespace KineticShadow.Escape
             var r = Art.Shape(t, art.box, x, 0.02f, width, 0.07f, tint, 3);
             r.name = kind;
             r.gameObject.layer = Layers.Ground;
-            r.gameObject.AddComponent<BoxCollider2D>();
+            // The matching portion of the roof carries the material. No raised edge to catch the capsule.
             WorldMeasureTag(t, x, -0.34f, tag, tint);
         }
 
@@ -207,7 +213,7 @@ namespace KineticShadow.Escape
             var r = Art.Shape(t, art.box, x, y, width, 0.24f, Color.black, 2, angleDeg);
             r.name = "LaunchRamp";
             r.gameObject.layer = Layers.Ground;
-            r.gameObject.AddComponent<BoxCollider2D>();
+            r.gameObject.AddComponent<BoxCollider2D>().sharedMaterial = grip;
             Rect(r.transform, 0f, 0.11f, width, 0.04f, Art.NeonPurple, 3);
             Rect(t, x + width * 0.34f, y - 0.35f, 0.14f, 0.85f, Color.black, 1);
         }
@@ -248,13 +254,34 @@ namespace KineticShadow.Escape
             float shift = district * 1.25f;
 
             // === 5 MULTI-TIER ROOFTOP SEGMENTS + MEASURED CHASM RANGEFINDERS ===
+            float[] gates = { 14.5f, 110.5f, 132.0f };
             float start = -17f;
-            float[] roofEnds = { 23.5f + shift, 58f + shift, 86f + shift, 117f + shift, 156f };
+            float[] roofEnds = { 23.5f + shift, 56f, 86f + shift, 117f + shift, 156f };
             for (int rIdx = 0; rIdx < roofEnds.Length; rIdx++)
             {
                 float end = roofEnds[rIdx];
                 float width = end - start;
-                Block(t, "Roof", (end + start) / 2f, -2f, width, 4f);
+                // Flush segments prevent the leading edge of a thin strip from launching a sliding body.
+                float cursor = start;
+                void Segment(float to, PhysicsMaterial2D material)
+                {
+                    if (to <= cursor) return;
+                    var part = Block(t, "Roof", (cursor + to) * 0.5f, -2f, to - cursor, 4f);
+                    part.sharedMaterial = material;
+                    cursor = to;
+                }
+                foreach (float gate in gates)
+                {
+                    if (gate <= start || gate >= end) continue;
+                    Segment(gate - 2.1f, roof);
+                    Segment(gate + 2.1f, slick);
+                }
+                if (rIdx == 0 || rIdx == 2 || rIdx == 3)
+                {
+                    Segment(end - 5.8f, roof);
+                    Segment(end - 2.6f, grip);
+                }
+                Segment(end, roof);
                 Rect(t, (end + start) / 2f, -0.02f, width, 0.032f, new Color(0.64f, 0.60f, 0.74f, 0.68f), 2);
                 Rect(t, (end + start) / 2f, -0.27f, width, 0.035f, new Color(0.10f, 0.10f, 0.14f, 1f), 2);
                 for (float j = start + 0.5f; j < end; j += 1.7f)
@@ -264,15 +291,25 @@ namespace KineticShadow.Escape
                 }
                 if (rIdx < roofEnds.Length - 1)
                 {
-                    // High-grip traction strip right before each launch ramp!
-                    SurfaceStrip(t, "GripStrip", end - 4.4f, 3.2f, new Color(0.95f, 0.65f, 0.22f, 0.78f), "GRIP μ=1.40");
-                    JumpRamp(t, end - 1.35f, 0.32f, 2.4f, 16f);
-                    float gap = (rIdx == 2 ? 3.4f : 2.65f) + district * 0.35f;
+                    float gap = rIdx switch
+                    {
+                        0 => 7f,
+                        1 => EscapeGame.LandingX - end,
+                        _ => 4.2f + district * 0.35f
+                    };
                     Cable(t, end - 0.3f, -0.45f, gap + 0.6f, 1.15f, 2);
-
-                    // Real SI Projectile Rangefinder Tag: v_req = sqrt(g_eff * gap / sin(2*theta))!
-                    float vReq = Mathf.Sqrt(SectorGravityMs2 * KineticRunner.Gravity * gap * 0.24f);
-                    WorldMeasureTag(t, end + gap * 0.5f, 0.85f, $"GAP {gap:0.1} m  //  v ≥ {vReq:0.1} m/s", Art.NeonLavender);
+                    if (rIdx == 1)
+                    {
+                        WorldMeasureTag(t, end - 1, -0.55f, "LAUNCH", Art.NeonLavender);
+                        WorldMeasureTag(t, end + gap + 1, -0.55f, "LAND", Art.SafeGreen);
+                    }
+                    else
+                    {
+                        SurfaceStrip(t, "GripStrip", end - 4.2f, 3.2f, new Color(0.95f, 0.65f, 0.22f, 0.78f), "GRIP  1.40");
+                        if (rIdx > 1) JumpRamp(t, end - 1.35f, 0.32f, 2.4f, 16f);
+                        float vx = KineticRunner.LevelJumpSpeed(gap, SectorGravityMs2 * KineticRunner.Gravity);
+                        WorldMeasureTag(t, end + gap * 0.5f, -0.55f, $"GAP {gap:0.0} m  /  FULL JUMP ~{vx:0.0} m/s", Art.NeonLavender);
+                    }
                     start = end + gap;
                 }
             }
@@ -289,9 +326,7 @@ namespace KineticShadow.Escape
             }
 
             // Elevated Catwalks & Billboards
-            Catwalk(t, 16.5f, 2.65f, 6.8f);
-            Catwalk(t, 68.5f, 2.70f, 10.5f);
-            Catwalk(t, 105.5f, 2.80f, 8.8f);
+            Catwalk(t, 102.8f, 2.80f, 5.0f);
             Catwalk(t, 128.0f, 2.55f, 7.6f);
 
             Billboard(t, 7.5f, 0f);
@@ -300,7 +335,7 @@ namespace KineticShadow.Escape
             Billboard(t, 118.0f, 0f);
 
             // AC Vent Speed-Vault Chains
-            foreach (float x in new[] { 5.8f, 11.2f, 35.5f, 66.5f, 94.5f, 103.0f, 125.0f, 135.5f })
+            foreach (float x in new[] { 41.5f, 94.5f, 135.5f })
             {
                 Block(t, "Vent", x + shift, 0.38f, 1.05f, 0.76f);
                 Rect(t, x + shift, 0.75f, 1.19f, 0.095f, Color.black, 3);
@@ -309,7 +344,7 @@ namespace KineticShadow.Escape
             }
 
             // Security Slide-Under Gates + Cryo-Slick Low-Friction Slide Strips (mu = 0.03)!
-            foreach (float x in new[] { 14.5f, 48.5f, 79.0f, 114.5f, 132.0f })
+            foreach (float x in gates)
             {
                 Block(t, "Slide gate", x, 3.32f, 1.34f, 4.55f);
                 Rect(t, x, 1.05f, 1.34f, 0.036f, new Color(0.78f, 0.28f, 1f, 0.78f), 3);
@@ -318,17 +353,11 @@ namespace KineticShadow.Escape
             }
 
             // Standard (2.4 kJ) & Heavy Reinforced (5.0 kJ) Kinetic Glass Barriers!
-            Block(t, "Glass", 31.5f + shift, 1.35f, 0.15f, 2.7f, Layers.Destructible, 2.4f);
-            Block(t, "Glass", 71.0f, 4.05f, 0.15f, 2.5f, Layers.Destructible, 2.4f);
+            Block(t, "Glass", 36.5f + shift, 1.35f, 0.15f, 2.7f, Layers.Destructible, 2.4f);
             Block(t, "ReinforcedGlass", 91.5f, 1.35f, 0.20f, 2.7f, Layers.Destructible, 5.0f);
             Block(t, "ReinforcedGlass", 123.5f, 1.35f, 0.20f, 2.7f, Layers.Destructible, 5.0f);
 
-            Block(t, "Service wall", 63.0f, 1.35f, 2.1f, 2.7f);
             Block(t, "Service wall", 100.5f, 1.45f, 1.8f, 2.9f);
-            Block(t, "Weak mezzanine", 73.5f, 1.9f, 4.0f, 0.19f, Layers.Destructible, 2.4f);
-            Block(t, "Mount", 54.5f, 4.7f, 0.43f, 2.5f);
-            Block(t, "Mount", 111.0f, 5.0f, 0.43f, 2.5f);
-
             for (int i = 0; i < 11; i++)
             {
                 float x = 39.5f + i * 2.1f;
@@ -344,49 +373,147 @@ namespace KineticShadow.Escape
             Rect(t, EscapeGame.Finish + 1.2f, 4.4f, 2.5f, 0.16f, Art.NeonPurple, 2);
             Art.Shape(t, art.glow, EscapeGame.Finish + 0.5f, 2.6f, 4.4f, 6.8f, new Color(0.76f, 0.26f, 1f, 0.32f), 0);
 
-            // === HACKATHON CORE PHYSICS ELEMENTS ===
             game.curvePlatforms.Clear();
+            var origin = new Vector2(EscapeGame.LaunchX, -0.16f);
+            game.launcher = KineticCurvePlatform.Spawn(game, t, "SPINE LINK", origin,
+                origin + new Vector2(4f, 3f), new Vector2(2.6f, 0.32f), 1.6f, 0.42f, 0.9f);
+            game.launcher.ConfigureLauncher(Course.Gaps[0]);
+            game.fields[0] = game.launcher;
+            game.curvePlatforms.Add(game.launcher);
             game.curvePlatforms.Add(KineticCurvePlatform.Spawn(
-                game, t, "CURVE CATAPULT 01",
-                new Vector2(9.2f, 0.30f), new Vector2(9.2f, 3.65f), new Vector2(2.4f, 0.34f),
-                2.2f, 0.32f, 1.15f));
+                game, t, "CURVE LIFT 02",
+                new Vector2(98.3f, 0.15f), new Vector2(98.3f, 3.2f), new Vector2(2.4f, 0.34f),
+                2.1f, 0.4f, 1.05f));
             game.curvePlatforms.Add(KineticCurvePlatform.Spawn(
-                game, t, "CURVE SHUTTLE 02",
-                new Vector2(23.2f + shift, 0.55f), new Vector2(28.0f + shift, 2.75f), new Vector2(2.6f, 0.34f),
-                2.4f, 0.45f, 0.95f));
-            game.curvePlatforms.Add(KineticCurvePlatform.Spawn(
-                game, t, "CURVE ELEVATOR 03",
-                new Vector2(60.2f, 0.35f), new Vector2(60.2f, 3.85f), new Vector2(2.4f, 0.34f),
-                2.1f, 0.28f, 1.25f));
-            game.curvePlatforms.Add(KineticCurvePlatform.Spawn(
-                game, t, "CURVE LAUNCHER 04",
-                new Vector2(117.0f + shift, 0.50f), new Vector2(122.2f + shift, 3.20f), new Vector2(2.6f, 0.34f),
+                game, t, "CURVE SHUTTLE 03",
+                new Vector2(117.0f + shift, 0.18f), new Vector2(121.2f + shift, 2.80f), new Vector2(2.6f, 0.34f),
                 2.2f, 0.35f, 1.18f));
 
-            MagneticAcceleratorRail.Spawn(game, t, 37.5f + shift, 1.45f, 7.2f);
-            MagneticAcceleratorRail.Spawn(game, t, 82.0f, 1.45f, 6.8f);
+            MagneticAcceleratorRail.Spawn(game, t, 82.0f, 2.95f, 5.5f);
             MagneticAcceleratorRail.Spawn(game, t, 129.0f, 3.55f, 7.0f);
 
-            KineticProp.Spawn(game, t, new Vector2(4.4f, 0.55f), new Vector2(0.85f, 0.85f), 1.4f, false);
-            KineticProp.Spawn(game, t, new Vector2(17.5f, 0.65f), new Vector2(0.72f, 1.05f), 1.6f, true);
-            KineticProp.Spawn(game, t, new Vector2(29.8f + shift, 0.65f), new Vector2(0.72f, 1.05f), 1.5f, true);
-            KineticProp.Spawn(game, t, new Vector2(40.5f, 0.55f), new Vector2(0.88f, 0.88f), 1.6f, false);
-            KineticProp.Spawn(game, t, new Vector2(68.2f, 0.65f), new Vector2(0.72f, 1.05f), 1.5f, true);
             KineticProp.Spawn(game, t, new Vector2(93.5f, 0.65f), new Vector2(0.72f, 1.05f), 1.5f, true);
-            KineticProp.Spawn(game, t, new Vector2(107.5f, 0.55f), new Vector2(0.85f, 0.85f), 1.4f, false);
-            KineticProp.Spawn(game, t, new Vector2(120.2f, 0.65f), new Vector2(0.72f, 1.05f), 1.6f, true);
-
-            KineticPendulum.Spawn(game, t, 18.8f, 5.75f, 3.2f);
-            KineticPendulum.Spawn(game, t, 46.2f, 5.75f, 3.1f);
             KineticPendulum.Spawn(game, t, 96.5f, 5.75f, 3.2f);
+            BuildExtension(t);
         }
 
-        void Block(Transform t, string label, float x, float y, float w, float h, int layer = Layers.Ground, float thresholdKJ = 2.4f)
+        void BuildExtension(Transform t)
+        {
+            // Use a single set of skyline layers and inexpensive silhouetted industrial landmarks.
+            float cursor = 156;
+            void Deck(float end)
+            {
+                if (end <= cursor) return;
+                float x = (end + cursor) * .5f;
+                Block(t, "Roof", x, -2, end-cursor, 4);
+                Rect(t,x,-.03f,end-cursor,.055f,Art.NeonLavender,2);
+                cursor = end;
+            }
+            void Chasm(float edge, float width)
+            {
+                Deck(edge);
+                Cable(t,edge,-.55f,width,1.3f,1);
+                cursor += width;
+            }
+            int field = 1, jump = 0;
+            while (jump < Course.Edges.Length || field < Course.Pads.Length)
+            {
+                if (field < Course.Pads.Length && (jump == Course.Edges.Length || Course.Pads[field] < Course.Edges[jump]))
+                {
+                    float x = Course.Pads[field], distance = Course.Gaps[field];
+                    Chasm(x+1,distance-1);
+                    var origin = new Vector2(x,-.16f);
+                    var pad = KineticCurvePlatform.Spawn(game,t,"SPINE LINK "+(field+1),origin,
+                        origin+new Vector2(4,3),new Vector2(2.6f,.32f),1.6f,.5f,.82f);
+                    game.fields[field] = pad;
+                    game.curvePlatforms.Add(pad);
+                    pad.ConfigureLauncher(distance);
+                    field++;
+                }
+                else
+                {
+                    float x = Course.Edges[jump++];
+                    Chasm(x, 5.4f);
+                    WorldMeasureTag(t,x+2.7f,-.42f,"5.4 m   /   JUMP",Art.NeonLavender);
+                    Rect(t,x-1f,.02f,2,.055f,Art.NeonPurple,3);
+                }
+            }
+            Deck(Course.Finish + 16);
+            foreach (var pad in game.fields)
+            {
+                Rect(t,pad.Target,.025f,2.5f,.06f,Art.SafeGreen,5);
+                Art.Shape(t,art.glow,pad.Target,0,3,1.2f,Art.SafeGreen * .55f,3);
+                WorldMeasureTag(t,pad.Target,-.92f,"PRECISION   +6 m/s",Art.SafeGreen);
+            }
+
+            foreach (float x in Course.Gates)
+            {
+                Block(t,"Slide gate",x,3.32f,1.34f,4.55f);
+                Rect(t,x,1.05f,1.34f,.055f,Art.NeonPurple,3);
+                for (int i=-2;i<=2;i++) Rect(t,x+i*.22f,1.25f,.09f,.26f,Art.Signal,3,-28);
+                WorldMeasureTag(t,x,2.25f,"S",Art.NeonLavender);
+            }
+            foreach (float x in Course.Panes)
+                Block(t,"ReinforcedGlass",x,1.55f,.18f,3.1f,Layers.Destructible,5);
+            foreach (float x in Course.Rails)
+                MagneticAcceleratorRail.Spawn(game,t,x,2.65f, x==446 ? 21f : 10f);
+
+            // The high line bypasses the service floor and a patrol.
+            Catwalk(t,234,2.38f,7);
+            Catwalk(t,446,2.35f,15);
+            Catwalk(t,583,2.35f,7);
+            foreach (float x in new[]{154f,192,250,334,393,460,540,635})
+            {
+                Block(t,"Vent",x,.36f,1,.72f);
+                Rect(t,x,.73f,1.05f,.045f,Art.NeonPurple,4);
+            }
+            foreach (float x in new[]{198f, 265, 455, 523, 599})
+                KineticPendulum.Spawn(game,t,x,6f,3.1f);
+            for (int i=1; i<Course.Sectors.Length; i++)
+            {
+                float x = Course.Sectors[i];
+                Billboard(t,x,0);
+                WorldMeasureTag(t,x,3,Course.Titles[i],Art.NeonLavender);
+                Rect(t,x-2,-1,.12f,9,Art.NeonPurple,-10);
+            }
+            for (int x=165; x<650; x+=22)
+            {
+                Block(t,"Tether truss",x,6.3f,22,.18f,Layers.Anchor);
+                Rect(t,x,6.15f,22,.03f,Art.NeonPurple,-5);
+                int area = Course.Area(x);
+                if (area == 1)
+                {
+                    for (int j=0; j<4; j++)
+                    {
+                        float tx = x+j*3;
+                        Rect(t,tx,1,1.6f,9,Art.Ink,-19);
+                        Rect(t,tx,5.2f,1.7f,.1f,Art.Signal,-18);
+                        Rect(t,tx,2,.06f,6,Art.NeonPurple,-18);
+                    }
+                }
+                else if (area == 2)
+                {
+                    Art.Shape(t,art.oval,x,2,5,5,Art.Ink,-20);
+                    Art.Shape(t,art.oval,x,2,3,3,Art.NeonPurple*.64f,-19);
+                    Art.Shape(t,art.oval,x,2,2.7f,2.7f,Art.Ink,-18);
+                    Cable(t,x,4,22,3,-16);
+                }
+                else
+                {
+                    Rect(t,x,area==3 ? 4 : 2,22,.45f,Art.Ink,-20);
+                    Rect(t,x,0,.32f,8,Art.Ink,-20);
+                    Rect(t,x,area==3 ? 4.25f : 2.25f,22,.05f,area==3 ? Art.NeonLavender : Art.Signal,-19);
+                }
+            }
+        }
+
+        BoxCollider2D Block(Transform t, string label, float x, float y, float w, float h, int layer = Layers.Ground, float thresholdKJ = 2.4f)
         {
             var r = Art.Shape(t, art.box, x, y, w, h, Color.black, 1);
             r.name = label;
             r.gameObject.layer = layer;
-            r.gameObject.AddComponent<BoxCollider2D>();
+            var box = r.gameObject.AddComponent<BoxCollider2D>();
+            box.sharedMaterial = roof;
             if (layer == Layers.Destructible)
             {
                 var br = r.gameObject.AddComponent<Breakable>();
@@ -396,6 +523,7 @@ namespace KineticShadow.Escape
                 Color coreStripe = thresholdKJ >= 4.5f ? new Color(1.0f, 0.28f, 0.44f, 0.88f) : new Color(0.82f, 0.44f, 1f, 0.82f);
                 Rect(r.transform, 0, 0, 0.36f, 0.96f, coreStripe, 2);
             }
+            return box;
         }
 
         void LateUpdate()
@@ -405,11 +533,11 @@ namespace KineticShadow.Escape
             worldTime += Time.deltaTime * ws;
 
             sky.position = new Vector3(c.x, c.y, 0);
-            far.position = new Vector3(c.x * 0.91f, c.y * 0.82f, 0);
-            near.position = new Vector3(c.x * 0.71f, c.y * 0.62f, 0);
-            mist.position = new Vector3(c.x * 0.85f + Mathf.Sin(worldTime * 0.18f), c.y * 0.65f, 0);
+            far.position = new Vector3(c.x - 21f * Mathf.Sin(c.x * .0043f), c.y * 0.82f, 0);
+            near.position = new Vector3(c.x - 22f - 24f * Mathf.Sin(c.x * .012f - 1.16f), c.y * 0.62f, 0);
+            mist.position = new Vector3(c.x - 19f * Mathf.Sin(c.x * .008f) + Mathf.Sin(worldTime * 0.18f), c.y * 0.65f, 0);
             playfieldMist.position = new Vector3(c.x, c.y * 0.45f, 0);
-            front.position = new Vector3(-c.x * 0.18f, -0.16f, 0);
+            front.position = new Vector3(c.x - Mathf.Repeat(c.x * 1.18f,120f) - 15f, -0.16f, 0);
             float railX = Mathf.Repeat(worldTime * 4f, 48f) - 12f;
             train.localPosition = new Vector3(railX, -1.75f + railX * 0.0524f, 0);
             train.localRotation = Quaternion.Euler(0, 0, 3);

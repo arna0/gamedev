@@ -1,5 +1,7 @@
 param(
     [string]$Editor = 'C:\Program Files\Unity\Hub\Editor\6000.7.0f1\Editor\Unity.exe',
+    [switch]$RecordCourse,
+    [switch]$Soak,
     [switch]$Build
 )
 $ErrorActionPreference = 'Stop'
@@ -20,7 +22,17 @@ function Invoke-ExtractionCheck([string]$Name, [string]$Method, [string]$Success
         ForEach-Object { Write-Output $_.Line }
 }
 
-Invoke-ExtractionCheck 'ExtractionChecks' 'KineticShadow.Escape.EscapeChecks.Run' 'EXTRACTION CHECKS COMPLETE' ''
+$testFlags = if ($Soak) { '-soak' } else { '' }
+if ($RecordCourse) { $testFlags += ' -recordCourse' }
+Invoke-ExtractionCheck 'ExtractionChecks' 'KineticShadow.Escape.EscapeChecks.Run' 'EXTRACTION CHECKS COMPLETE' $testFlags
 if ($Build) {
-    Invoke-ExtractionCheck 'ExtractionBuild' 'WebGLBuild.Run' 'Build Finished, Result: Success' '-quit'
+    $previous = $env:BINARYEN_CORES, $env:EMCC_CORES
+    try {
+        $env:BINARYEN_CORES = '2'
+        $env:EMCC_CORES = '2'
+        Invoke-ExtractionCheck 'ExtractionBuild' 'WebGLBuild.Run' 'Build Finished, Result: Success' '-quit'
+    }
+    finally {
+        $env:BINARYEN_CORES, $env:EMCC_CORES = $previous
+    }
 }

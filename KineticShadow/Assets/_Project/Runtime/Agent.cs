@@ -110,8 +110,13 @@ namespace KineticShadow.Escape
             Vector2 delta = runner.Body.position - p;
             if (p.y < -5f)
             {
-                if (role == Role.Chaser) Recover();
+                if (role == Role.Chaser) game.director.RequestRelief(this);
                 else Strike(999f, Vector2.down * 13f);
+                return;
+            }
+            if (role == Role.Chaser && delta.x > 45f)
+            {
+                game.director.RequestRelief(this);
                 return;
             }
             if (worldTime < stagger) return;
@@ -122,6 +127,7 @@ namespace KineticShadow.Escape
             }
 
             float absDx = Mathf.Abs(delta.x);
+            if (absDx < 10f) game.reflex.Observe(this);
             float chaseSign = delta.x >= 0f ? 1f : -1f;
 
             // Heavy Riot Shield Enforcer: patrols/marches steadily toward the runner while facing them!
@@ -282,13 +288,14 @@ namespace KineticShadow.Escape
         public void Contact(KineticRunner r, Collision2D hit)
         {
             if (Dead || r.core.Phased || worldTime < stagger) return;
+            if (role == Role.Chaser) game.reflex.Cancel();
             if (r.core.Siphoning)
             {
                 float impulse = hit != null ? hit.GetContact(0).normalImpulse : Body.mass * Body.linearVelocity.magnitude;
                 r.core.Siphon(this, Mathf.Abs(impulse));
             }
             else if (r.combat.Parrying && !Heavy) Strike(55f, new Vector2(r.Facing * 18f, 5f));
-            else if (role == Role.Chaser) game.FinishRun("RETRIEVAL SQUAD CAUGHT UP");
+            else if (role == Role.Chaser) game.FinishRun("CAUGHT BY HUNTER");
             else if (Heavy && r.Low) return;
             else if (!Heavy && r.Low) Strike(55f, new Vector2(r.Facing * 13f, 2.5f), true);
             else r.Hurt(Heavy ? 5f : 3f);
@@ -350,11 +357,7 @@ namespace KineticShadow.Escape
 
         void Recover()
         {
-            if (!game.Active) return;
-            float x = game.Distance - 10.5f;
-            var roof = Physics2D.Raycast(new Vector2(x, 8f), Vector2.down, 14f, 1 << Layers.Ground);
-            game.director.chaser = game.director.Spawn(Role.Chaser, x, roof ? roof.point.y + 1f : 2f);
-            Destroy(gameObject);
+            if (game.Active) game.director.RequestRelief(this);
         }
     }
 }

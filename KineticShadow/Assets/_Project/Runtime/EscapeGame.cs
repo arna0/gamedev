@@ -9,10 +9,11 @@ namespace KineticShadow.Escape
     public static class Layers
     {
         public const int Runner = 8, Ground = 9, Destructible = 10, Projectile = 11,
-            Squad = 12, Anchor = 13, Debris = 14;
+            Squad = 12, Anchor = 13, Debris = 14, Rail = 15;
         public const int Solid = (1 << Ground) | (1 << Destructible);
         public static void Configure()
         {
+            Physics2D.IgnoreLayerCollision(Runner, Rail, false);
             for (int a = Runner; a <= Debris; a++)
             for (int b = a; b <= Debris; b++)
             {
@@ -29,7 +30,7 @@ namespace KineticShadow.Escape
     /// 1-2 tactical implant loadout slots (implantA & optional implantB),
     /// seamless 1.5s cinematic run-start intro, Dual-Time Sandevistan, procedural audio, and Curve Editor.
     /// </summary>
-    public sealed class EscapeGame : MonoBehaviour
+    public sealed partial class EscapeGame : MonoBehaviour
     {
         public Camera view;
         public TMP_FontAsset font;
@@ -48,21 +49,44 @@ namespace KineticShadow.Escape
         public bool Playing { get; private set; }
         public bool InIntro { get; private set; }
         public bool Paused { get; private set; }
-        public bool Active => Playing && !Paused && !InIntro;
+        public bool Active => Playing && !Ending && !Paused && !InIntro && !Editing;
+        public bool InputBlocked => Editing || Time.frameCount == selectionFrame;
+        public bool Editing => selectedPlatform != null;
+        public bool SelectingWithMouse => selectionFrame == Time.frameCount ||
+            (clock.Slow && Mouse.current != null && Mouse.current.leftButton.isPressed &&
+             Physics2D.OverlapCircle(view.ScreenToWorldPoint(Mouse.current.position.ReadValue()), 0.75f,
+                 1 << Layers.Ground) is Collider2D hit && hit.GetComponent<KineticCurvePlatform>());
+        int selectionFrame = -1;
+        public const float LaunchX = 55f, LandingX = 69f;
+        [System.NonSerialized] public KineticCurvePlatform launcher;
+        public float Checkpoint { get; private set; }
+        public float RunSeconds { get; private set; }
+        public int Retries { get; private set; }
+        public bool Pursuit => director && director.chaser;
+        public bool Won => Distance >= Finish;
+        public bool Linked { get; private set; }
+        public float FirstEdge => 23.5f + sector * 1.25f;
+        public float GlassX => 36.5f + sector * 1.25f;
+        public string RetryTip => ui.result.Contains("CAUGHT") ? "Use Slipstream to open a lead. Dash with C."
+            : ui.result.Contains("CORE") ? "Slide past shields. Press F just before contact to parry."
+            : Distance < 34 ? "Hold D and jump at the lip. Press C in the air for extra reach."
+            : Distance < LandingX ? "Set the launch arc to green and let the field carry you."
+            : "Hold Space at the ramp. Use C to rescue a short jump.";
         public bool IsPointerOverCurveUI => ui && ui.PointerOverCurvePanel;
 
         // Tactical Loadout: 1 Weapon + strictly 1 or 2 chosen Implants!
         public int sector, weapon;
         public int implantA = 0; // Slot 1 (SHIFT / 1) — default: Sandevistan
-        public int implantB = 3; // Slot 2 (E / 2) — default: Density Anchor (-1 = single-implant run)
+        public int implantB = -1; // Slot 2 (E / 2) — default: Density Anchor (-1 = single-implant run)
         public int implant => implantA; // Backwards-compatible alias
 
         public bool shake = true, rain = true, audioEnabled = true;
         public Transform stage;
         public Vector2 aim = Vector2.right;
         public float Distance => runner && runner.Body ? runner.Body.position.x : 0f;
-        public const float Finish = 145f;
+        public const float Finish = Course.Finish;
 
+        public ReflexWindow reflex;
         Coroutine introRoutine;
 
         public void EquipSlotA(int idx)
@@ -83,6 +107,7 @@ namespace KineticShadow.Escape
         void Awake()
         {
             Layers.Configure();
+            if (!view.TryGetComponent<AudioListener>(out _)) view.gameObject.AddComponent<AudioListener>();
 #if UNITY_WEBGL && !UNITY_EDITOR
             Application.targetFrameRate = -1;
 #else
@@ -90,11 +115,12 @@ namespace KineticShadow.Escape
 #endif
             clock = gameObject.AddComponent<TimeController>();
             audioFx = gameObject.AddComponent<KineticAudio>();
-            audioFx.Init();
+            audioFx.Init(this);
             fx = gameObject.AddComponent<KineticFXManager>();
             fx.Init(this);
             city = gameObject.AddComponent<ParallaxController>();
             city.Init(this);
+            reflex = new ReflexWindow(this);
             ui = gameObject.AddComponent<UIManager>();
             ui.Init(this);
             ResetStage(false);
@@ -108,34 +134,60 @@ namespace KineticShadow.Escape
 
         public void SelectCurvePlatform(KineticCurvePlatform platform)
         {
+            if (platform) reflex.Cancel();
             if (selectedPlatform) selectedPlatform.SetSelected(false);
             selectedPlatform = platform;
             if (selectedPlatform) selectedPlatform.SetSelected(true);
+            if (Playing && !Paused)
+            {
+                clock.Freeze(Editing);
+                selectionFrame = Time.frameCount;
+                if (!Editing) SnapCamera();
+            }
             if (ui) ui.SyncCurveEditor(selectedPlatform);
         }
 
         public void SelectNearestCurvePlatform()
         {
             if (curvePlatforms.Count == 0 || !runner) return;
-            if (selectedPlatform != null)
-            {
-                int idx = curvePlatforms.IndexOf(selectedPlatform);
-                SelectCurvePlatform(curvePlatforms[(idx + 1) % curvePlatforms.Count]);
-                return;
-            }
+            if (NextField && NextField.startPos.x - Distance < 16f) { SelectCurvePlatform(NextField); return; }
             KineticCurvePlatform best = null;
-            float bestDist = float.MaxValue;
+            float bestDist = 16f;
             Vector2 p = runner.Body.position;
             foreach (var cp in curvePlatforms)
             {
-                if (!cp) continue;
+                if (!cp || cp.Released || cp.IsLauncher) continue;
                 float d = Vector2.Distance(p, cp.transform.position);
                 if (d < bestDist) { bestDist = d; best = cp; }
             }
-            SelectCurvePlatform(best);
+            if (best) SelectCurvePlatform(best);
+            else Cue("Move closer to a purple platform.");
         }
 
         public void ResetStage(bool start)
+        {
+            if (!start) Practice = false;
+            ClearStats();
+            Retries = 0;
+            RunSeconds = 0;
+            Checkpoint = 0;
+            BuildStage(start, false);
+        }
+
+        public void Retry()
+        {
+            Retries++;
+            BuildStage(true, true);
+        }
+
+        void SnapCamera()
+        {
+            Vector2 pos = runner.Body.position;
+            view.orthographicSize = 5.6f;
+            view.transform.position = new Vector3(pos.x + 3.4f, Mathf.Max(1.9f, pos.y + 0.75f), -10f);
+        }
+
+        void BuildStage(bool start, bool retry)
         {
             if (introRoutine != null) { StopCoroutine(introRoutine); introRoutine = null; }
             SelectCurvePlatform(null);
@@ -144,6 +196,7 @@ namespace KineticShadow.Escape
                 stage.gameObject.SetActive(false);
                 Destroy(stage.gameObject);
             }
+            audioFx.StopScore();
             clock.ResetTime();
             Paused = false;
             InIntro = false;
@@ -153,10 +206,19 @@ namespace KineticShadow.Escape
             city.BuildRoute(stage, sector);
             runner = Art.Node(stage, "Courier", 0f, 0.94f).gameObject.AddComponent<KineticRunner>();
             runner.Init(this);
+            RestoreCourse();
+            reflex.Reset();
+            if (retry) runner.Body.position = new Vector2(Checkpoint, 0.94f);
             director = stage.gameObject.AddComponent<NPCDirector>();
             director.Init(this);
 
-            if (start)
+            if (retry)
+            {
+                Playing = true;
+                SnapCamera();
+                ui.Show(UIManager.Page.Run);
+            }
+            else if (start)
             {
                 introRoutine = StartCoroutine(PlayStartIntro());
             }
@@ -187,7 +249,7 @@ namespace KineticShadow.Escape
             float t = 0f;
             while (t < 0.48f)
             {
-                t += Time.unscaledDeltaTime;
+                t += Time.deltaTime;
                 float u = Mathf.SmoothStep(0f, 1f, t / 0.48f);
                 ui.SetIntroProgress(u, 1f - u);
                 view.orthographicSize = Mathf.Lerp(3.05f, 3.35f, u);
@@ -210,7 +272,7 @@ namespace KineticShadow.Escape
             t = 0f;
             while (t < 0.96f)
             {
-                t += Time.unscaledDeltaTime;
+                t += Time.deltaTime;
                 float u = 1f - Mathf.Pow(1f - Mathf.Clamp01(t / 0.96f), 3f);
                 Vector2 rp = runner.Body.position;
                 Vector3 gameGoal = new(rp.x + 3.4f, Mathf.Max(1.9f, rp.y + 0.75f), -10f);
@@ -224,7 +286,7 @@ namespace KineticShadow.Escape
             InIntro = false;
             Playing = true;
             runner.ReadKeyboard = true;
-            director.SpawnSquad();
+
             ui.Show(UIManager.Page.Run);
             introRoutine = null;
         }
@@ -241,29 +303,83 @@ namespace KineticShadow.Escape
         {
             if (!Active) return;
             SelectCurvePlatform(null);
+            reflex.Cancel();
             Playing = false;
             clock.Freeze(true);
             ui.result = result;
+            audioFx.PlayResult(Won);
             ui.Show(UIManager.Page.Result);
+        }
+
+        public void CloseCurve()
+        {
+            bool atPad = Editing && selectedPlatform.IsLauncher && Distance >= selectedPlatform.startPos.x - 5f;
+            SelectCurvePlatform(null);
+            if (atPad) Pause(true);
+        }
+
+        public void ApplyCurve()
+        {
+            if (!Editing) return;
+            if (selectedPlatform.IsLauncher)
+            {
+                if (!selectedPlatform.ClearsGap) { audioFx.PlayDamage(); return; }
+                Linked = true;
+            }
+            SelectCurvePlatform(null);
+            audioFx.PlayTune();
         }
 
         void Update()
         {
+            if (Ending) return;
             var keys = Keyboard.current;
+            if (keys != null && keys.rKey.wasPressedThisFrame &&
+                (Active || ui.Current == UIManager.Page.Result))
+            {
+                if (Won) ResetStage(true); else Retry();
+                return;
+            }
+            if (Editing)
+            {
+                if (selectedPlatform.IsLauncher)
+                {
+                    float span = Mathf.Max(selectedPlatform.Gap + 5, selectedPlatform.Range);
+                    view.orthographicSize = Mathf.Max(7.2f, (span + 11f) / (2f * view.aspect));
+                    view.transform.position = new Vector3(selectedPlatform.startPos.x + span * 0.5f - 2f, 2.7f, -10);
+                    if (keys != null && keys.hKey.wasPressedThisFrame) { Assist(); return; }
+                    if (keys != null && (keys.leftArrowKey.isPressed || keys.rightArrowKey.isPressed))
+                    {
+                        selectedPlatform.SetMiddleKeyframe(selectedPlatform.midTime +
+                            (keys.leftArrowKey.isPressed ? -1 : 1) * Time.unscaledDeltaTime * 0.14f, selectedPlatform.midValue);
+                        ui.SyncCurveEditor(selectedPlatform);
+                    }
+                }
+                if (keys != null && (keys.spaceKey.wasPressedThisFrame || keys.enterKey.wasPressedThisFrame))
+                    ApplyCurve();
+                else if (keys != null && (keys.escapeKey.wasPressedThisFrame || keys.tabKey.wasPressedThisFrame))
+                    CloseCurve();
+                return;
+            }
             if (keys != null && keys.escapeKey.wasPressedThisFrame)
             {
                 if (InIntro) return;
-                if (selectedPlatform) { SelectCurvePlatform(null); return; }
+
                 if (Playing) Pause(!Paused);
                 else if (ui.Current != UIManager.Page.Main) ResetStage(false);
                 return;
             }
             if (!Active) return;
 
+            TickCourse();
+            if (Editing) return;
+            if (keys != null && keys.tKey.wasPressedThisFrame) ShowTelemetry = !ShowTelemetry;
+
             if (keys != null && keys.tabKey.wasPressedThisFrame)
             {
                 SelectNearestCurvePlatform();
                 if (audioFx) audioFx.PlayUI();
+                return;
             }
 
             if (Mouse.current != null)
@@ -283,19 +399,21 @@ namespace KineticShadow.Escape
             }
 
             if (runner.Body.position.y < -5f) FinishRun("FELL BETWEEN TOWERS");
-            else if (Distance >= Finish) FinishRun("EXTRACTION COMPLETE");
+            else if (Won) StartCoroutine(Extract());
         }
 
         void LateUpdate()
         {
             if (!Active) return;
+            reflex.Tick();
             Vector2 p = runner.Body.position;
             float lookAheadX = runner.Facing * 3.4f + Mathf.Clamp(runner.Body.linearVelocity.x * 0.16f, -2.5f, 2.5f);
             Vector3 goal = new(p.x + lookAheadX, Mathf.Max(1.9f, p.y + 0.75f), -10f);
+            if (reflex.Live) goal = new Vector3(p.x + Mathf.Clamp(reflex.Offset.x * .42f,-2.4f,2.4f), p.y+.45f,-10);
             view.transform.position = Vector3.Lerp(view.transform.position, goal,
                 1f - Mathf.Exp(-10f * Time.unscaledDeltaTime)) + fx.Shake;
 
-            float targetSize = 5.6f + fx.CameraZoomOffset;
+            float targetSize = reflex.Live ? 3.35f : 5.6f + fx.CameraZoomOffset;
             view.orthographicSize = Mathf.Lerp(view.orthographicSize, targetSize, 1f - Mathf.Exp(-6f * Time.unscaledDeltaTime));
         }
 

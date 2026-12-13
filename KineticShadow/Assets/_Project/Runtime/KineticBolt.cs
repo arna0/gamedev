@@ -20,6 +20,7 @@ namespace KineticShadow.Escape
         float baseSpeed;
         Vector2 baseDir;
         bool spent, stuck;
+        public bool Hostile => !spent && kind == Shot.Hostile;
         readonly HashSet<Agent> pierced = new();
 
         public static KineticBolt Spawn(EscapeGame game, Vector2 origin, Vector2 dir, Shot type, Agent sender)
@@ -70,6 +71,7 @@ namespace KineticShadow.Escape
             if (kind == Shot.Hostile)
             {
                 body.linearVelocity = baseDir * (baseSpeed * ws);
+                game.reflex.Observe(this,body);
             }
 
             lifeRemaining -= Time.fixedDeltaTime * ws;
