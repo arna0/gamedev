@@ -27,19 +27,42 @@ namespace KineticShadow.Escape
             }
         }
 
-        public void FrameFilm(string name,string actor,string line,string goal)
+        WardWindow wardWindow;
+        TMP_Text filmKeys;
+
+        public void HoldFilm(bool held)
+        {
+            filmKeys.text=held ? "P   Resume       Space   Next       Enter   Skip"
+                               : "P   Pause       Space   Next       Enter   Skip";
+        }
+
+        public void DrawWard(float progress) => wardWindow.Frame(progress);
+
+        public void FrameFilm(string name,string actor,string line,string goal,bool ward,bool epilogue)
         {
             if(!subtitle || subtitle.transform.parent!=panel)
             {
-                Band(panel,0,0,1920,129,PanelBg);
-                Band(panel,0,822,1920,258,PanelBg);
+                var shot=Rect(panel,"Ward window",0,129,1920,693);
+                shot.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
+                var wardGraphic=Rect(shot,"Len",0,0,1920,693).gameObject;
+                wardGraphic.AddComponent<CanvasRenderer>();
+                wardWindow=wardGraphic.AddComponent<WardWindow>();
+                wardWindow.raycastTarget=false;
+                wardWindow.SetScene(game.Level,epilogue,game.rain && !game.ReducedFX);
+                var letterbox=new Color(PanelBg.r,PanelBg.g,PanelBg.b,1f);
+                Band(panel,-1600,-1000,5120,1129,letterbox);
+                Band(panel,-1600,822,5120,1258,letterbox);
+                Band(panel,-1600,129,1600,693,Art.Ink);
+                Band(panel,1920,129,1600,693,Art.Ink);
                 Band(panel,76,822,176,5,Purple);
                 Label(name,76,23,900,80,49,White,true);
-                Label("Space   Next       Enter   Skip",1190,32,650,64,23,Muted,true,TextAlignmentOptions.MidlineRight);
+                filmKeys=Label("",930,32,910,64,23,Muted,true,TextAlignmentOptions.MidlineRight);
                 speaker=Label(actor,78,843,460,48,29,Art.NeonLavender,true);
                 subtitle=WrappedLabel(panel,line,78,900,1660,105,35,White);
                 Label(goal,78,1003,1720,58,24,Muted);
             }
+            HoldFilm(false);
+            wardWindow.gameObject.SetActive(ward);
             speaker.text=actor;
             subtitle.text=line;
         }
@@ -52,13 +75,14 @@ namespace KineticShadow.Escape
             if (game.LastLanding is LandingReport flight)
                 extra=$"Aim {flight.Predicted:0.0} m    Landed {flight.Actual:0.0} m";
             string challenge=game.Level switch {
+                0 => game.WardLamps==3 ? "Try a manual boost" : "Power all three beds",
                 1 => game.Bypass ? "Try the glass route" : "Try the pendulum bypass",
                 2 => game.RoomHigh ? "Try the lower cable" : "Try the upper cable",
-                3 => game.RoomHigh ? "Try the street" : "Try the train rail",
+                3 => game.BridgeDown ? "Try the street" : "Beat the train to the signal",
                 _ => game.UsedAssist ? "Try a manual launch" : "Try a clean landing"
             };
             string path=game.ExtraLight ? "Ward + reserve power" : game.RouteId;
-            WrappedLabel(panel,$"{path}    /    {game.Length:0} m\nLen    {game.Room.Restored}\n\n{game.Category}    /    {game.TimeResult}\n{game.RunSeconds:0.00} simulated seconds\n{extra}\nStored {game.Banks}    Counters {game.reflex.Returns}    Hits {game.Hits}\n\n{next}\nReplay    {challenge}",66,272,460,386,24,White);
+            WrappedLabel(panel,$"{game.ChapterOutcome}\n{path}    /    {game.Length:0} m\nLen    {game.Room.Restored}\n\n{game.Category}    /    {game.TimeResult}\n{game.RunSeconds:0.00} simulated seconds\n{extra}\nStored {game.Banks}    Counters {game.reflex.Returns}    Hits {game.Hits}\n\n{next}\nReplay    {challenge}",66,272,460,386,24,White);
             if(game.Level<4) Link("NEXT CHAPTER   [Enter]",677,()=>game.StartMission(game.Level+1),true,27);
             else Link("FULL RUN   /   640 m",677,()=>game.StartRun(false),true,27);
             Link("REPLAY   [R]",753,()=>game.ResetStage(true),false,27);
@@ -89,7 +113,7 @@ namespace KineticShadow.Escape
                 coachKeys.text=$"Training    {game.Lesson+1} / 4        Keep D held        Enter   Skip lessons";
             }
             bool clear=focusing || teaching || game.Ending || game.Training;
-            bool compact=game.CalmRun && (!game.ShowTelemetry || game.Editing);
+            bool compact=game.CalmRun;
             energy.enabled=energyTrack.enabled=!clear;
             for (int i=0;i<2;i++)
             {
@@ -97,6 +121,7 @@ namespace KineticShadow.Escape
                 if(slotRoots[i].gameObject.activeSelf!=show) slotRoots[i].gameObject.SetActive(show);
             }
             reserve.enabled=game.Reserve && !clear && !game.Editing;
+            if(reserve.enabled) reserve.text=game.Level==4 ? "G   Push back    /    C   Spare dash" : "C    /    Spare dash ready";
             physicsReadout.enabled=loadout.enabled=hudWeaponIcon.enabled=flowBadge.enabled=!clear;
             if (cross && cross.gameObject.activeSelf!=(!clear && !game.Editing)) cross.gameObject.SetActive(!clear && !game.Editing);
             if (clear)
@@ -116,7 +141,7 @@ namespace KineticShadow.Escape
             else if (game.Editing && game.selectedPlatform.IsLauncher)
             {
                 var pad=game.selectedPlatform;
-                bannerText.SetText("Boost   {0:1} m      /      Reserve   {1:1} m",pad.Gap+2.5f,pad.Gap+5.5f);
+                bannerText.text=pad.FullPreview ? "Green boosts speed. Cyan stores a dash." : "Trade height for distance";
             }
         }
     }

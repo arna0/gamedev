@@ -9,7 +9,19 @@ namespace KineticShadow.Escape
         EscapeGame game;
         void Awake() => game=GetComponent<EscapeGame>();
         public float Pace => game && game.Playing && game.CalmRun ? .68f : 1f;
-        float RunningScale => Focus ? .14f : tutorial>0 ? .45f : Pace;
+        bool Aiming => Focus || game && game.Editing && game.selectedPlatform.IsLauncher;
+        float ramp, recovery;
+        float RunningScale => recovery>0 ? Mathf.Lerp(Pace,1f,Mathf.Clamp01(recovery/.16f)) :
+            Mathf.SmoothStep(tutorial>0 ? .45f : Pace,.2f,ramp);
+
+        public void ResolveImpulse()
+        {
+            tutorial=ramp=0;
+            recovery=.26f;
+            impulseFrame=Time.frameCount;
+            hitStopRemaining=.04f;
+            Time.timeScale=0;
+        }
         public bool Slow { get; set; }
         public float WorldTimeScale { get; private set; } = 1f;
         public const float SandevistanWorldScale = 0.12f;
@@ -19,14 +31,14 @@ namespace KineticShadow.Escape
         public void Teach() => tutorial = 0.8f;
         bool frozen;
         float hitStopRemaining;
+        int impulseFrame=-1;
 
         public void Freeze(bool value)
         {
             frozen = value;
             if (!value)
             {
-                hitStopRemaining = 0f;
-                Time.timeScale = RunningScale;
+                Time.timeScale = hitStopRemaining>0 ? 0 : RunningScale;
                 Time.fixedDeltaTime = 0.02f;
             }
             else
@@ -44,7 +56,8 @@ namespace KineticShadow.Escape
         public void ResetTime()
         {
             Slow = Focus = false;
-            tutorial = 0;
+            impulseFrame=-1;
+            ramp=recovery=tutorial = 0;
             WorldTimeScale = 1f;
             hitStopRemaining = 0f;
             Freeze(false);
@@ -52,15 +65,21 @@ namespace KineticShadow.Escape
 
         void Update()
         {
-            if (frozen) return;
+            if (frozen || impulseFrame==Time.frameCount) return;
 
-            if (hitStopRemaining > 0f)
+            float dt=EscapeGame.RealStep;
+            if (hitStopRemaining>0f)
             {
-                hitStopRemaining -= Time.captureDeltaTime > 0 ? Time.captureDeltaTime : Time.unscaledDeltaTime;
-                Time.timeScale = 0.02f;
-                Time.fixedDeltaTime = 0.02f * 0.02f;
-                return;
+                hitStopRemaining-=dt;
+                if (hitStopRemaining>0)
+                {
+                    Time.timeScale=0;
+                    return;
+                }
             }
+            else recovery=Mathf.Max(0,recovery-dt);
+            if (Aiming) recovery=0;
+            ramp=Aiming ? Mathf.MoveTowards(ramp,1,dt/.095f) : 0;
 
             // Keep the same simulation step in focus to preserve measured trajectories.
             if (tutorial > 0f) tutorial -= Time.captureDeltaTime > 0 ? Time.captureDeltaTime : Time.unscaledDeltaTime;

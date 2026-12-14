@@ -170,6 +170,26 @@ MonoBehaviour:
   audioEnabled: 1
   stage: {fileID: 0}
   aim: {x: 1, y: 0}
+  Guidance: 1
+  ReducedFX: 0
+  ShowTelemetry: 1
+  PeakSpeed: 0
+  PeakEnergy: 0
+  BestTime: 0
+  BestFlow: 0
+  Hits: 0
+  Precision: 0
+  Assisted: 0
+  Landings: 0
+  fields:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  hospitalGap: 16
+  furnaceGap: 18
+  furnaceGravity: 12.26
 --- !u!4 &1193762787
 Transform:
   m_ObjectHideFlags: 0

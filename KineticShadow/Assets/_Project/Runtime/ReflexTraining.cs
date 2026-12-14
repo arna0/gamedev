@@ -14,8 +14,8 @@ namespace KineticShadow.Escape
         public static readonly string[] DrillNames = { "Duck", "Redirect", "Store a dash" };
         static readonly string[] DrillHelp = {
             "Hold S when the path appears. Stay low until it passes.",
-            "Wait for the marker to enter green, then press F.",
-            "Wait for green, then press G to store a second dash."
+            "Run-up supplied. Press F with higher momentum.",
+            "Press G to store a second dash."
         };
         KineticBolt practiceBolt;
         float nextExercise;
@@ -31,6 +31,7 @@ namespace KineticShadow.Escape
 
         void PrepareTraining()
         {
+            lessonOrigin=runner.Body.position;
             Exercise=Misses=0;
             DrillSeconds=0;
             nextExercise=Time.time+2f;
@@ -47,7 +48,7 @@ namespace KineticShadow.Escape
             if (practiceBolt && practiceBolt.Hostile) practiceBolt.Absorb();
             practiceBolt=null;
             reflex.Cancel();
-            runner.InputMove(0,false,false,false,false);
+            ResetDemonstration();
             contact=false;
             if (!passed)
             {
@@ -67,8 +68,8 @@ namespace KineticShadow.Escape
                     ui.Show(UIManager.Page.Result);
                     return;
                 }
-                CoachLine=Exercise==1 ? "Clear. Release S. Wait for green, then press F." :
-                    "Redirected. Now press G on green to store a dash.";
+                CoachLine=Exercise==1 ? "Clear. Release S. Use the run-up and tap F." :
+                    "Redirected. Now press G to store a dash.";
                 audioFx.PlayTune();
             }
             if (Relaxed && Exercise>0)

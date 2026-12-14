@@ -14,7 +14,26 @@ namespace KineticShadow.Escape
         public EscapeGame game;
         float sparkTimer;
         RailRole role;
-        KineticRunner rider;
+        KineticRunner rider, released;
+        public const float KickAngle=38f;
+
+        public bool TryRelease(KineticRunner runner)
+        {
+            if (runner!=rider || !game.Active || runner.InFlight || runner.core.Anchored) return false;
+            var velocity=runner.Body.linearVelocity;
+            if (Mathf.Abs(velocity.x)<5) return false;
+            // Only the tangential speed survives detachment. The magnetic
+            // centring force does not supply extra height on the way out.
+            Vector2 kick=Course.Redirect(Mathf.Abs(velocity.x),KickAngle);
+            kick.x*=Mathf.Sign(velocity.x);
+            released=runner;
+            rider=null;
+            runner.Rail=null;
+            runner.Body.gravityScale=KineticRunner.Gravity;
+            runner.Body.linearVelocity=kick;
+            game.fx.RailSparks(runner.Body.position-Vector2.up*.86f,kick);
+            return true;
+        }
 
         public static MagneticAcceleratorRail Spawn(EscapeGame owner, Transform parent, float x, float y, float length, RailRole role=RailRole.Standard)
         {
@@ -42,9 +61,9 @@ namespace KineticShadow.Escape
             if (!other.TryGetComponent(out KineticRunner r)) return;
             // A runner on the lower track must deliberately leave the floor.
             if (role==RailRole.Relay && !rider && (r.Grounded || r.Body.position.y<1.45f)) return;
-            rider = r;
-
-            if (r.InFlight || r.Body.linearVelocity.y > 7f) return;
+            if (r==released || r.InFlight || r.Body.linearVelocity.y > 7f) return;
+            rider=r;
+            r.Rail=this;
             if (r.core && r.core.Anchored)
             {
                 Vector2 p = r.Body.position;
@@ -54,6 +73,8 @@ namespace KineticShadow.Escape
                 r.core.Slam();
                 r.Impulse(new Vector2(r.Facing * 9f, -14f));
                 r.Body.gravityScale=KineticRunner.Gravity;
+                r.Rail=null;
+                released=r;
                 rider = null;
                 return;
             }
@@ -72,16 +93,22 @@ namespace KineticShadow.Escape
             sparkTimer -= Time.fixedDeltaTime;
             if (sparkTimer <= 0f)
             {
-                game.fx.Sparks(new Vector2(r.Body.position.x, transform.position.y + 0.08f), Art.NeonPurple, 4);
+                game.fx.RailSparks(new Vector2(r.Body.position.x,transform.position.y+.08f),r.Body.linearVelocity);
                 sparkTimer = 0.045f;
             }
         }
 
         void OnTriggerExit2D(Collider2D other)
         {
-            if (rider && other.TryGetComponent(out KineticRunner r) && r == rider)
+            if (!other.TryGetComponent(out KineticRunner r)) return;
+            if (r==released) released=null;
+            if (r==rider)
             {
-                r.Body.gravityScale = KineticRunner.Gravity;
+                if (r.Rail==this)
+                {
+                    r.Rail=null;
+                    if (!r.InFlight) r.Body.gravityScale=KineticRunner.Gravity;
+                }
                 rider = null;
             }
         }

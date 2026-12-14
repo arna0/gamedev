@@ -72,6 +72,8 @@ namespace KineticShadow.Escape
             if (Editing) return new GuideMessage(GuideKind.Editor,NextAction());
             if (reflex.Live) return new GuideMessage(GuideKind.Focus,"");
             if (ReflexLessonActive) return new GuideMessage(GuideKind.Lesson,"Watch for the line.    Enter   Skip");
+            if (Guidance && runner.Rail && !runner.InFlight) return new GuideMessage(GuideKind.Hint,"Rail ride. Tap Space to trade speed for height");
+            if (Guidance && runner.InFlight) return new GuideMessage(GuideKind.Hint,NextAction());
             if (ImmediateObstacle && Guidance) return new GuideMessage(GuideKind.Obstacle,NextAction());
             if (guideTime<notice.Until) return notice;
             return new GuideMessage(GuideKind.Hint,NextAction());
@@ -80,7 +82,7 @@ namespace KineticShadow.Escape
         // Ordinary gaps only. Launch fields take over the trajectory separately.
         public float NextJumpEdge(float x)
         {
-            if (InRoom) return x<=Room.Edge ? Room.Edge : float.PositiveInfinity;
+            if (InRoom) return !BridgeDown && x<=Room.Edge ? Room.Edge : float.PositiveInfinity;
             if (x<=FirstEdge) return FirstEdge;
             float shift=sector*1.25f;
             if (x<=86+shift) return 86+shift;
@@ -99,6 +101,10 @@ namespace KineticShadow.Escape
             return distance<=3.9f ? "Tap C now to break the glass" : "Glass ahead. Get ready to dash";
         }
 
+        string RunUpHint => NextField && NextField.startPos.x-Distance<6 &&
+            runner.KineticEnergyKJ*2000+2*runner.RecoveredJ<runner.MassKg*(-Physics2D.gravity.y)*(NextField.Gap+.5f) &&
+            runner.GetDashState()==DashState.Ready ? "Low speed. Tap C before the field" : "Hold D to build launch speed";
+
         public string NextAction()
         {
             float x=Distance;
@@ -106,13 +112,22 @@ namespace KineticShadow.Escape
             {
                 var field=selectedPlatform;
                 if (!field.IsLauncher) return "Adjust the lift, then press Space to resume";
-                if (!field.ClearsGap) return "Hold Left to reach the roof, or press H for help";
-                return field.Assisted ? "Press Space to apply the safe path" :
-                    field.Bullseye ? "Green gives a speed boost. Press Space to apply" :
-                    field.ReserveBand ? "Cyan stores a dash. Press Space to apply" :
-                    "You can reach the roof. Press Space to apply";
+                if (InFurnace && !field.FullPreview) return "Furnace gravity bends the flight sooner. Adjust the angle. Space launches.";
+                if (field.Wind!=0) return field.Wind>0 ? "Tailwind adds distance. Try a lower angle. Space launches." :
+                    "Headwind slows you down. Aim closer to 45 degrees. Space launches.";
+                if (!field.FullPreview) return "Aim with Left / Right. Space launches. R restarts the run-up.";
+                if (!field.ClearsGap) return field.Speed*field.Speed < field.Gap*field.CommittedGravity ?
+                    "Too slow. Press R and sprint onto the field" : "Aim nearer 45 degrees for distance. H helps.";
+                return "Space launches. Green boosts speed. Cyan stores a dash.";
             }
             if (!Guidance) return "";
+            if (runner.InFlight)
+            {
+                if (runner.ReboundQueued) return "Rebound ready. Hold S to roll instead";
+                return runner.Body.linearVelocity.y<0 ? "Tap Space to rebound or hold S to roll" : "Hold S for a fast landing roll";
+            }
+            if (Level==1 && runner.Grounded && x>=VentCenter-7 && x<VentCenter+2.35f && !Bypass)
+                return AtVent ? "Tap Space for steam lift or C to break glass" : "Orange vents ahead. Jump on the slats";
             if (InRoom) return RoomGuide();
             if (Teaching && Lesson<4)
             {
@@ -120,9 +135,8 @@ namespace KineticShadow.Escape
                 if (Lesson==2) return x<16 ? "Keep holding S under the gate" : "Release S. Keep running toward the gap";
                 if (Lesson==3) return "Keep holding D toward the glass";
             }
-            if (runner.InFlight) return "Hold S to roll when you land";
             if (NextField && NextField.startPos.x-x<=10)
-                return Linked ? "Hold D to enter the launch field" : "Launch ahead. Time will stop while you aim";
+                return RunUpHint;
             if (runner.JumpQueued) return "Jump ready. Keep holding D";
             if (x<16 && x>=4 || x>=102 && x<112 || x>=125 && x<133.5f)
                 return "Hold S to slide under the gate";
@@ -138,13 +152,16 @@ namespace KineticShadow.Escape
             foreach(float pane in Course.Panes)
                 if (pane>x) { glass=Mathf.Min(pane,glass); break; }
             if (glass-x<7) return DashInstruction(glass-x);
+            if (x>164.35f && x<170 && runner.Grounded)
+                return "Jump onto the rail to clear the glass";
             if (x>=94 && x<100) return "Hold Space to climb over the wall";
             if (Level==3 && !HighLine && x>=429 && x<437) return "Jump to the high rail for a spare dash";
+            if (Level==4 && Reserve && SafetyMargin<13) return "G spends your spare dash to push the dark back";
             if (Level==4 && SafetyMargin<10 && runner.GetDashState()==DashState.Ready) return "Blackout close. Tap C to get ahead";
             if (runner.FallImpactKJ>=2) return "Hold S to roll when you land";
             if (!runner.Grounded) return "Keep holding D through the landing";
             if (LevelEnd-x<10) return Story ? "Run into the relay room" : "Run through the beacon";
-            if (Pursuit && director.Gap<6) return "Hunter close. Tap F during a close-up";
+            if (Pursuit && director.Gap<6) return "Hunter close. Compare momentum before tapping F";
             return "Hold D to run";
         }
     }
@@ -170,7 +187,7 @@ namespace KineticShadow.Escape
 
         void ReadableHud(bool focusing)
         {
-            bool simple=game.Relaxed && !game.Training && (!game.ShowTelemetry || game.Editing);
+            bool simple=game.Relaxed && !game.Training;
             bool guideVisible=simple && !game.Ending && !game.LessonPaused && !focusing;
             guide.enabled=paceLabel.enabled=dashLabel.enabled=guideVisible;
             if (!simple) return;
@@ -184,12 +201,18 @@ namespace KineticShadow.Escape
             if (!guideVisible) return;
             var message=game.ResolveGuide();
             guide.text=message.Text;
-            guide.color=message.Kind==GuideKind.Result || game.runner.JumpQueued || (game.Editing && game.selectedPlatform.ClearsGap) ? Art.SafeGreen : White;
-            paceLabel.text=game.Editing ? "Time paused" : game.clock.Slow ? "Slipstream" : "Relaxed";
+            guide.color=message.Kind==GuideKind.Result || game.runner.JumpQueued || (game.Editing && game.selectedPlatform.FullPreview && game.selectedPlatform.ClearsGap) ? Art.SafeGreen : White;
+            paceLabel.text=game.Editing ? (game.selectedPlatform.IsLauncher ? "Aim" : "Time paused") : game.clock.Slow ? "Slipstream" : "Relaxed";
             if (game.Editing) dashLabel.text=game.selectedPlatform.IsLauncher ? "Esc   Pause" : "Esc   Back";
             else if (game.runner.GetDashState()==DashState.Cooling)
                 dashLabel.SetText("Dash   {0:1} s",game.runner.DashRemaining);
             else dashLabel.text=game.runner.DashHint;
+            if(game.ShowTelemetry)
+            {
+                physicsReadout.enabled=true;
+                physicsReadout.color=White;
+                return;
+            }
             physicsReadout.enabled=true;
             physicsReadout.color=White;
             physicsReadout.SetText("{0:0} m to relay",game.RemainingToRelay);

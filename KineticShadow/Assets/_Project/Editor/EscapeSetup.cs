@@ -12,6 +12,22 @@ namespace KineticShadow.Escape
         public const string Scene=Folder+"Extraction.unity";
         const string Pipeline="Packages/com.unity.render-pipelines.universal/Runtime/";
 
+        [MenuItem("Kinetic Shadow/Apply jury tuning")]
+        public static void TuneShowcase()
+        {
+            if(!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var scene=EditorSceneManager.OpenScene(Scene);
+            var inspector=new SerializedObject(Object.FindAnyObjectByType<EscapeGame>());
+            inspector.FindProperty("hospitalGap").floatValue=16f;
+            inspector.FindProperty("furnaceGap").floatValue=18f;
+            inspector.FindProperty("furnaceGravity").floatValue=12.26f;
+            inspector.ApplyModifiedProperties();
+            EditorSceneManager.MarkSceneDirty(scene);
+            if(!EditorSceneManager.SaveScene(scene)) throw new System.IO.IOException(Scene);
+            PlayerSettings.SetManagedStrippingLevel(UnityEditor.Build.NamedBuildTarget.Standalone,ManagedStrippingLevel.Medium);
+            AssetDatabase.SaveAssets();
+        }
+
         [MenuItem("Kinetic Shadow/Rebuild Extraction scene")]
         public static void Generate()
         {

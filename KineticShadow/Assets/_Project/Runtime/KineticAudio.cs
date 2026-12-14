@@ -21,6 +21,7 @@ namespace KineticShadow.Escape
 #endif
         bool scoreStarted, scorePaused;
         AudioClip alert, heartbeat;
+        AudioClip[] locationCues;
         float nextHeartbeat, nextFootfall;
         AudioClip damage, clear, tune, slideClip, counterClip, jumpClip;
 #if UNITY_EDITOR
@@ -58,6 +59,12 @@ namespace KineticShadow.Escape
         public void Init(EscapeGame owner)
         {
             game = owner;
+            locationCues=new AudioClip[] {
+                null, BuildSweep(.86f,164,32,.51f,true),
+                BuildNoiseBurst(.92f,.57f,1450,190),
+                BuildSweep(.91f,286,203,.42f,false),
+                BuildSweep(1.28f,412,38,.43f,false)
+            };
             alert = BuildSweep(.23f, 940f, 310f, .45f, false);
             heartbeat = BuildSweep(.22f, 94f, 46f, .37f, true);
             air = Ambience();
@@ -257,6 +264,12 @@ namespace KineticShadow.Escape
 
         public void PlayDamage() => Play(damage, 0.75f, 1f);
         public void PlayResult(bool success) => Play(success ? clear : damage, 0.78f, success ? 1f : 0.7f);
+        public void PlayLocation(int chapter)
+        {
+            if(chapter==0) PlayTune();
+            else Play(locationCues[chapter],.66f,1f);
+        }
+
         public void PlayTune() => Play(tune, 0.7f, 1f);
 
         void Play(AudioClip clip, float vol, float pitch)

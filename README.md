@@ -1,28 +1,49 @@
 # Kinetic Shadow
 
-The upper towers have cut power to the lower city. Mara steals a kinetic spine to bring five relays back online while her brother Len keeps a hospital running on its last battery.
+The upper towers have cut power to the lower city. Mara steals a kinetic spine to bring five relays back online while her brother Len signals from a hospital running on its last battery.
 
-Play five story chapters, an uninterrupted 640 m chase, a practice course or a three-step reflex drill. Shape a displacement curve, recover energy from a fall and choose how to handle an incoming attack.
+Play five story chapters, an uninterrupted 640 m chase, a practice course or a three-step reflex drill. Build speed and choose a launch angle, recover energy from a fall and choose how to handle an incoming attack.
 
 **[Launch and controls](KineticShadow/README.md)** · [Jury handout](KineticShadow/Jury.pdf) · [Five-minute live demonstration](KineticShadow/DEMO.md) · [Night Circuit score](KineticShadow/Tools/score.mjs)
 
-The Unity entry is in **KineticShadow**. Open `Assets/_Project/Extraction.unity` in Unity 6000.7.0f1 and press Play. Other top-level prototypes are outside the submission. A packaged player includes a Windows launcher and a local Node server.
+The Unity entry is in **KineticShadow**. Open `Assets/_Project/Extraction.unity` in Unity 6000.7.0f1 and press Play. Other top-level prototypes are outside the submission. For the Windows release, extract the whole ZIP and run `KineticShadow.exe` offline.
 
-![The Story campaign after the first relay is restored](KineticShadow/Media/Campaign/campaign-saved.jpg)
+![Len signals to Mara across the city in Borrowed Light](KineticShadow/Media/Campaign/ward.jpg)
 
 ## First run
 
 - Choose **Story** for guided training, **Practice** for the course without pursuit, or **Full Run** for the continuous chase. Hold **D**, slide with **S**, then hold **Space** at the edge. **C** dashes.
-- At a launch field, drag Rise left or hold the left arrow. A red arc falls short. Violet clears the gap. Green targets an immediate boost. Cyan stores an extra dash. Press **Space** to apply. **H** offers an assisted setting.
+- Run through the last 12 m before a launch. Use **Left / Right** to aim, then **Space** to commit. Only Chapter 1 and Practice show a full path and offer **H** for help. Use **R** for a fresh approach.
 - Choose **Reflex Training** to rehearse dodging, redirecting and storing a dash. Mistakes repeat just that step. Press **P** during play to check FPS and frame time. Low FX and the other settings persist locally.
-- When the view closes in, choose one response. **T** shows time and clearance. Duck or jump to dodge. In **Relaxed**, tap **F** as soon as the warning appears to counter, or **G** to store a bolt as a spare dash. For the original timing, switch Pace to **Classic** in Settings or Pause and press on green.
-- Press **R** to retry from a checkpoint. **Esc** pauses and **T** switches on physics readings.
+- In a close-up compare your forward momentum with the incoming value. Tap **F** to counter when yours is higher. A weaker counter knocks you back. Duck, jump, or press **G** to store a bolt when your reserve is empty.
+- Press **R** to retry from a checkpoint. **Esc** pauses and **T** toggles the default physics readings.
+- On the way down from a launch, tap **Space** again for a rebound or hold **S** for a roll. On a rail, tap **Space** to trade speed for height.
+- Parkour grabbing & vaults: catch ledges mid-air into a **Cat-Hang** (**Space / W / D** to climb up, **A + Space** to cat-kick off, **S** to drop), chain fast **Kong Vaults** over low obstacles at sprint speed, **Wall-Run / Wall-Slide** into **Wall-Kicks**, and pump **Grav-Tether** swings with **A / D** before tapping **Space** for a slingshot launch.
+- **P** pauses the chapter films. **Space** advances a line and **Enter** skips the film.
+
+## Five chapters, five decisions
+
+| Scene | What changes in play |
+| --- | --- |
+| Len’s hospital window | Collect the ward crosses by sliding, jumping and carrying speed through glass. |
+| The steelworks | Jump off a steam grille or route the foundry weight into its switch. |
+| The stranded ferry | Change the launch angle as the crosswind reverses. |
+| The evacuation train | Beat the cab to the signal for a bridge across the track gap. |
+| The hospital mast | Spend a spare dash with **G** to push the blackout back by 15 m, or keep it for a sprint. |
 
 ## Physics is the basis of the game
 
-A shorter rise produces a faster launch along the same track. Moving the curve changes the landing point. In the Furnace District, gravity is stronger, so the same settings may fall short. The HUD compares predicted and measured travel on landing. Unassisted green landings give an extra 6 m/s. A manual cyan landing lets you dash again before cooldown ends.
+At the field, a fast approach and energy recovered from a drop set the available speed. A steep angle increases airtime. A shallow angle keeps more horizontal speed. Furnace gravity pulls Mara down sooner. The HUD compares predicted and measured distance after landing. Green gives a speed boost on contact and the segmented cyan strip stores a dash.
 
 The interception window also uses physics. The game projects the runner and the incoming threat forward, checks for a collision and estimates how far the runner must move. Dodges still have to clear the path.
+
+![Mara preparing to kick off the magnetic rail in Ironworks](KineticShadow/Media/Campaign/ironworks-rail.jpg)
+
+## Two jumps to try
+
+In Chapter 1, the 16 m crossing needs a run-up. At 10 m/s on level ground in the Floodline, even the best angle reaches only about 10 m. Chapter 2 and Full Run add the 18 m Furnace link at 218 m. Its gravity rises to 12.26 m/s² when entering from the Floodline. A 16.5 m/s approach at 22° clears the first crossing and falls short here. Try 38° with that same entry speed.
+
+Only Chapter 1 and Practice show the full trajectory and offer H. In later Story chapters and Full Run the short launch vector fades out. The field conserves the available energy at release. Outside the field, the motor, dash, boost pads and drag can change it.
 
 ## Source guide
 

@@ -43,6 +43,7 @@ namespace KineticShadow.Escape
         TMP_Text menuStatusRight;
 
         // Gameplay HUD elements (1-2 Equipped Implant Slots + Flow + SI Physics Telemetry + Fall Advisory)
+        TMP_Text angleCaption, peakCaption;
         TMP_Text speed, physicsReadout, health, loadout, gap, prompt, flowBadge, fallWarning, curveTitle, curveValues;
         TMP_Text curveAction, focusData, focusAction, bannerText;
         RectTransform focusPanel;
@@ -550,8 +551,8 @@ namespace KineticShadow.Escape
                     Link("Audio synth    " + (game.audioEnabled ? "ON" : "OFF"), 378, () => { game.SetAudioEnabled(!game.audioEnabled); game.SaveComfort(); Show(page); }, game.audioEnabled, 28);
                     WrappedLabel(panel,
                         "A / D           Move (manual physics forces)\n" +
-                        "Space / W       Jump, Speed Vault, Slide-Launch, Wall-Kick\n" +
-                        "S / Down        Crouch, Power Slide, Break-Fall Roll\n" +
+                        "Space / W       Jump, rail kick, rebound on descent\n" +
+                        "S / Down        Slide, hold to roll on landing\n" +
                         "C / Ctrl        Kinetic horizontal dash\n" +
                         "Shift / 1       Equipped Implant SLOT 1\n" +
                         "E / 2           Equipped Implant SLOT 2 (if equipped)\n" +
@@ -564,8 +565,8 @@ namespace KineticShadow.Escape
                 case Page.Pause:
                     PaceLink(page,470);
                     WrappedLabel(panel,game.Relaxed
-                        ? "Relaxed gives you more time. Tap F during a close-up to counter, or G to store a bolt.\n\nPress T during play for detailed stats."
-                        : "Classic uses full speed. Press F on green to counter, or G to store a bolt.\n\nPress T during play for detailed stats.",66,575,433,315,23,White);
+                        ? "Relaxed gives you more time. F needs more momentum. Dodge or use G to store a bolt.\n\nPress T during play for detailed stats."
+                        : "Classic uses full speed. F needs more momentum than the threat. G stores a bolt.\n\nPress T during play for detailed stats.",66,575,433,315,23,White);
                     Link("RESUME", 310, () => game.Pause(false), true, 32);
                     Link("RESTART", 390, () => game.ResetStage(true), false, 32);
                     break;
@@ -666,7 +667,7 @@ namespace KineticShadow.Escape
             Band(panel, 0, 84, 1920, 2, Hairline);
 
             speed = Label("", 36, 8, 236, 68, 29, White, true);
-            physicsReadout = Label("", 276, 8, 608, 68, 19, Muted, true);
+            physicsReadout = Label("", 276, 8, 608, 68, 23, White, true);
             health = Label("", 894, 8, 180, 68, 23, White, true);
 
             var v = game ? game.sprites : null;
@@ -764,17 +765,18 @@ namespace KineticShadow.Escape
             for (int i = 0; i < curveDots.Length; i++)
                 curveDots[i] = Band(curvePanel, 24 + i * 24f, 100, 8, 8, i == 8 ? Art.Signal : Purple);
 
-            CreatePanelLabel(curvePanel, "Rise time    /    Left goes farther", 18, 158, 400, 26, 22, Muted, true);
+            angleCaption=CreatePanelLabel(curvePanel, "Rise time    /    Left goes farther", 18, 158, 400, 26, 22, Muted, true);
             curveTimeSlider = CreateSlider(curvePanel, 18, 186, 404, 0.1f, 0.9f, 0.5f, val =>
             {
                 if (game.selectedPlatform && !syncing)
                 {
-                    game.selectedPlatform.SetMiddleKeyframe(val, curvePeakSlider.value);
+                    if(game.selectedPlatform.IsLauncher) game.selectedPlatform.SetAngle(val);
+                    else game.selectedPlatform.SetMiddleKeyframe(val, curvePeakSlider.value);
                     RedrawCurvePreview(game.selectedPlatform);
                 }
             });
 
-            CreatePanelLabel(curvePanel, "Peak    /    Right goes higher", 18, 222, 400, 26, 22, Muted, true);
+            peakCaption=CreatePanelLabel(curvePanel, "Peak    /    Right goes higher", 18, 222, 400, 26, 22, Muted, true);
             curvePeakSlider = CreateSlider(curvePanel, 18, 250, 404, -0.4f, 1.5f, 0.9f, val =>
             {
                 if (game.selectedPlatform && !syncing)
@@ -837,11 +839,14 @@ namespace KineticShadow.Escape
 
             curveTitle.text = "CURVE // " + platform.label;
             syncing = true;
-            helpButton.gameObject.SetActive(platform.IsLauncher);
-            curveTimeSlider.maxValue = platform.IsLauncher ? .65f : .9f;
-            curvePeakSlider.minValue = platform.IsLauncher ? .65f : -.4f;
-            curvePeakSlider.maxValue = platform.IsLauncher ? 1f : 1.5f;
-            curveTimeSlider.SetValueWithoutNotify(platform.midTime);
+            bool launch=platform.IsLauncher;
+            helpButton.gameObject.SetActive(launch && platform.FullPreview);
+            curveTimeSlider.minValue = launch ? KineticCurvePlatform.MinAngle : .1f;
+            curveTimeSlider.maxValue = launch ? KineticCurvePlatform.MaxAngle : .9f;
+            curvePeakSlider.gameObject.SetActive(!launch);
+            angleCaption.text=launch ? "Angle     /     Left or right" : "Rise time    /    Left goes farther";
+            peakCaption.text=launch ? $"Entry {platform.EntryJ:0} J   +   Roll {platform.RecoveredJ:0} J" : "Peak    /    Right goes higher";
+            curveTimeSlider.SetValueWithoutNotify(launch ? platform.Angle : platform.midTime);
             curvePeakSlider.SetValueWithoutNotify(platform.midValue);
             syncing = false;
             RedrawCurvePreview(platform);
@@ -853,6 +858,15 @@ namespace KineticShadow.Escape
             for (int i = 0; i < curveDots.Length; i++)
             {
                 float t = i / (float)(curveDots.Length - 1);
+                if(platform.IsLauncher)
+                {
+                    float a=platform.Angle*Mathf.Deg2Rad;
+                    float d=t*77;
+                    curveDots[i].color=platform.AimColor;
+                    curveDots[i].rectTransform.anchoredPosition=new Vector2(157+d*Mathf.Cos(a),-137+d*Mathf.Sin(a));
+                    continue;
+                }
+                curveDots[i].color=i==8 ? Art.Signal : Purple;
                 float v = Mathf.Clamp(platform.movementCurve.Evaluate(t), -0.45f, 1.55f);
                 float normY = Mathf.InverseLerp(-0.45f, 1.55f, v);
                 float py = Mathf.Lerp(138f, 58f, normY);
@@ -860,12 +874,13 @@ namespace KineticShadow.Escape
             }
             if (platform.IsLauncher)
             {
-                curveTitle.text = $"GAP {platform.Gap:0} m   /   RISE {platform.midTime*platform.duration:0.00} s";
-                curveValues.color = platform.ReserveBand ? Color.cyan : platform.Bullseye ? Art.SafeGreen : platform.ClearsGap ? Art.NeonLavender : Art.Signal;
-                curveValues.text = $"Range {platform.Range:0.0} m    /    Need {platform.Gap+.5f:0.0} m";
-                curveAction.text = !platform.ClearsGap ? "Too short    /    Hold Left"
-                    : platform.Assisted ? "Space    /    Apply assist"
-                    : platform.ReserveBand ? "Space    /    Store a dash" : platform.Bullseye ? "Space    /    Speed boost" : "Space    /    Apply curve";
+                string location=game.InFurnace ? "FURNACE" : "GAP";
+                curveTitle.text=$"{location} {platform.Gap:0.#} m   /   {platform.Angle:0.0}°";
+                curveValues.color=platform.AimColor;
+                curveValues.text=platform.FullPreview ? $"Range {platform.Range:0.0} m    /    Gap {platform.Gap:0.#} m" :
+                    $"v {platform.Speed:0.0} m/s    /    g {platform.CommittedGravity:0.00} m/s²";
+                curveAction.text=platform.Wind==0 ? "Space    /    Launch" :
+                    (platform.Wind>0 ? "Tailwind +1.65" : "Headwind -1.25")+" m/s²    /    Space";
             }
             else
             {
@@ -1020,13 +1035,13 @@ namespace KineticShadow.Escape
             float ekKJ = r.KineticEnergyKJ;
             float gMs2 = -Physics2D.gravity.y * r.Body.gravityScale;
 
-            speed.SetText("RUN {0:1} m/s", Mathf.Abs(r.Body.linearVelocity.x));
+            speed.SetText("RUN {0:1} m/s", spd);
             speed.color = spd > 13f ? Art.Signal : spd > 8.5f ? Purple : White;
 
             float x = game.Distance;
-            physicsReadout.color = Muted;
+            physicsReadout.color = game.ShowTelemetry ? White : Muted;
             if (game.clock.Slow || game.Editing || game.ShowTelemetry)
-                physicsReadout.SetText("Y {0:1} m/s   /   {1:0} N s   /   {2:1} kJ   /   suit {3:1} m/s²", r.Body.linearVelocity.y, pNs, ekKJ, gMs2);
+                physicsReadout.SetText("{0:0} J    /    g {1:2} m/s²    /    {2:0} N s",ekKJ*1000,-Physics2D.gravity.y,pNs);
             else if (Mathf.Abs(x-game.GlassX)<6f || Mathf.Abs(x-91.5f)<5f || Mathf.Abs(x-123.5f)<5f)
             {
                 float needed = x < 60 ? 2.4f : 5f;
@@ -1056,6 +1071,12 @@ namespace KineticShadow.Escape
             health.SetText("CORE {0} / 3", r.Integrity);
             health.color = r.Integrity <= 1 ? Art.Signal : White;
             if (game.Training) gap.SetText("MISSES   {0}",game.Misses);
+            else if (game.Level==0 && game.InRoom) gap.SetText("BEDS   {0} / 3",game.WardLamps);
+            else if (game.Level==3 && game.InRoom && game.Distance<EscapeGame.SignalX)
+            {
+                float lead=game.Distance-game.TrainX;
+                gap.SetText(lead>=0 ? "LEAD   {0:1} m" : "BEHIND   {0:1} m",Mathf.Abs(lead));
+            }
             else if (game.Level==4) gap.SetText("BLACKOUT   {0:1} m",Mathf.Max(0,game.SafetyMargin));
             else if (game.InRoom && game.Level!=4) gap.text=game.Room.Name.ToUpperInvariant();
             else if (game.Level==0) gap.text="TRAINING";

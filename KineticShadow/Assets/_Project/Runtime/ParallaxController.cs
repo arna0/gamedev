@@ -20,6 +20,7 @@ namespace KineticShadow.Escape
 
         void OnDestroy()
         {
+            if(facade) { Destroy(facade.texture); Destroy(facade); }
             if (roof) Destroy(roof);
             if (grip) Destroy(grip);
             if (slick) Destroy(slick);
@@ -46,6 +47,7 @@ namespace KineticShadow.Escape
             sun = Art.Shape(sky, art.oval, 2.8f, 2.5f, 2.6f, 2.6f, new Color(0.86f, 0.84f, 0.90f, 0.34f), -92);
             Art.Shape(sky, art.glow, 2.8f, 2.5f, 12.0f, 12.0f, new Color(0.68f, 0.64f, 0.74f, 0.30f), -93);
 
+            int block=0;
             for (int tier = 0; tier < 2; tier++)
             {
                 var group = tier == 0 ? far : near;
@@ -66,6 +68,12 @@ namespace KineticShadow.Escape
                     Rect(group, x - w * 0.38f, h + 0.65f, 0.032f, 1.3f, ink, z);
                     Rect(group, x + w * 0.32f, h - 6, w * 0.23f, 11.96f, Color.Lerp(ink, Color.black, 0.28f), z + 1);
 
+                    if(tier==0 && x>3*block && block<8)
+                    {
+                        for(int j=0;j<3;j++)
+                            cityLights[block*3+j]=Art.Shape(group,art.box,x,h-.21f-j*.26f,w*.58f,.075f,Art.Steel,z+2);
+                        block++;
+                    }
                     if (tier == 1)
                     {
                         for (int j = 0; j < 7; j++)
@@ -143,6 +151,7 @@ namespace KineticShadow.Escape
             }
             for (int i = 0; i < 3; i++) Cable(near, -6, 4.3f + i * 0.17f, 11, 1.12f + i * 0.16f, -24);
 
+            BuildCityDetails();
             SetupRain();
         }
 
@@ -164,6 +173,16 @@ namespace KineticShadow.Escape
             renderer.renderMode = ParticleSystemRenderMode.Stretch; renderer.velocityScale = 0.02f; renderer.lengthScale = 2.2f;
             renderer.sharedMaterial = art.streak; renderer.sortingOrder = 15;
             rain.Play();
+            rainVeil=Instantiate(rain,transform);
+            rainVeil.name="Distant drizzle";
+            var back=rainVeil.main;
+            back.startColor=new Color(.71f,.67f,.86f,.22f);
+            back.startSize=.011f;
+            back.maxParticles=165;
+            var drizzle=rainVeil.emission;
+            drizzle.rateOverTime=135;
+            rainVeil.GetComponent<ParticleSystemRenderer>().sortingOrder=-30;
+            rainVeil.Play();
         }
 
         void Rect(Transform t, float x, float y, float w, float h, Color c, int z, float angle = 0)
@@ -282,6 +301,7 @@ namespace KineticShadow.Escape
                     Segment(end - 2.6f, grip);
                 }
                 Segment(end, roof);
+                RoofFace(t,start,end);
                 Rect(t, (end + start) / 2f, -0.02f, width, 0.032f, new Color(0.64f, 0.60f, 0.74f, 0.68f), 2);
                 Rect(t, (end + start) / 2f, -0.27f, width, 0.035f, new Color(0.10f, 0.10f, 0.14f, 1f), 2);
                 for (float j = start + 0.5f; j < end; j += 1.7f)
@@ -294,13 +314,15 @@ namespace KineticShadow.Escape
                     float gap = rIdx switch
                     {
                         0 => 7f,
-                        1 => EscapeGame.LandingX - end,
+                        1 => game.LandingX - end,
                         _ => 4.2f + district * 0.35f
                     };
                     Cable(t, end - 0.3f, -0.45f, gap + 0.6f, 1.15f, 2);
                     if (rIdx == 1)
                     {
-                        WorldMeasureTag(t, end - 1, -0.55f, "LAUNCH", Art.NeonLavender);
+                        WorldMeasureTag(t, end - 3, -.58f, $"RUN UP   /   {game.GapAt(0):0.#} m", Art.NeonLavender);
+                        for(int stripe=0;stripe<9;stripe++)
+                            Rect(t,end-10+stripe,-.16f,.10f+.06f*stripe,.12f,Art.NeonLavender,3,-20);
                         WorldMeasureTag(t, end + gap + 1, -0.55f, "LAND", Art.SafeGreen);
                     }
                     else
@@ -377,7 +399,7 @@ namespace KineticShadow.Escape
             var origin = new Vector2(EscapeGame.LaunchX, -0.16f);
             game.launcher = KineticCurvePlatform.Spawn(game, t, "SPINE LINK", origin,
                 origin + new Vector2(4f, 3f), new Vector2(2.6f, 0.32f), 1.6f, 0.42f, 0.9f);
-            game.launcher.ConfigureLauncher(Course.Gaps[0]);
+            game.launcher.ConfigureLauncher(game.GapAt(0));
             game.fields[0] = game.launcher;
             game.curvePlatforms.Add(game.launcher);
             game.curvePlatforms.Add(KineticCurvePlatform.Spawn(
@@ -408,6 +430,7 @@ namespace KineticShadow.Escape
                 if (end <= cursor) return;
                 float x = (end + cursor) * .5f;
                 Block(t, "Roof", x, -2, end-cursor, 4);
+                RoofFace(t,cursor,end);
                 Rect(t,x,-.03f,end-cursor,.055f,Art.NeonLavender,2);
                 cursor = end;
             }
@@ -422,10 +445,17 @@ namespace KineticShadow.Escape
             {
                 if (field < Course.Pads.Length && (jump == Course.Edges.Length || Course.Pads[field] < Course.Edges[jump]))
                 {
-                    float x = Course.Pads[field], distance = Course.Gaps[field];
+                    float x = Course.Pads[field], distance = game.GapAt(field);
                     Chasm(x+1,distance-1);
                     var origin = new Vector2(x,-.16f);
-                    var pad = KineticCurvePlatform.Spawn(game,t,"SPINE LINK "+(field+1),origin,
+                    bool furnace=x==Course.FurnaceX;
+                    if(furnace)
+                    {
+                        WorldMeasureTag(t,x-3,-.62f,"FURNACE   /   HIGH GRAVITY",Art.Signal);
+                        for(int stripe=0;stripe<13;stripe++)
+                            Rect(t,x-5.8f+.5f*stripe,-.19f,.19f,.26f,Art.Signal,3,-20);
+                    }
+                    var pad = KineticCurvePlatform.Spawn(game,t,furnace ? "FURNACE" : "SPINE LINK "+field,origin,
                         origin+new Vector2(4,3),new Vector2(2.6f,.32f),1.6f,.5f,.82f);
                     game.fields[field] = pad;
                     game.curvePlatforms.Add(pad);
@@ -460,10 +490,11 @@ namespace KineticShadow.Escape
             foreach (float x in Course.Panes)
                 Block(t,"ReinforcedGlass",x,1.55f,.18f,3.1f,Layers.Destructible,5);
             foreach (float x in Course.Rails)
-                MagneticAcceleratorRail.Spawn(game,t,x,2.65f, x==446 ? 21f : 10f,x==446 ? RailRole.Express : RailRole.Standard);
+                MagneticAcceleratorRail.Spawn(game,t,x,2.65f,x==446 ? 21f : x==174 ? 14f : 10f,
+                    x==446 ? RailRole.Express : RailRole.Standard);
+            WorldMeasureTag(t,174,3.28f,"SPACE   /   KICK",Art.NeonLavender);
 
-            // The high line bypasses the service floor and a patrol.
-            Catwalk(t,234,2.38f,7);
+            // Leave the entire Furnace crossing open for ballistic landings.
             // The lower gravity in Civic Heights extends the preceding jump.
             // Leave a second takeoff zone before the express platform.
             if (game.sector==1) Catwalk(t,449,2.35f,9);
@@ -555,7 +586,13 @@ namespace KineticShadow.Escape
             rain.transform.position = new Vector3(c.x, c.y + 6f, 0);
             var main = rain.main;
             main.simulationSpeed = Mathf.Lerp(0.08f, 1f, ws);
+            rainVeil.transform.position=new Vector3(c.x,c.y+5,0);
+            var back=rainVeil.main;
+            back.simulationSpeed=.68f*main.simulationSpeed;
             bool rainy=game.rain && !game.ReducedFX;
+            bool nearRain=rainy && !game.Editing && !game.reflex.Live && !game.LessonPaused;
+            if (rainy!=rainVeil.gameObject.activeSelf) rainVeil.gameObject.SetActive(rainy);
+            rainy=nearRain;
             if (rainy != rain.gameObject.activeSelf) rain.gameObject.SetActive(rainy);
         }
     }

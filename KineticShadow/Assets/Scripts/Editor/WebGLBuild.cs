@@ -9,10 +9,16 @@ public static class WebGLBuild
     [MenuItem("Kinetic Shadow/Build Windows offline")]
     public static void Windows()
     {
+        string folder="Windows";
+        var args=System.Environment.GetCommandLineArgs();
+        int index=System.Array.IndexOf(args,"-windowsFolder");
+        if(index>=0 && index+1<args.Length && System.Text.RegularExpressions.Regex.IsMatch(args[index+1],@"^Player-\d{8}-\d{6}$"))
+            folder=args[index+1];
+        PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Standalone, ManagedStrippingLevel.Medium);
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = new[] { "Assets/_Project/Extraction.unity" },
-            locationPathName = "Builds/Windows/KineticShadow.exe",
+            locationPathName = $"Builds/{folder}/KineticShadow.exe",
             target = BuildTarget.StandaloneWindows64,
             options = BuildOptions.None
         });

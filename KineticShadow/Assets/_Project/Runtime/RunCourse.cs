@@ -8,14 +8,27 @@ namespace KineticShadow.Escape
     // Positions are shared by the city, HUD and Play Mode route tests.
     public static class Course
     {
+        // Only redirect energy already carried into the field. A roll stores
+        // its unused fraction of mgh once. Changing the angle changes no term.
+        public static float EntryEnergy(float mass,Vector2 incoming) =>
+            .5f*mass*incoming.sqrMagnitude;
+        public static float LaunchSpeed(float mass,float entryJ,float recoveredJ) =>
+            Mathf.Sqrt(2f*(entryJ+recoveredJ)/mass);
+        public static Vector2 Redirect(float speed,float degrees)
+        {
+            float theta=degrees*Mathf.Deg2Rad;
+            return speed*new Vector2(Mathf.Cos(theta),Mathf.Sin(theta));
+        }
+
         public const float Finish = 640f;
-        public static readonly float[] Pads = {55, 285, 358, 558};
-        public static readonly float[] Gaps = {14, 12, 16, 15};
-        public static readonly float[] Saves = {40,49,73,106,145,196,246,278,311,351,386,433,487,520,551,586,616};
+        public static readonly float[] Pads = {EscapeGame.LaunchX, FurnaceX, 285, 358, 558};
+        public const float FurnaceX=218f;
+        public static readonly float[] LaterGaps = {12, 16, 15};
+        public static readonly float[] Saves = {40,49,73,106,145,196,212,249,278,311,351,386,433,487,520,551,586,616};
         public static readonly float[] Gates = {163, 210, 259, 324, 400, 477, 529, 604};
-        public static readonly float[] Panes = {184, 242, 342, 465, 515, 593, 629};
-        public static readonly float[] Edges = {222, 420, 500, 612};
-        public static readonly float[] Rails = {174, 232, 312, 411, 446, 489, 581, 622};
+        public static readonly float[] Panes = {184, 245, 342, 465, 515, 593, 629};
+        public static readonly float[] Edges = {420, 500, 612};
+        public static readonly float[] Rails = {174, 312, 411, 446, 489, 581, 622};
         public static readonly float[] Sectors = {0,145,250,385,490};
         public static readonly string[] Titles = {"ROOFTOPS", "IRONWORKS", "POWER STATION", "TRANSIT", "EXTRACTION"};
 
@@ -49,7 +62,7 @@ namespace KineticShadow.Escape
     public sealed partial class EscapeGame
     {
         public bool Practice { get; private set; }
-        public bool Guidance = true, ReducedFX, ShowTelemetry;
+        public bool Guidance = true, ReducedFX, ShowTelemetry=true;
         public bool Ending { get; private set; }
         public float PeakSpeed, PeakEnergy, BestTime;
         public int BestFlow, Hits, Precision, Assisted, Landings;
@@ -73,7 +86,7 @@ namespace KineticShadow.Escape
         }
         public static string BestKey(int chapter,int gravity,bool relaxed,bool assisted)
         {
-            string route=chapter<0 ? "full.1.640" : "story.2."+chapter;
+            string route=chapter<0 ? "full.2.640" : "story.3."+chapter;
             return $"KS.best.v2.{route}.{gravity}.{(relaxed ? "relaxed" : "classic")}.{(assisted ? "assist" : "manual")}";
         }
         public bool MixedPace { get; private set; }
@@ -96,6 +109,7 @@ namespace KineticShadow.Escape
             if (Reserve) return;
             Banks++;
             Reserve=true;
+            runner.rig.ChargeSpine();
             audioFx.PlayStored();
             Cue("Reserve charged    /    Dash again during cooldown");
         }
@@ -109,6 +123,7 @@ namespace KineticShadow.Escape
         public KineticCurvePlatform[] fields = new KineticCurvePlatform[Course.Pads.Length];
         public KineticCurvePlatform NextField { get; private set; }
         KineticCurvePlatform airborneField;
+        bool LastShortfall;
         int fieldIndex;
         float launchAt, cueUntil;
         string cue;
@@ -145,13 +160,13 @@ namespace KineticShadow.Escape
         {
             fieldIndex = index;
             NextField = index < fields.Length ? fields[index] : null;
-            Linked = NextField == null;
         }
 
         void RestoreCourse()
         {
             ResetMissionState();
             Ending = false;
+            LastShortfall=false;
             airborneField = null;
             cueUntil = guideTime = 0;
             notice=default;
@@ -204,8 +219,25 @@ namespace KineticShadow.Escape
             cueUntil = Time.time + seconds;
         }
 
+        [Header("Showcase crossings")]
+        [SerializeField,Range(14,17)] float hospitalGap=16;
+        [SerializeField,Range(17,19)] float furnaceGap=18;
+        [SerializeField,Range(11.8f,12.6f)] float furnaceGravity=12.26f;
+        public float GapAt(int index) => index==0 ? hospitalGap : index==1 ? furnaceGap : Course.LaterGaps[index-2];
+        public float LandingX => LaunchX+hospitalGap;
+        public bool InFurnace => !InRoom && Distance>=Course.FurnaceX-6 && Distance<Course.FurnaceX+furnaceGap+7;
+        // Preserve the same g through a long flight past the district boundary.
+        public void UpdateFieldGravity()
+        {
+            float gravity=InFurnace || (runner.InFlight && airborneField && airborneField.startPos.x==Course.FurnaceX)
+                ? furnaceGravity : city.SectorGravityMs2;
+            if(!Mathf.Approximately(-Physics2D.gravity.y,gravity))
+                Physics2D.gravity=Vector2.down*gravity;
+        }
+
         void TickCourse()
         {
+            UpdateFieldGravity();
             float x = Distance;
             if (!InRoom || RoomStarted) RunSeconds += Time.deltaTime;
             PeakSpeed = Mathf.Max(PeakSpeed, runner.SpeedMs);
@@ -222,35 +254,33 @@ namespace KineticShadow.Escape
             if (airborneField && !runner.InFlight && runner.Grounded) RecordLanding(x);
             if (airborneField && runner.Body.position.y<-.5f)
             {
+                LastShortfall=true;
                 airborneField=null;
-                Notify(GuideKind.Physics,"Short landing. Hold Left for more range.");
+                Notify(GuideKind.Physics,"Short landing. Build speed and aim near 45 degrees.");
             }
 
             if (InRoom) TickRoom();
             else TickExterior(x);
 
-            if (NextField && x >= NextField.startPos.x - 5f)
+            if (NextField && x>=NextField.startPos.x && !runner.InFlight)
+                SelectCurvePlatform(NextField);
+        }
+
+        void LaunchField(KineticCurvePlatform field)
+        {
+            launchAt=Distance;
+            launchHeight=runner.Body.position.y;
+            airborneField=field;
+            if (field.Assisted)
             {
-                if (!Linked)
-                {
-                    SelectCurvePlatform(NextField);
-                    return;
-                }
-                if (x >= NextField.startPos.x)
-                {
-                    launchAt = x;
-                    launchHeight=runner.Body.position.y;
-                    airborneField = NextField;
-                    if (NextField.Assisted)
-                    {
-                        Assisted++;
-                        UsedAssist=true;
-                        ReadBest();
-                    }
-                    NextField.Release(runner);
-                    SetField(fieldIndex + 1);
-                }
+                Assisted++;
+                UsedAssist=true;
+                ReadBest();
             }
+            SelectCurvePlatform(null);
+            field.Release(runner);
+            SetField(fieldIndex+1);
+            clock.ResolveImpulse();
         }
 
         void TickExterior(float x)
@@ -270,7 +300,7 @@ namespace KineticShadow.Escape
 
         public void Assist()
         {
-            if (!Editing || !selectedPlatform.IsLauncher) return;
+            if (!Editing || !selectedPlatform.IsLauncher || !selectedPlatform.FullPreview) return;
             selectedPlatform.TuneForDistrict();
             ui.SyncCurveEditor(selectedPlatform);
             audioFx.PlayTune();

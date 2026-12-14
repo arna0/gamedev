@@ -32,11 +32,48 @@ namespace KineticShadow.Escape
         int pingPongDir = 1;
         public bool IsLauncher { get; private set; }
         public float CommittedRange { get; private set; }
+        // River links are exposed. The first and final crossings run
+        // downwind. The second roof is on the opposite bank.
+        public float Wind => game.Level==2 ? (!game.InRoom && startPos.x==Course.Pads[3] ? -1.25f : 1.65f) : 0;
+        float WindDrift(float seconds) => .5f*Wind*seconds*(seconds+Time.fixedDeltaTime);
         public float CommittedGravity { get; private set; }
-        public void Commit()
+        public float Angle { get; private set; } = 30f;
+        public float EntryJ { get; private set; }
+        public float RecoveredJ { get; private set; }
+        public float Speed { get; private set; }
+        public bool FullPreview => game.Practice || game.Level==0;
+        public float PreviewFraction => FullPreview ? 1f : .25f;
+        public Color AimColor => !FullPreview ? Art.NeonLavender :
+            ReserveBand ? Color.cyan : Bullseye ? Art.SafeGreen : ClearsGap ? Art.NeonLavender : Art.Signal;
+        public const float MinAngle=4, MaxAngle=72;
+        Vector2 entry;
+        float flightTime
         {
-            CommittedRange=Range;
-            CommittedGravity=-Physics2D.gravity.y*KineticRunner.Gravity;
+            get
+            {
+                // Semi-implicit Euler advances gravity before moving the body.
+                float vy=LaunchVelocity.y-.01f*CommittedGravity;
+                float h=Mathf.Max(0,entry.y-.90f);
+                return CommittedGravity>0 ? (vy+Mathf.Sqrt(vy*vy+2*CommittedGravity*h))/CommittedGravity : 0;
+            }
+        }
+
+        public void Latch(KineticRunner runner)
+        {
+            game.UpdateFieldGravity();
+            entry=runner.Body.position;
+            CommittedGravity=-Physics2D.gravity.y;
+            RecoveredJ=runner.RecoveredJ;
+            EntryJ=Course.EntryEnergy(runner.MassKg,runner.Body.linearVelocity);
+            Speed=Course.LaunchSpeed(runner.MassKg,EntryJ,RecoveredJ);
+            SetAngle(startPos.x==Course.FurnaceX ? 22 : FullPreview ? 8 : startPos.x==EscapeGame.LaunchX ? 22 : 30);
+        }
+
+        public void SetAngle(float degrees)
+        {
+            Angle=Mathf.Clamp(degrees,MinAngle,MaxAngle);
+            Assisted=false;
+            DrawPath();
         }
 
         public bool Released { get; private set; }
@@ -46,19 +83,22 @@ namespace KineticShadow.Escape
         public bool Assisted { get; private set; }
         // Long landings trade the immediate impulse for a reserve dash.
         public float ReserveTarget => Landing + 5.5f;
-        public bool ReserveBand => Mathf.Abs(Range-Gap-5.5f) <= .95f;
-        public bool Bullseye => Mathf.Abs(Range - Gap - 2.5f) <= 1f;
+        public float PredictedX => entry.x+Range;
+        public bool ReserveBand => Mathf.Abs(PredictedX-ReserveTarget)<=1.25f;
+        public bool Bullseye => Mathf.Abs(PredictedX-Target)<=1.25f;
         public void Skip() { Released = true; }
-        public Vector2 LaunchVelocity => (endPos - startPos).normalized * Mathf.Min(30.5f, PeakVelocityMs);
-        public float Range => LaunchVelocity.x * Mathf.Max(0f,
-            2f * LaunchVelocity.y / (-Physics2D.gravity.y * KineticRunner.Gravity) - 0.02f);
-        public bool ClearsGap => Range >= Gap + 0.5f;
+        public Vector2 LaunchVelocity => Course.Redirect(Speed,Angle);
+        public float Range => LaunchVelocity.x*flightTime+WindDrift(flightTime);
+        // Entry can occur a fraction of a step past the marker. Use the world edge.
+        public bool ClearsGap => PredictedX>=Landing;
         LineRenderer preview;
 
         public void ConfigureLauncher(float gap)
         {
             Gap = gap;
             IsLauncher = true;
+            // The stroke for a moving lift is unrelated to the actual launch vector.
+            if (railLine) railLine.enabled=false;
             // The pad drives a non-solid launch field. The roof supports the player.
             GetComponent<BoxCollider2D>().enabled = false;
             preview = game.fx.Line(transform.parent, 0.065f, Art.NeonLavender);
@@ -70,16 +110,22 @@ namespace KineticShadow.Escape
 
         public void TuneForDistrict()
         {
-            // Peak derivative of smoothstep is 1.5. Aim two metres past the far edge.
-            float speed = Mathf.Sqrt((Gap + 2.5f)
-                * -Physics2D.gravity.y * KineticRunner.Gravity / 0.96f);
-            SetMiddleKeyframe(1.5f * (endPos - startPos).magnitude / (duration * speed), 1f);
-            Assisted = true;
+            if (!FullPreview) return;
+            float best=45, error=float.MaxValue;
+            for(float a=MinAngle;a<=45;a+=.25f)
+            {
+                Angle=a;
+                float delta=Mathf.Abs(PredictedX-Target);
+                if(delta<error) { best=a; error=delta; }
+            }
+            SetAngle(best);
+            Assisted=true;
         }
 
         public void Release(KineticRunner runner)
         {
-            if (CommittedRange<=0) Commit();
+            if(Released) return;
+            CommittedRange=Range;
             Released = true;
             preview.enabled = false;
             runner.Launch(LaunchVelocity);
@@ -89,17 +135,19 @@ namespace KineticShadow.Escape
         public void DrawPath()
         {
             if (!preview) return;
-            preview.positionCount = 41;
             preview.enabled = Selected && !Released;
-            preview.startColor = preview.endColor = ReserveBand ? Color.cyan : Bullseye ? Art.SafeGreen : ClearsGap ? Art.NeonLavender : Art.Signal;
-            var v = LaunchVelocity;
-            var origin = new Vector2(startPos.x, 0.92f);
-            for (int i = 0; i < preview.positionCount; ++i)
+            if(!preview.enabled) return;
+            preview.positionCount=FullPreview ? 41 : 12;
+            preview.startWidth=FullPreview ? .08f : .18f;
+            preview.endWidth=FullPreview ? .08f : .055f;
+            preview.startColor=AimColor;
+            preview.endColor=FullPreview ? AimColor : new Color(0,0,0,0);
+            var v=LaunchVelocity;
+            float durationShown=flightTime*PreviewFraction;
+            for (int i=0;i<preview.positionCount;i++)
             {
-                float t = i * 0.05f;
-                Vector2 point = origin + v * t + 0.5f * Physics2D.gravity * KineticRunner.Gravity * t * (t + 0.02f);
-                preview.SetPosition(i, point);
-                if (point.y < 0.92f) { preview.positionCount = i + 1; break; }
+                float t=durationShown*i/(preview.positionCount-1);
+                preview.SetPosition(i,entry+v*t+Vector2.right*WindDrift(t)-Vector2.up*(.5f*CommittedGravity*t*(t+.02f)));
             }
         }
 
@@ -160,9 +208,10 @@ namespace KineticShadow.Escape
 
         public void SetMiddleKeyframe(float newMidTime, float newMidValue)
         {
+            if (IsLauncher) return;
             Assisted = false;
-            midTime = Mathf.Clamp(newMidTime, 0.1f, IsLauncher ? 0.65f : 0.9f);
-            midValue = Mathf.Clamp(newMidValue, IsLauncher ? 0.65f : -0.4f, IsLauncher ? 1f : 1.5f);
+            midTime = Mathf.Clamp(newMidTime, 0.1f, 0.9f);
+            midValue = Mathf.Clamp(newMidValue, -0.4f, 1.5f);
             RebuildCurve();
         }
 
@@ -204,7 +253,7 @@ namespace KineticShadow.Escape
         {
             if (!game || (!game.Active && !game.InIntro) || !Body) return;
 
-            if (IsLauncher && (!Released || elapsed >= duration)) return;
+            if (IsLauncher) return;
             float ws = game.clock ? game.clock.WorldTimeScale : 1f;
             elapsed += Time.fixedDeltaTime * pingPongDir * ws;
             if (elapsed >= duration)

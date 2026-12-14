@@ -58,22 +58,22 @@ namespace KineticShadow.Escape
                  1 << Layers.Ground) is Collider2D hit && hit.GetComponent<KineticCurvePlatform>());
         int selectionFrame = -1;
         bool arrowHeldOnEntry;
-        public const float LaunchX = 55f, LandingX = 69f;
+        public const float LaunchX = 55f;
         [System.NonSerialized] public KineticCurvePlatform launcher;
         public float Checkpoint { get; private set; }
         public float RunSeconds { get; private set; }
         public int Retries { get; private set; }
         public bool Pursuit => director && director.chaser;
         public bool Won => (!Story || InRoom) && Distance >= LevelEnd;
-        public bool Linked { get; private set; }
         public float FirstEdge => 23.5f + sector * 1.25f;
         public float GlassX => 36.5f + sector * 1.25f;
         public string RetryTip => ui.result.Contains("BLACKOUT") ? "The blackout caught up. Dash through glass and keep moving. Retry gives you a 16 m lead."
             : ui.result.Contains("CAUGHT") ? "Use Slipstream to open a lead. Dash with C."
-            : ui.result.Contains("CORE") ? "Slide past shields. Press F just before contact to parry."
+            : ui.result.Contains("CORE") ? "Slide past shields. Counter only with higher momentum."
+            : airborneField || LastShortfall ? "Keep D held on the run-up. Aim near 45 degrees for distance, or dash before the field."
             : InRoom ? Room.Objective
             : Distance < 34 ? "Hold D and jump at the lip. Press C in the air for extra reach."
-            : Distance < LandingX ? "Set the launch arc to green and let the field carry you."
+            : Distance < LandingX ? "Build speed before the field. For maximum distance, aim near 45 degrees."
             : "Hold Space at the ramp. Use C to rescue a short jump.";
         public bool IsPointerOverCurveUI => ui && ui.PointerOverCurvePanel;
 
@@ -139,7 +139,16 @@ namespace KineticShadow.Escape
 
         public void SelectCurvePlatform(KineticCurvePlatform platform)
         {
+            if (platform && platform.IsLauncher && (platform!=NextField || Distance<platform.startPos.x)) return;
             if (platform) { reflex.Cancel(); runner.ClearBuffer(); }
+            if (selectedPlatform && selectedPlatform.IsLauncher && runner) runner.Body.simulated=true;
+            if (platform && platform.IsLauncher)
+            {
+                platform.Latch(runner);
+                // Keep the transform and physics pose identical when parking the body.
+                runner.transform.position=runner.Body.position;
+                runner.Body.simulated=false;
+            }
             if (selectedPlatform) selectedPlatform.SetSelected(false);
             selectedPlatform = platform;
             var k=Keyboard.current;
@@ -147,7 +156,7 @@ namespace KineticShadow.Escape
             if (selectedPlatform) selectedPlatform.SetSelected(true);
             if (Playing && !Paused)
             {
-                clock.Freeze(Editing);
+                clock.Freeze(Editing && !platform.IsLauncher);
                 selectionFrame = Time.frameCount;
                 if (!Editing) SnapCamera();
             }
@@ -157,7 +166,7 @@ namespace KineticShadow.Escape
         public void SelectNearestCurvePlatform()
         {
             if (curvePlatforms.Count == 0 || !runner) return;
-            if (NextField && NextField.startPos.x - Distance < 16f) { SelectCurvePlatform(NextField); return; }
+            if (NextField && NextField.startPos.x-Distance<16f) { Cue("Run onto the launch field"); return; }
             KineticCurvePlatform best = null;
             float bestDist = 16f;
             Vector2 p = runner.Body.position;
@@ -190,10 +199,15 @@ namespace KineticShadow.Escape
             BuildStage(true, true);
         }
 
+        // A closer running view makes footwork legible. Pull back continuously
+        // for a ballistic crossing, without changing the action-camera framing.
+        const float RunSize=4.82f;
+        float cameraLead;
         void SnapCamera()
         {
+            cameraLead=3.4f;
             Vector2 pos = runner.Body.position;
-            view.orthographicSize = 5.6f;
+            view.orthographicSize = RunSize;
             view.transform.position = new Vector3(pos.x + 3.4f, Mathf.Max(1.9f, pos.y + 0.75f), -10f);
         }
 
@@ -212,6 +226,7 @@ namespace KineticShadow.Escape
             Paused = false;
             InIntro = false;
 
+            fx.ClearGlass();
             stage = Art.Node(transform, "Rooftop");
             if (InRoom)
             {
@@ -226,8 +241,10 @@ namespace KineticShadow.Escape
             runner = Art.Node(stage, "Courier", Checkpoint, 0.94f).gameObject.AddComponent<KineticRunner>();
             runner.Init(this);
             RestoreCourse();
+            UpdateFieldGravity();
             reflex.Reset();
             if (InRoom) { roomMessage=false; RestoreRoom(); }
+            PrepareChapter();
             director = stage.gameObject.AddComponent<NPCDirector>();
             director.Init(this);
 
@@ -298,7 +315,7 @@ namespace KineticShadow.Escape
                 Vector2 rp = runner.Body.position;
                 Vector3 gameGoal = new(rp.x + 3.4f, Mathf.Max(1.9f, rp.y + 0.75f), -10f);
                 view.transform.position = Vector3.Lerp(launchCam, gameGoal, u) + fx.Shake;
-                view.orthographicSize = Mathf.Lerp(launchSize, 5.6f, u);
+                view.orthographicSize = Mathf.Lerp(launchSize, RunSize, u);
                 if (t > 0.65f) ui.SetIntroProgress(1f - Mathf.InverseLerp(0.65f, 0.96f, t), 0f);
                 yield return null;
             }
@@ -345,9 +362,8 @@ namespace KineticShadow.Escape
             if (!Editing) return;
             if (selectedPlatform.IsLauncher)
             {
-                if (!selectedPlatform.ClearsGap) { audioFx.PlayDamage(); return; }
-                selectedPlatform.Commit();
-                Linked = true;
+                LaunchField(selectedPlatform);
+                return;
             }
             SelectCurvePlatform(null);
             audioFx.PlayTune();
@@ -381,7 +397,7 @@ namespace KineticShadow.Escape
             {
                 if (selectedPlatform.IsLauncher)
                 {
-                    float span = Mathf.Max(selectedPlatform.Gap + 5, selectedPlatform.Range);
+                    float span = selectedPlatform.Gap + 6;
                     view.orthographicSize = Mathf.Max(7.2f, (span + 11f) / (2f * view.aspect));
                     view.transform.position = new Vector3(selectedPlatform.startPos.x + span * 0.5f - 2f, 2.7f, -10);
                     if (keys != null && keys.hKey.wasPressedThisFrame) { Assist(); return; }
@@ -389,8 +405,8 @@ namespace KineticShadow.Escape
                     if (!adjusting) arrowHeldOnEntry=false;
                     if (adjusting && !arrowHeldOnEntry)
                     {
-                        selectedPlatform.SetMiddleKeyframe(selectedPlatform.midTime +
-                            (keys.leftArrowKey.isPressed ? -1 : 1) * Time.unscaledDeltaTime * 0.14f, selectedPlatform.midValue);
+                        selectedPlatform.SetAngle(selectedPlatform.Angle+
+                            (keys.leftArrowKey.isPressed ? -1 : 1)*RealStep*33f);
                         ui.SyncCurveEditor(selectedPlatform);
                     }
                 }
@@ -450,17 +466,25 @@ namespace KineticShadow.Escape
             if (!Active) return;
             reflex.Tick();
             Vector2 p = runner.Body.position;
-            float lookAheadX = runner.Facing * 3.4f + Mathf.Clamp(runner.Body.linearVelocity.x * 0.16f, -2.5f, 2.5f);
-            // Keep the landing area in view through a turn or a jump.
-            if (Relaxed) lookAheadX=Mathf.Clamp(3.4f+runner.Body.linearVelocity.x*.065f,1.6f,4.7f);
-            float height=Relaxed ? Mathf.Max(1.9f,1.9f+(p.y-1.8f)*.48f) : Mathf.Max(1.9f,p.y+.75f);
-            Vector3 goal = new(p.x + lookAheadX, height, -10f);
+            float dt=Mathf.Min(RealStep,.05f);
+            float vx=runner.Body.linearVelocity.x;
+            float desiredLead=Mathf.Clamp(vx*.24f+runner.Facing*1.45f,-4.9f,4.9f);
+            if(runner.InFlight) desiredLead=Mathf.Clamp(vx*.33f,-5,5);
+            cameraLead=Mathf.Lerp(cameraLead,desiredLead,1-Mathf.Exp(-dt*7));
+            float h=Mathf.Max(1.9f,p.y*.60f+1);
+            // Follow sustained climbs fully and absorb small jumps.
+            h=Mathf.Max(h,p.y-1.15f);
+            if(runner.InFlight && runner.Body.linearVelocity.y<0) h=Mathf.Max(1.9f,h-.47f);
+            Vector3 goal=new(p.x+cameraLead,h,-10);
             if (reflex.Live) goal = new Vector3(p.x + Mathf.Clamp(reflex.Offset.x * .42f,-2.4f,2.4f), p.y+.45f,-10);
-            view.transform.position = Vector3.Lerp(view.transform.position, goal,
-                1f - Mathf.Exp(-(Relaxed ? 7f : 10f)*Time.unscaledDeltaTime)) + fx.Shake;
-
-            float targetSize = reflex.Live ? (ReducedFX || Relaxed ? 4.35f : 3.35f) : 5.6f + (Relaxed ? 0 : fx.CameraZoomOffset);
-            view.orthographicSize = Mathf.Lerp(view.orthographicSize, targetSize, 1f - Mathf.Exp(-6f * Time.unscaledDeltaTime));
+            Vector3 next=Vector3.Lerp(view.transform.position,goal,1f-Mathf.Exp(-(reflex.Live ? 12 : Relaxed ? 7 : 10)*dt));
+            // Keep the runner inside the unobstructed portion of the game view.
+            next.y=Mathf.Clamp(next.y,p.y-view.orthographicSize*.54f,p.y+view.orthographicSize*.56f);
+            float safeWidth=view.orthographicSize*view.aspect*.72f;
+            next.x=Mathf.Clamp(next.x,p.x-safeWidth,p.x+safeWidth);
+            view.transform.position=next+fx.Shake;
+            float targetSize = reflex.Live ? (ReducedFX || Relaxed ? 4.35f : 3.35f) : (runner.InFlight ? 5.6f : RunSize) + (Relaxed ? 0 : fx.CameraZoomOffset);
+            view.orthographicSize = Mathf.Lerp(view.orthographicSize, targetSize, 1f - Mathf.Exp(-(reflex.Live ? 10f : 6f) * RealStep));
         }
 
         void OnDestroy()

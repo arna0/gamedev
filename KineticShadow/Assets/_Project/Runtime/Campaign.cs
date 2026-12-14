@@ -14,7 +14,7 @@ namespace KineticShadow.Escape
         public float LevelStart => InRoom ? 0 : Story ? Course.Sectors[Level] : 0;
         public float LevelEnd => InRoom ? Room.Length : Story && Level<Last ? Course.Sectors[Level+1] : Course.Finish;
         public float Length => Story ? (Level<Last ? Course.Sectors[Level+1] : Course.Finish)-Course.Sectors[Level]+Room.Length : Course.Finish;
-        public int PadCount => (InRoom && Room.HasField ? 1 : 0) + (Level switch { 0 or 4 => 1, 2 => 2, 1 or 3 => 0, _ => 4 });
+        public int PadCount => (InRoom && Room.HasField ? 1 : 0) + (Level switch { 0 or 1 or 4 => 1, 2 => 2, 3 => 0, _ => Course.Pads.Length });
         public static float RealStep => Time.captureDeltaTime>0 ? Time.captureDeltaTime : Time.unscaledDeltaTime;
         public bool Teaching => !InRoom && Level==0 && Guidance && !skipLessons;
         public bool LessonPaused { get; private set; }
@@ -30,26 +30,28 @@ namespace KineticShadow.Escape
             "Borrowed light", "The night shift", "Two live wires", "Last train", "Daybreak"
         };
         public static readonly string[] Missions = {
-            "Learn the suit. Reach the first relay without pursuit.",
-            "Slip past the Hunter. Break the foundry glass at 5 kJ.",
-            "Cross both gaps. Choose speed now or store a second dash.",
-            "Escape the patrol. Take the high rail at 446 m for a reserve.",
-            "Stay ahead of the blackout. Carry the spine to the mast."
+            "Follow the signal. Light the three ward lamps.",
+            "Jump from the orange vents. Swing the weight into the pump switch.",
+            "Read the wind at each launch. Connect both banks.",
+            "Beat the train to the signal to extend the bridge.",
+            "Stay ahead of the blackout. G spends a spare dash to push it back."
         };
         static readonly string[] Transmission = {
-            "Mara, they cut power to the lower city. The hospital is on its last battery.",
-            "The foundry is still running. They're routing our power to the towers.",
-            "I can hear the generators again. Two circuits are open above the river.",
-            "The last train is carrying patients. The Hunter is following your signal.",
-            "The grid is failing behind you. If the mast goes dark, we lose everyone."
+            "Mara, see my lamp? Two short flashes. The hospital's on its last battery.",
+            "Pump three just seized. The steel is still pouring. Get clear of the pressure lines!",
+            "The tow cable snapped. I've got six night nurses on this ferry and we're drifting.",
+            "Last train out. I can see the Hunter's searchlight on the carriage roofs.",
+            "Mara, the towers just went dark. I can't see you anymore."
         };
         static readonly string[] Reply = {
-            "I took their kinetic spine. Every step I take can wake a relay. Guide me home, Len.",
-            "Then I'll send it back down. Keep the ward on the emergency line.",
-            "A short landing pushes me forward. A long one stores a dash. I can link both.",
-            "I'll lead it over the tracks. Get those people to the shelter.",
-            "Leave the channel open. I want to hear the lights come on."
+            "Two flashes, Len. I see you. I'll start with the lights outside your room.",
+            "I used to work those lines. The steam can lift me over the glass.",
+            "The wind shifts at the second bank. Keep your lamp on. I'll bring the cable across.",
+            "Keep going. If I reach the signal first, I can drop the bridge.",
+            "Count to two, little brother. I'm taking the last charge up to the mast."
         };
+        static readonly string[] Voices={"Len","Foreman","Ferry pilot","Conductor","Len"};
+
         public static readonly string[] Lessons = {
             "Hold D to run. Keep holding it through each obstacle.",
             "Keep D held and hold S to slide under the beam.",
@@ -122,29 +124,59 @@ namespace KineticShadow.Escape
             SkipFilm=false;
             ui.Show(UIManager.Page.Film);
             float x=runner.Body.position.x;
+            int opened=Time.frameCount;
             for (int shot=0;shot<2 && !SkipFilm;shot++)
             {
+                bool ward=epilogue ? shot==1 : shot==0;
                 string line = epilogue
-                    ? (shot==0 ? "Mara? The ventilators are back. I can see the river from the ward." :
-                                  "Keep the spine connected. From now on, the city runs on all of us.")
+                    ? (shot==0 ? "Len? The mast is live. Give me our signal. Please." :
+                       ExtraLight ? "Two short flashes, sis. Even the spare battery's full. Come downstairs." :
+                                    "Two short flashes, sis. The ventilators are humming. Come downstairs.")
                     : shot==0 ? Transmission[Level] : Reply[Level];
-                ui.FrameFilm(epilogue ? "First light" : Names[Level],shot==0 ? "Len" : "Mara",line,
-                    epilogue ? "All five relays online" : Missions[Level]);
-                if (shot==0) audioFx.PlayTune(); else audioFx.PlayUI();
-                float duration=Mathf.Max(3.2f,line.Length*.051f);
-                for(float t=0;t<duration && !SkipFilm;t+=RealStep)
+                ui.FrameFilm(epilogue ? "First light" : Names[Level],ward ? (epilogue ? "Len" : Voices[Level]) : "Mara",line,
+                    epilogue ? "All five relays online" : Missions[Level],ward,epilogue);
+                if(ward) audioFx.PlayLocation(epilogue ? 0 : Level);
+                else audioFx.PlayUI();
+                float duration=Mathf.Max(3.2f,line.Length*.056f);
+                bool held=false;
+                for(float t=0;t<duration && !SkipFilm;)
                 {
-                    var k=Keyboard.current;
+                    // Enter also opens the next chapter from Results.
+                    var k=Time.frameCount==opened ? null : Keyboard.current;
                     if (k!=null && (k.escapeKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame))
                         SkipFilm=true;
                     if (k!=null && k.spaceKey.wasPressedThisFrame) break;
+                    if (k!=null && k.pKey.wasPressedThisFrame)
+                    {
+                        held=!held;
+                        Paused=held;
+                        clock.Freeze(epilogue || held);
+                        ui.HoldFilm(held);
+                    }
+                    if(held || Paused) { yield return null; continue; }
                     float u=ReducedFX ? .5f : Mathf.SmoothStep(0,1,t/duration);
-                    float dx=shot==0 ? Mathf.Lerp(6,2,u) : Mathf.Lerp(1.6f,.8f,u);
-                    view.transform.position=new Vector3(x+(epilogue ? -dx : dx),
-                        runner.Body.position.y+(shot==0 ? 1.21f : .38f),-10);
-                    view.orthographicSize=shot==0 ? 5.1f-u : 3.3f-.65f*u;
+                    if(ward) ui.DrawWard(ReducedFX ? .5f : t/duration);
+                    // Keep each reverse shot anchored in the corresponding playable space.
+                    if(!ward)
+                    {
+                        Vector3 pose=epilogue ? new Vector3(-4+3*u,1.2f,5.1f-u) : Level switch {
+                            1=>new Vector3(1+2*u,.42f,2.5f+1.25f*u),
+                            2=>new Vector3(1.1f,1.8f-1.3f*u,4.1f-1.45f*u),
+                            3=>new Vector3(3.6f-2.5f*u,.42f,3.4f),
+                            4=>new Vector3(-2+2.8f*u,.65f,3.5f-1.3f*u),
+                            _=>new Vector3(1.6f-.8f*u,.38f,3.3f-.65f*u)
+                        };
+                        view.transform.position=new Vector3(x+pose.x,runner.Body.position.y+pose.y,-10);
+                        view.orthographicSize=pose.z;
+                    }
                     if (epilogue) city.LightMast(shot==0 ? u : 1);
+                    t+=RealStep;
                     yield return null;
+                }
+                if(held)
+                {
+                    Paused=false;
+                    clock.Freeze(epilogue);
                 }
                 yield return null;
             }
@@ -200,6 +232,7 @@ namespace KineticShadow.Escape
 
         void TickMission()
         {
+            TickChapter(Distance);
             if (Teaching && ((Lesson==1 && Distance>=9f) ||
                 (Lesson==2 && Distance>=FirstEdge-1f) || (Lesson==3 && Distance>=GlassX-2.7f)))
             {
