@@ -29,7 +29,8 @@ Use a desktop keyboard and mouse. Choose Story to help Mara restore power to a h
 | F or right click | Melee and short parry. During a close-up, redirect a bolt or counter a strike. Your forward momentum must exceed the incoming value. |
 | Q | Cycle the five available tools |
 | Left Shift or 1 | Primary implant, initially Slipstream |
-| E or 2 | Optional second implant, selected in Neural Implants |
+| E or 2 | Optional second implant, or Quick-Grapple onto overhead trusses when Slot 2 is empty (**A / D** pump, **Space** slingshot launch) |
+| Mid-air ledge catch | Corner-locked **Cat-Hang** (**Space / W / D** climb up conserving momentum, **A + Space** cat-kick, **S** drop) |
 | Tab | Edit the closest available platform. The spine link also opens on approach. |
 | Left / right in launch editor | Set launch angle or drag its slider. |
 | Space in editor | Launch immediately, even if the approach was too slow. |

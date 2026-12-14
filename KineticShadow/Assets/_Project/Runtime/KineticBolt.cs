@@ -7,7 +7,7 @@ namespace KineticShadow.Escape
 
     /// <summary>
     /// Physics Projectile:
-    /// Hostile bolts slow smoothly to 0.12x during Sandevistan so the player can weave around or parry them mid-air!
+    /// Hostile bolts slow smoothly to 0.12x during Slipstream so the player can weave around or parry them mid-air!
     /// Player bolts stay at full velocity and deliver real SI kinetic energy to Breakable glass and KineticProps.
     /// </summary>
     public sealed class KineticBolt : MonoBehaviour

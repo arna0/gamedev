@@ -7,7 +7,7 @@ namespace KineticShadow.Escape
     /// 60-FPS Vector Silhouette Skeletal Animator tailored 1:1 to the Official MC Concept Art:
     /// - Exact proportions & multi-tone techwear silhouette from "MAIN CHARACTER CONCEPT & TURNAROUND":
     ///   angular hood + slanted glowing neon-purple visor slit, wrapped neck scarf + thick whipped scarf ribbon,
-    ///   fitted cropped zip-hoodie with charcoal seams & 7 glowing purple Sandevistan spine vertebrae,
+    ///   fitted cropped zip-hoodie with charcoal seams & 7 glowing purple Slipstream spine vertebrae,
     ///   muscular arms with glowing purple cyber-bracer gauntlets + armored gloves,
     ///   baggy-athletic cargo jogger thighs + tapered calves with glowing purple shin struts + chunky high-top boots!
     /// - Silky 60-FPS exponential pose-blending matching Panel 01 (Side Profile Stance) & Panel 02 (Dynamic Forward Sprint),
@@ -53,7 +53,7 @@ namespace KineticShadow.Escape
         Transform shoulderL, elbowL, shoulderR, elbowR, weaponAnchor, scarfAnchor;
 
         SpriteRenderer[] bodyParts;
-        SpriteRenderer[] sandyGlowBoost; // Extra additive bloom highlights on visor, spine & bracers in Sandevistan!
+        SpriteRenderer[] sandyGlowBoost; // Extra additive bloom highlights on visor, spine & bracers in Slipstream!
         SpriteRenderer weaponRenderer, rimHalo, slashArc, enemyEye;
         Light2D rimLight;
 
@@ -62,14 +62,14 @@ namespace KineticShadow.Escape
         readonly Vector2[] scarfPos = new Vector2[8];
         readonly Vector2[] scarfPrev = new Vector2[8];
 
-        // Pooled 60-FPS full-silhouette Sandevistan chromatic clones (12 poses x 9 solid athletic silhouette parts!)
+        // Pooled 60-FPS full-silhouette Slipstream chromatic clones (12 poses x 9 solid athletic silhouette parts!)
         struct GhostSnap { public SpriteRenderer[] segs; public float life; }
         readonly GhostSnap[] ghosts = new GhostSnap[12];
         Transform[] ghostSources;
         int ghostCursor, sandyColorStep;
         float ghostTimer;
 
-        static readonly Color[] SandevistanSpectrum =
+        static readonly Color[] SlipstreamSpectrum =
         {
             new(0.80f, 0.22f, 1.00f, 0.86f),
             new(1.00f, 0.16f, 0.80f, 0.84f),
@@ -133,7 +133,7 @@ namespace KineticShadow.Escape
             Mathf.Repeat(gaitPhase,.5f)>ContactEnd ? null : lastStrideHalf==0 ? ankleL : ankleR;
 #endif
 
-        public void ForceSandevistanFlash(float seconds)
+        public void ForceSlipstreamFlash(float seconds)
         {
             introSandyFlashUntil = Mathf.Max(introSandyFlashUntil, Time.unscaledTime + seconds);
         }
@@ -274,7 +274,7 @@ namespace KineticShadow.Escape
                     thighRSr.transform, shinRSr.transform, bootRSr.transform,
                     uArmLSr.transform, fArmLSr.transform, uArmRSr.transform, fArmRSr.transform
                 };
-                InitSandevistanGhosts();
+                InitSlipstreamGhosts();
             }
 
             currentPose = EvalIdlePose(0f);
@@ -351,9 +351,9 @@ namespace KineticShadow.Escape
             scarfRibbon.endColor = inSandy ? Color.Lerp(scBase, Art.NeonPurple, 0.65f) : scBase;
         }
 
-        void InitSandevistanGhosts()
+        void InitSlipstreamGhosts()
         {
-            // Uses solid alpha silhouette templates so Sandevistan clones render as pure luminous violet/magenta/crimson!
+            // Uses solid alpha silhouette templates so Slipstream clones render as pure luminous violet/magenta/crimson!
             Sprite[] shapes =
             {
                 art.torso, art.hood,
@@ -390,7 +390,7 @@ namespace KineticShadow.Escape
             ghostCursor = (ghostCursor + 1) % ghosts.Length;
         }
 
-        void TickSandevistanGhosts(float udt, bool inSandy)
+        void TickSlipstreamGhosts(float udt, bool inSandy)
         {
             float decay = game.reflex.Live || game.Editing || game.ReducedFX ? 32f : inSandy ? 2.1f : 5.0f;
             for (int i = 0; i < ghosts.Length; i++)
@@ -425,7 +425,7 @@ namespace KineticShadow.Escape
                 comboStep = (comboStep + 1) % 3;
                 if (runner)
                 {
-                    SpawnSpriteGhost(SandevistanSpectrum[0], 0.90f);
+                    SpawnSpriteGhost(SlipstreamSpectrum[0], 0.90f);
                     if (slashArc)
                     {
                         slashArc.enabled = true;
@@ -1113,7 +1113,7 @@ namespace KineticShadow.Escape
         {
             if (!game || game.Paused) return;
             if (runner && (game.Editing || game.reflex.Live || game.ReducedFX))
-                TickSandevistanGhosts(EscapeGame.RealStep,false);
+                TickSlipstreamGhosts(EscapeGame.RealStep,false);
             if (game.Editing || game.LessonPaused || game.ReadingWarning ||
                 game.Active && Time.deltaTime<=0) return;
 
@@ -1376,7 +1376,7 @@ namespace KineticShadow.Escape
             }
             else { target = EvalIdlePose(idleTime); stance=true; blendRate = 16f; }
 
-            // Additive upper-body aiming ONLY when firing or aiming in Sandevistan so natural Panel 01/02 arm swing shines!
+            // Additive upper-body aiming ONLY when firing or aiming in Slipstream so natural Panel 01/02 arm swing shines!
             bool aimWeaponArm = runner && !hideWeapon && game.Active && ((attacking && strike == 0) || inSandy);
             if (!settling && !striding && !airborne && !rolling && !wall && !low)
             {
@@ -1466,7 +1466,7 @@ namespace KineticShadow.Escape
                     if (bodyParts[i]) bodyParts[i].color=bodyParts[i].sortingOrder<9
                         ? bodyTint*new Color(.62f,.60f,.73f,1) : bodyTint;
 
-            // Flare glowing purple visor, dorsal spine & cyber-bracer bloom halos cleanly during Sandevistan!
+            // Flare glowing purple visor, dorsal spine & cyber-bracer bloom halos cleanly during Slipstream!
             if (sandyGlowBoost != null)
             {
                 float wave = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * (inSandy ? 16f : 3.2f));
@@ -1477,7 +1477,7 @@ namespace KineticShadow.Escape
                     if (sandyGlowBoost[i]) sandyGlowBoost[i].color = gCol;
             }
 
-            // Show held weapon cleanly when firing or in Sandevistan (keeps Panel 01 & Panel 02 silhouette uncluttered while sprinting!)
+            // Show held weapon cleanly when firing or in Slipstream (keeps Panel 01 & Panel 02 silhouette uncluttered while sprinting!)
             if (weaponRenderer && weaponAnchor && game.sprites && game.sprites.weapons != null && game.weapon < game.sprites.weapons.Length)
             {
                 Sprite wSp = game.sprites.weapons[game.weapon];
@@ -1492,13 +1492,13 @@ namespace KineticShadow.Escape
                 }
             }
 
-            if(!game.reflex.Live && !game.ReducedFX) TickSandevistanGhosts(udt, inSandy);
+            if(!game.reflex.Live && !game.ReducedFX) TickSlipstreamGhosts(udt, inSandy);
             bool spawnGhost = !settling && (inSandy || isDashing || isVaulting || isWallKick || isMantling || (isSwinging && smoothVx > 10f) || smoothVx > 17f);
             ghostTimer -= udt;
             if (spawnGhost && !game.ReducedFX && !game.reflex.Live && ghostTimer <= 0f)
             {
                 Color col = inSandy
-                    ? SandevistanSpectrum[sandyColorStep++ % SandevistanSpectrum.Length]
+                    ? SlipstreamSpectrum[sandyColorStep++ % SlipstreamSpectrum.Length]
                     : new Color(0.76f, 0.26f, 1.0f, isDashing ? 0.56f : 0.36f);
                 SpawnSpriteGhost(col, inSandy ? 1.0f : 0.72f);
                 ghostTimer = inSandy ? 0.058f : 0.083f;

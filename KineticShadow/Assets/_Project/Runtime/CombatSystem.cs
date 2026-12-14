@@ -16,7 +16,7 @@ namespace KineticShadow.Escape
     /// <summary>
     /// Physics-driven modular combat with impulse-based weapon recoil:
     /// Delta-V = -RecoilMomentumNs / runner.MassKg (so 720 kg Density Anchor reduces recoil by 10x!),
-    /// directional melee combos, and Dual Ballistic Trajectory Preview during Sandevistan!
+    /// directional melee combos, and Dual Ballistic Trajectory Preview during Slipstream!
     /// </summary>
     public sealed class CombatSystem : MonoBehaviour
     {
@@ -89,7 +89,7 @@ namespace KineticShadow.Escape
             }
             if (Time.time >= wireUntil) wire.enabled = false;
 
-            UpdateSandevistanTrajectories();
+            UpdateSlipstreamTrajectories();
 
             var k = Keyboard.current;
             var mouse = Mouse.current;
@@ -101,7 +101,7 @@ namespace KineticShadow.Escape
             if (mouse != null && mouse.leftButton.isPressed && !runner.game.Editing && !runner.game.SelectingWithMouse) Fire(runner.game.aim);
         }
 
-        void UpdateSandevistanTrajectories()
+        void UpdateSlipstreamTrajectories()
         {
             bool show = runner.game.clock && runner.game.clock.Slow && !runner.game.reflex.Live;
             bulletArc.enabled = show && runner.game.weapon != 3;

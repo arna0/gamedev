@@ -28,7 +28,7 @@ namespace KineticShadow.Escape
     /// Root Game Controller for KINETIC SHADOW:
     /// Manages the animated Main Menu (with live NPCs, drones, rain, mist & beacons),
     /// 1-2 tactical implant loadout slots (implantA & optional implantB),
-    /// seamless 1.5s cinematic run-start intro, Dual-Time Sandevistan, procedural audio, and Curve Editor.
+    /// seamless 1.5s cinematic run-start intro, Dual-Time Slipstream, procedural audio, and Curve Editor.
     /// </summary>
     public sealed partial class EscapeGame : MonoBehaviour
     {
@@ -79,7 +79,7 @@ namespace KineticShadow.Escape
 
         // Tactical Loadout: 1 Weapon + strictly 1 or 2 chosen Implants!
         public int sector, weapon;
-        public int implantA = 0; // Slot 1 (SHIFT / 1) — default: Sandevistan
+        public int implantA = 0; // Slot 1 (SHIFT / 1) — default: Slipstream
         public int implantB = -1; // Slot 2 (E / 2) — default: Density Anchor (-1 = single-implant run)
         public int implant => implantA; // Backwards-compatible alias
 
@@ -297,13 +297,13 @@ namespace KineticShadow.Escape
 
             ui.SetIntroProgress(1f, 0f);
             runner.IntroCrouching = false;
-            if (audioFx) audioFx.PlaySandevistan(true);
+            if (audioFx) audioFx.PlaySlipstream(true);
             fx.Shockwave(runner.Body.position, Art.NeonPurple, 6.2f);
             fx.Shockwave(runner.Body.position, Art.NeonLavender, 3.8f);
             fx.Sparks(runner.Body.position, Art.NeonPurple, 20);
             fx.Flash(runner.Body.position, Art.NeonPurple);
             runner.Impulse(new Vector2(6.6f, 8.6f));
-            runner.rig.ForceSandevistanFlash(0.65f);
+            runner.rig.ForceSlipstreamFlash(0.65f);
 
             Vector3 launchCam = view.transform.position;
             float launchSize = view.orthographicSize;

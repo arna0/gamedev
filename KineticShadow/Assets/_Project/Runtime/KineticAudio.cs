@@ -4,7 +4,7 @@ namespace KineticShadow.Escape
 {
     /// <summary>
     /// Zero-dependency procedural cyberpunk audio synthesizer (WebGL & Desktop safe).
-    /// Generates crisp Sandevistan time-warp bass drops, dash whooshes, weapon blasts,
+    /// Generates crisp Slipstream time-warp bass drops, dash whooshes, weapon blasts,
     /// glass shatters, footsteps, melee impacts, and UI ticks once on Awake.
     /// </summary>
     public sealed class KineticAudio : MonoBehaviour
@@ -29,8 +29,9 @@ namespace KineticShadow.Escape
         public AudioSource Score => music;
         public AudioSource Wind => air;
 #endif
-        AudioClip sandevistanOn, sandevistanOff, dashClip, shotClip, heavyShotClip,
-            meleeClip, glassClip, stepClip, landClip, uiClickClip, slamClip;
+        AudioClip slipstreamOn, slipstreamOff, dashClip, shotClip, heavyShotClip,
+            meleeClip, glassClip, stepClip, landClip, uiClickClip, slamClip,
+            grabClip, kongClip, scrapeClip, grappleClip;
         public bool Enabled
         {
             get => !voices[0].mute;
@@ -83,8 +84,8 @@ namespace KineticShadow.Escape
             damage = BuildSweep(0.29f, 360f, 52f, 0.54f, true);
             clear = BuildSweep(0.72f, 220f, 880f, 0.45f, false);
             tune = BuildSweep(0.18f, 440f, 660f, 0.28f, false);
-            sandevistanOn = BuildSweep(0.45f, 190f, 38f, 0.35f, true);
-            sandevistanOff = BuildSweep(0.28f, 52f, 220f, 0.25f, false);
+            slipstreamOn = BuildSweep(0.45f, 190f, 38f, 0.35f, true);
+            slipstreamOff = BuildSweep(0.28f, 52f, 220f, 0.25f, false);
             dashClip = BuildNoiseBurst(0.16f, 0.45f, 650f, 180f);
             shotClip = BuildNoiseBurst(0.10f, 0.35f, 900f, 120f);
             heavyShotClip = BuildNoiseBurst(0.22f, 0.55f, 340f, 65f);
@@ -97,9 +98,13 @@ namespace KineticShadow.Escape
             landClip = BuildSweep(0.11f, 110f, 36f, 0.32f, true);
             slamClip = BuildSweep(0.36f, 140f, 28f, 0.65f, true);
             uiClickClip = BuildSweep(0.05f, 980f, 620f, 0.14f, false);
+            grabClip = BuildSweep(0.085f, 195f, 62f, 0.56f, true);
+            kongClip = BuildNoiseBurst(0.14f, 0.58f, 480f, 140f);
+            scrapeClip = BuildNoiseBurst(0.18f, 0.34f, 1180f, 640f);
+            grappleClip = BuildSweep(0.18f, 520f, 1480f, 0.44f, true);
         }
 
-        public void PlaySandevistan(bool on) => Play(on ? sandevistanOn : sandevistanOff, on ? 0.85f : 0.6f, 1f);
+        public void PlaySlipstream(bool on) => Play(on ? slipstreamOn : slipstreamOff, on ? 0.85f : 0.6f, 1f);
         public void PlayDash() => Play(dashClip, 0.55f, Random.Range(0.95f, 1.15f));
         public void PlayShot(bool heavy) => Play(heavy ? heavyShotClip : shotClip, heavy ? 0.72f : 0.48f, Random.Range(0.92f, 1.08f));
         public void PlayMelee() => Play(meleeClip, 0.62f, Random.Range(0.9f, 1.15f));
@@ -113,6 +118,10 @@ namespace KineticShadow.Escape
         }
         public void PlaySlide() => Play(slideClip,.76f,1);
         public void PlayJump() => Play(jumpClip,.71f,1);
+        public void PlayGrab() => Play(grabClip, 0.62f, Random.Range(0.94f, 1.06f));
+        public void PlayKong() => Play(kongClip, 0.64f, Random.Range(0.96f, 1.08f));
+        public void PlayWallScrape() => Play(scrapeClip, 0.42f, Random.Range(0.92f, 1.08f));
+        public void PlayGrapple() => Play(grappleClip, 0.58f, Random.Range(0.96f, 1.06f));
         public void PlayCounter(bool redirect)
         {
             Play(slamClip,.83f,1.28f);

@@ -9,7 +9,7 @@ namespace KineticShadow.Escape
     /// - Cyber-Interceptor: telegraphs a crimson dash-lunge, leaps obstacles, and air-strikes jumping runners!
     /// - Shield Enforcer: advances steadily with an active neon-purple riot shield (bashing careless runners)!
     /// - Sniper Drone & Auto-Turret: predictive lead-aiming + rapid 2-shot bursts!
-    /// All enemy kinematics & timers remain 100% Dual-Time Sandevistan synchronized (0.12x world time).
+    /// All enemy kinematics & timers remain 100% Dual-Time Slipstream synchronized (0.12x world time).
     /// </summary>
     public sealed class Agent : MonoBehaviour
     {
@@ -245,7 +245,7 @@ namespace KineticShadow.Escape
                 burstRemaining = role == Role.Turret ? 2 : 1;
             }
 
-            // Predictive lead-aiming makes Drones & Turrets genuinely dangerous without Sandevistan or smart parkour!
+            // Predictive lead-aiming makes Drones & Turrets genuinely dangerous without Slipstream or smart parkour!
             Vector2 aim = delta + Vector2.up * 0.35f + runner.Body.linearVelocity * (delta.magnitude / 23f);
             sight.enabled = true;
             sight.SetPosition(0, Body.position);

@@ -44,7 +44,7 @@ namespace KineticShadow.Escape
 
         public readonly IImplant[] modules = {
             new Module("Slipstream","Slow world time to 12% while YOU move at 100%+ speed with trajectory arcs & momentum banking.",18,3.6f,3.6f,
-                c=>c.EngageSandevistan(),c=>c.ReleaseSandevistan()),
+                c=>c.EngageSlipstream(),c=>c.ReleaseSlipstream()),
             new Module("Phase-Shift","Turn intangible to pass cleanly through Riot Shields, glass walls, lasers, and hostile bullets.",18,3.2f,1.45f,
                 c=>c.Phase(true),c=>c.Phase(false)),
             new Module("Momentum Siphon","Convert enemy or bullet impact into a massive forward velocity surge + instant takedown.",16,3.2f,2.4f,
@@ -129,7 +129,7 @@ namespace KineticShadow.Escape
         public bool TriggerOrToggle(int i)
         {
             if (i < 0 || i >= modules.Length) return false;
-            // Allow toggling Sandevistan (0) or Grav-Tether (4) off cleanly early!
+            // Allow toggling Slipstream (0) or Grav-Tether (4) off cleanly early!
             if (Live(i) && (i == 0 || i == 4)) { End(i); return true; }
             return Trigger(i);
         }
@@ -166,8 +166,11 @@ namespace KineticShadow.Escape
                 int slotB = runner.game.implantB;
                 if (k.leftShiftKey.wasPressedThisFrame || k.digit1Key.wasPressedThisFrame)
                     TriggerOrToggle(slotA);
-                if (slotB >= 0 && (k.eKey.wasPressedThisFrame || k.digit2Key.wasPressedThisFrame))
-                    TriggerOrToggle(slotB);
+                if (k.eKey.wasPressedThisFrame || k.digit2Key.wasPressedThisFrame)
+                {
+                    if (slotB >= 0) TriggerOrToggle(slotB);
+                    else if (!runner.InFlight && !runner.game.reflex.Live) TriggerOrToggle(4);
+                }
                 if (k.gKey.wasPressedThisFrame && Tethered && !runner.game.reflex.Live && !runner.game.ResponseThisFrame) End(4);
             }
             aura.enabled = Siphoning || Phased || Live(0);
@@ -192,18 +195,18 @@ namespace KineticShadow.Escape
             for (int i = 0; i < modules.Length; i++) End(i);
         }
 
-        bool EngageSandevistan()
+        bool EngageSlipstream()
         {
             runner.game.clock.Slow = true;
-            if (runner.game.audioFx) runner.game.audioFx.PlaySandevistan(true);
-            runner.game.fx.SandevistanBurst(runner.Body.position);
+            if (runner.game.audioFx) runner.game.audioFx.PlaySlipstream(true);
+            runner.game.fx.SlipstreamBurst(runner.Body.position);
             return true;
         }
 
-        void ReleaseSandevistan()
+        void ReleaseSlipstream()
         {
             runner.game.clock.Slow = false;
-            if (runner.game.audioFx) runner.game.audioFx.PlaySandevistan(false);
+            if (runner.game.audioFx) runner.game.audioFx.PlaySlipstream(false);
             runner.game.fx.Shockwave(runner.Body.position, Art.NeonLavender, 3.6f);
         }
 
@@ -289,7 +292,7 @@ namespace KineticShadow.Escape
             joint.dampingRatio = 0.48f;
             cable.enabled = true;
             runner.Impulse(new Vector2(runner.Facing * 4.2f, 4.2f));
-            if (runner.game.audioFx) runner.game.audioFx.PlayDash();
+            if (runner.game.audioFx) runner.game.audioFx.PlayGrapple();
             runner.game.fx.Sparks(hit.point, Art.NeonPurple, 12);
             runner.AwardFlowTrick("GRAV-SWING", 0.55f);
             return true;

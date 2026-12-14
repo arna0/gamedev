@@ -6,14 +6,14 @@ using UnityEngine.Rendering.Universal;
 namespace KineticShadow.Escape
 {
     /// <summary>
-    /// Full cyberpunk FX, unmistakable Sandevistan post-processing, directional trauma camera shake,
+    /// Full cyberpunk FX, unmistakable Slipstream post-processing, directional trauma camera shake,
     /// hit-stop micro-freezes, expanding shockwave rings, weapon muzzle cones + ejected brass sparks,
     /// physics spark bursts, and pooled SI world popups.
     /// </summary>
     public sealed class KineticFXManager : MonoBehaviour
     {
         public Art art;
-        public float SandevistanBlend => sandevistanBlend;
+        public float SlipstreamBlend => slipstreamBlend;
         public float SpeedLineAlpha => speedLineAlpha;
 
         EscapeGame game;
@@ -28,7 +28,7 @@ namespace KineticShadow.Escape
         ParticleSystem sparkSystem, shellSystem;
         Sprite ringSprite;
 
-        float trauma, pulse, muzzleFade, sandevistanBlend, sandevistanPulse, speedLineAlpha;
+        float trauma, pulse, muzzleFade, slipstreamBlend, slipstreamPulse, speedLineAlpha;
         Vector2 shakeDir;
 
         readonly SpriteRenderer[] ringPool = new SpriteRenderer[10];
@@ -62,7 +62,7 @@ namespace KineticShadow.Escape
                 if (!game || !game.runner) return 0f;
                 float speed = game.runner.Body ? game.runner.Body.linearVelocity.magnitude : 0f;
                 float speedZoom = Mathf.InverseLerp(8.5f, 22f, speed) * 0.76f;
-                float sandyZoom = -sandevistanBlend * 0.62f;
+                float sandyZoom = -slipstreamBlend * 0.62f;
                 return speedZoom + sandyZoom;
             }
         }
@@ -244,9 +244,9 @@ namespace KineticShadow.Escape
             if (game && game.clock) game.clock.HitStop(unscaledSeconds);
         }
 
-        public void SandevistanBurst(Vector2 position)
+        public void SlipstreamBurst(Vector2 position)
         {
-            sandevistanPulse = 1f;
+            slipstreamPulse = 1f;
             trauma = Mathf.Max(trauma, 0.82f);
             Flash(position, Art.NeonPurple);
             Shockwave(position, Art.NeonPurple, 9.2f);
@@ -525,9 +525,9 @@ namespace KineticShadow.Escape
             float dt = EscapeGame.RealStep;
             trauma = Mathf.MoveTowards(trauma, 0f, dt * 2.4f);
             pulse = Mathf.MoveTowards(pulse, 0f, dt * 5.8f);
-            sandevistanPulse = Mathf.MoveTowards(sandevistanPulse, 0f, dt * 3.0f);
+            slipstreamPulse = Mathf.MoveTowards(slipstreamPulse, 0f, dt * 3.0f);
             bool inSandy = game && game.clock && game.clock.Slow;
-            sandevistanBlend = Mathf.MoveTowards(sandevistanBlend, inSandy ? 1f : 0f, dt * 8f);
+            slipstreamBlend = Mathf.MoveTowards(slipstreamBlend, inSandy ? 1f : 0f, dt * 8f);
 
             if (muzzleFade > 0f && muzzleCone)
             {
@@ -566,12 +566,12 @@ namespace KineticShadow.Escape
             }
 
             bool quiet = game.reflex.Live || game.Editing || game.ReducedFX;
-            float surge = quiet ? .1f : Mathf.Max(trauma, sandevistanBlend);
-            bloom.intensity.value = 0.42f + surge * 1.15f + sandevistanPulse * 0.55f;
-            fringe.intensity.value = Mathf.Clamp01(trauma * 0.52f + sandevistanBlend * 0.72f + sandevistanPulse * 0.35f);
-            vignette.intensity.value = 0.30f + trauma * 0.14f + sandevistanBlend * 0.28f;
-            vignette.color.value = Color.Lerp(Color.black, new Color(0.36f, 0.04f, 0.56f), sandevistanBlend * 0.85f);
-            lens.intensity.value = -sandevistanPulse * 0.36f - sandevistanBlend * 0.12f;
+            float surge = quiet ? .1f : Mathf.Max(trauma, slipstreamBlend);
+            bloom.intensity.value = 0.42f + surge * 1.15f + slipstreamPulse * 0.55f;
+            fringe.intensity.value = Mathf.Clamp01(trauma * 0.52f + slipstreamBlend * 0.72f + slipstreamPulse * 0.35f);
+            vignette.intensity.value = 0.30f + trauma * 0.14f + slipstreamBlend * 0.28f;
+            vignette.color.value = Color.Lerp(Color.black, new Color(0.36f, 0.04f, 0.56f), slipstreamBlend * 0.85f);
+            lens.intensity.value = -slipstreamPulse * 0.36f - slipstreamBlend * 0.12f;
             if (quiet)
             {
                 lens.intensity.value = 0;
@@ -583,15 +583,15 @@ namespace KineticShadow.Escape
             }
             if (colorGrading)
             {
-                colorGrading.contrast.value = Mathf.Lerp(10f, 26f, sandevistanBlend);
-                colorGrading.saturation.value = Mathf.Lerp(6f, 24f, sandevistanBlend);
-                colorGrading.colorFilter.value = Color.Lerp(Color.white, new Color(0.92f, 0.82f, 1.0f), sandevistanBlend * 0.72f);
+                colorGrading.contrast.value = Mathf.Lerp(10f, 26f, slipstreamBlend);
+                colorGrading.saturation.value = Mathf.Lerp(6f, 24f, slipstreamBlend);
+                colorGrading.colorFilter.value = Color.Lerp(Color.white, new Color(0.92f, 0.82f, 1.0f), slipstreamBlend * 0.72f);
             }
 
             if (!game || !game.runner) { speedLineAlpha = 0f; return; }
             float rawSpeed = game.runner.Body ? game.runner.Body.linearVelocity.magnitude : 0f;
             float targetWind = game.Active ? Mathf.InverseLerp(10.2f, 16.5f, rawSpeed) : 0f;
-            speedLineAlpha = Mathf.MoveTowards(speedLineAlpha, Mathf.Max(targetWind, sandevistanBlend * 0.55f), dt * 5f);
+            speedLineAlpha = Mathf.MoveTowards(speedLineAlpha, Mathf.Max(targetWind, slipstreamBlend * 0.55f), dt * 5f);
 
             var tr = game.runner.GetComponent<TrailRenderer>();
             if (!tr) return;

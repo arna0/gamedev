@@ -4,9 +4,9 @@ The upper towers have cut power to the lower city. Mara steals a kinetic spine t
 
 Play five story chapters, an uninterrupted 640 m chase, a practice course or a three-step reflex drill. Build speed and choose a launch angle, recover energy from a fall and choose how to handle an incoming attack.
 
-**[Launch and controls](KineticShadow/README.md)** · [Jury handout](KineticShadow/Jury.pdf) · [Five-minute live demonstration](KineticShadow/DEMO.md) · [Night Circuit score](KineticShadow/Tools/score.mjs)
+**[Launch and controls](KineticShadow/README.md)** · **[Presentation deck](KineticShadow/Presentation.pdf)** · [Jury handout](KineticShadow/Jury.pdf) · [Five-minute live demonstration](KineticShadow/DEMO.md) · [Asset & team record](KineticShadow/CREDITS.md) · [Night Circuit score](KineticShadow/Tools/score.mjs)
 
-The Unity entry is in **KineticShadow**. Open `Assets/_Project/Extraction.unity` in Unity 6000.7.0f1 and press Play. Other top-level prototypes are outside the submission. For the Windows release, extract the whole ZIP and run `KineticShadow.exe` offline.
+The Unity entry is in **KineticShadow**. Open `Assets/_Project/Extraction.unity` in Unity 6000.7.0f1 and press Play. For the Windows release, extract the whole ZIP and run `KineticShadow.exe` offline.
 
 ![Len signals to Mara across the city in Borrowed Light](KineticShadow/Media/Campaign/ward.jpg)
 
@@ -18,7 +18,7 @@ The Unity entry is in **KineticShadow**. Open `Assets/_Project/Extraction.unity`
 - In a close-up compare your forward momentum with the incoming value. Tap **F** to counter when yours is higher. A weaker counter knocks you back. Duck, jump, or press **G** to store a bolt when your reserve is empty.
 - Press **R** to retry from a checkpoint. **Esc** pauses and **T** toggles the default physics readings.
 - On the way down from a launch, tap **Space** again for a rebound or hold **S** for a roll. On a rail, tap **Space** to trade speed for height.
-- Parkour grabbing & vaults: catch ledges mid-air into a **Cat-Hang** (**Space / W / D** to climb up, **A + Space** to cat-kick off, **S** to drop), chain fast **Kong Vaults** over low obstacles at sprint speed, **Wall-Run / Wall-Slide** into **Wall-Kicks**, and pump **Grav-Tether** swings with **A / D** before tapping **Space** for a slingshot launch.
+- Parkour grabbing & vaults: catch ledges mid-air into a **Cat-Hang** (**Space / W / D** to climb up, **A + Space** to cat-kick off, **S** to drop), chain fast **Kong Vaults** over low obstacles at sprint speed, **Wall-Run / Wall-Slide** into **Wall-Kicks**, and press **E** under overhead trusses to **Grav-Tether** swing (**A / D** to pump, **Space** to slingshot launch).
 - **P** pauses the chapter films. **Space** advances a line and **Enter** skips the film.
 
 ## Five chapters, five decisions

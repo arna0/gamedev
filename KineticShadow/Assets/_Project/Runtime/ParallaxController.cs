@@ -347,9 +347,10 @@ namespace KineticShadow.Escape
                     Rect(t, x + j, 6.04f, 0.68f, 0.062f, Color.black, 2, j % 2 == 0 ? 35 : -35);
             }
 
-            // Elevated Catwalks & Billboards
+            // Elevated Parkour Catwalks (optional upper grab/mantle & grapple routes — full ground headroom preserved!)
             Catwalk(t, 102.8f, 2.80f, 5.0f);
             Catwalk(t, 128.0f, 2.55f, 7.6f);
+            WorldMeasureTag(t, 19.0f, 5.25f, "E   GRAPPLE", Art.NeonLavender);
 
             Billboard(t, 7.5f, 0f);
             Billboard(t, 33.0f, 0f);
@@ -499,6 +500,8 @@ namespace KineticShadow.Escape
             // Leave a second takeoff zone before the express platform.
             if (game.sector==1) Catwalk(t,449,2.35f,9);
             else Catwalk(t,446,2.35f,15);
+            Catwalk(t,204f,2.45f,6.0f);
+            Catwalk(t,342f,2.45f,6.2f);
             Catwalk(t,583,2.35f,7);
             foreach (float x in new[]{154f,192,250,334,393,460,540,635})
             {
@@ -521,19 +524,24 @@ namespace KineticShadow.Escape
                 int area = Course.Area(x);
                 if (area == 1)
                 {
+                    // Ironworks / Furnace: industrial slag stacks, overhead steel pipe & molten floor embers.
+                    Rect(t,x,4.85f,22,.16f,Art.Ink,-17);
+                    Rect(t,x,4.77f,22,.035f,new Color(1f,.42f,.14f,.72f),-16);
                     for (int j=0; j<4; j++)
                     {
                         float tx = x+j*3;
                         Rect(t,tx,1,1.6f,9,Art.Ink,-19);
                         Rect(t,tx,5.2f,1.7f,.1f,Art.Signal,-18);
-                        Rect(t,tx,2,.06f,6,Art.NeonPurple,-18);
+                        Rect(t,tx,2,.06f,6,new Color(1f,.46f,.16f,.65f),-18);
                     }
                 }
                 else if (area == 2)
                 {
+                    // River Crossing: suspension piers, mist shimmer strips & cyan beacon arcs.
                     Art.Shape(t,art.oval,x,2,5,5,Art.Ink,-20);
-                    Art.Shape(t,art.oval,x,2,3,3,Art.NeonPurple*.64f,-19);
+                    Art.Shape(t,art.oval,x,2,3,3,new Color(.34f,.82f,.88f,.58f),-19);
                     Art.Shape(t,art.oval,x,2,2.7f,2.7f,Art.Ink,-18);
+                    Rect(t,x,-1.55f,18,.12f,new Color(.34f,.82f,.88f,.24f),-17);
                     Cable(t,x,4,22,3,-16);
                 }
                 else
@@ -541,6 +549,8 @@ namespace KineticShadow.Escape
                     Rect(t,x,area==3 ? 4 : 2,22,.45f,Art.Ink,-20);
                     Rect(t,x,0,.32f,8,Art.Ink,-20);
                     Rect(t,x,area==3 ? 4.25f : 2.25f,22,.05f,area==3 ? Art.NeonLavender : Art.Signal,-19);
+                    if (area == 3)
+                        Art.Shape(t,art.glow,x+8,4.25f,.9f,.9f,new Color(1f,.76f,.34f,.55f),-18);
                 }
             }
         }

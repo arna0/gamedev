@@ -4,7 +4,7 @@ namespace KineticShadow.Escape
 {
     /// <summary>
     /// Dynamic physics-reactive props (Heavy Kinetic Crates, Explosive Barrels, Wrecking Pendulums).
-    /// Dual-Time Sandevistan aware: slows smoothly to 0.12x and banks kinetic impulses applied in Sandevistan,
+    /// Dual-Time Slipstream aware: slows smoothly to 0.12x and banks kinetic impulses applied in Slipstream,
     /// releasing stacked momentum explosively the instant world time resumes!
     /// </summary>
     public sealed class KineticProp : MonoBehaviour
@@ -16,7 +16,7 @@ namespace KineticShadow.Escape
         bool detonated;
         float baseGravity = 2.8f;
         float lastWorldScale = 1f;
-        Vector2 bankedSandevistanImpulse;
+        Vector2 bankedSlipstreamImpulse;
 
         public static KineticProp Spawn(EscapeGame owner, Transform parent, Vector2 pos, Vector2 size, float mass, bool isExplosive)
         {
@@ -66,11 +66,11 @@ namespace KineticShadow.Escape
             }
             Body.gravityScale = baseGravity * ws * ws;
 
-            // Release banked Sandevistan impulse explosively once world time resumes!
-            if (ws > 0.85f && bankedSandevistanImpulse.sqrMagnitude > 0.1f)
+            // Release banked Slipstream impulse explosively once world time resumes!
+            if (ws > 0.85f && bankedSlipstreamImpulse.sqrMagnitude > 0.1f)
             {
-                Vector2 burst = bankedSandevistanImpulse;
-                bankedSandevistanImpulse = Vector2.zero;
+                Vector2 burst = bankedSlipstreamImpulse;
+                bankedSlipstreamImpulse = Vector2.zero;
                 Body.AddForce(burst, ForceMode2D.Impulse);
                 game.fx.Shockwave(transform.position, explosive ? Art.Signal : Art.NeonPurple, 3.2f);
                 if (explosive && burst.magnitude >= 5.5f) Detonate();
@@ -87,7 +87,7 @@ namespace KineticShadow.Escape
 
             if (ws < 0.5f)
             {
-                bankedSandevistanImpulse += impulse;
+                bankedSlipstreamImpulse += impulse;
                 Body.AddForce(impulse * ws, ForceMode2D.Impulse);
                 game.fx.Popup(transform.position + Vector3.up * 0.9f, $"+{pNs:0} N·s STORED", Art.NeonLavender);
                 return;

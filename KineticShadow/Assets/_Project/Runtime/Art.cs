@@ -113,7 +113,7 @@ namespace KineticShadow.Escape
                 return col;
             }, 0.48f, 0.20f);
 
-            // 2. MC Fitted Techwear Zip-Hoodie Torso + 7 Segmented Glowing Purple Sandevistan Spine Vertebrae!
+            // 2. MC Fitted Techwear Zip-Hoodie Torso + 7 Segmented Glowing Purple Slipstream Spine Vertebrae!
             mcTorso = MakeColor(192, 224, (u, v) =>
             {
                 // Broad athletic chest/shoulders tapering cleanly to waist hem (pivot at pelvis bottom 0.50, 0.08)
@@ -140,7 +140,7 @@ namespace KineticShadow.Escape
                 if (hemSeam || chestSeam || pocketSeam || zipSeam)
                     col = Color.Lerp(col, SeamGray, 0.78f);
 
-                // ICONIC 7 SEGMENTED GLOWING NEON-PURPLE SANDEVISTAN VERTEBRAE ALONG REAR SPINE EDGE (-X)!
+                // ICONIC 7 SEGMENTED GLOWING NEON-PURPLE SLIPSTREAM VERTEBRAE ALONG REAR SPINE EDGE (-X)!
                 float spineX = cx - halfW * 0.76f;
                 if (v > 0.16f && v < 0.80f && Mathf.Abs(u - spineX) < 0.13f)
                 {

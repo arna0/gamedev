@@ -24,7 +24,7 @@ namespace KineticShadow.Escape
         }
         public bool Slow { get; set; }
         public float WorldTimeScale { get; private set; } = 1f;
-        public const float SandevistanWorldScale = 0.12f;
+        public const float SlipstreamWorldScale = 0.12f;
 
         public bool Focus { get; set; }
         float tutorial;
@@ -86,7 +86,7 @@ namespace KineticShadow.Escape
             Time.timeScale = RunningScale;
             Time.fixedDeltaTime = 0.02f;
 
-            float target = Slow ? SandevistanWorldScale : 1f;
+            float target = Slow ? SlipstreamWorldScale : 1f;
             float rate = Slow ? 24f : 14f;
             float next = Mathf.Lerp(WorldTimeScale, target, 1f - Mathf.Exp(-rate * Time.deltaTime));
             WorldTimeScale = Mathf.Abs(next - target) < 0.002f ? target : next;

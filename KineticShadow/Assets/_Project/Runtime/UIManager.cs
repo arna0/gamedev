@@ -645,8 +645,8 @@ namespace KineticShadow.Escape
                 Band(windRoot, 1920 - len, y + 36f, len, 2, new Color(0.88f, 0.80f, 1f, 0.42f));
             }
 
-            // Full-screen pulsing Sandevistan Neural Overlay Frame
-            var sandyRoot = Rect(panel, "SandevistanOverlay", 0, 0, 1920, 1080);
+            // Full-screen pulsing Slipstream Neural Overlay Frame
+            var sandyRoot = Rect(panel, "SlipstreamOverlay", 0, 0, 1920, 1080);
             sandyOverlayGroup = sandyRoot.gameObject.AddComponent<CanvasGroup>();
             sandyOverlayGroup.alpha = 0f;
             sandyOverlayGroup.blocksRaycasts = false;
@@ -1041,7 +1041,7 @@ namespace KineticShadow.Escape
             float x = game.Distance;
             physicsReadout.color = game.ShowTelemetry ? White : Muted;
             if (game.clock.Slow || game.Editing || game.ShowTelemetry)
-                physicsReadout.SetText("{0:0} J    /    g {1:2} m/s²    /    {2:0} N s",ekKJ*1000,-Physics2D.gravity.y,pNs);
+                physicsReadout.SetText("E {0:0} J   /   g_field {1:2} m/s²   /   p {2:0} N·s",ekKJ*1000,-Physics2D.gravity.y,pNs);
             else if (Mathf.Abs(x-game.GlassX)<6f || Mathf.Abs(x-91.5f)<5f || Mathf.Abs(x-123.5f)<5f)
             {
                 float needed = x < 60 ? 2.4f : 5f;
@@ -1100,7 +1100,7 @@ namespace KineticShadow.Escape
 
             if (sandyOverlayGroup)
             {
-                float blend = game.fx ? game.fx.SandevistanBlend : 0f;
+                float blend = game.fx ? game.fx.SlipstreamBlend : 0f;
                 float pulse = 0.84f + 0.16f * Mathf.Sin(t * 12f);
                 sandyOverlayGroup.alpha = blend * pulse;
             }

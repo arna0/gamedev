@@ -19,6 +19,6 @@ New-Item -ItemType Directory -Path $out | Out-Null
 Get-ChildItem -LiteralPath $player | Where-Object {
     $_.Name -notmatch 'DoNotShip|DontShip|BackUpThisFolder|BurstDebugInformation|\.pdb$'
 } | Copy-Item -Destination $out -Recurse
-Copy-Item -LiteralPath 'README.md','DEMO.md','PLAYTEST.md','CREDITS.md','Jury.pdf' -Destination $out
+Copy-Item -LiteralPath 'README.md','DEMO.md','PLAYTEST.md','CREDITS.md','Jury.pdf','Presentation.pdf' -Destination $out
 Compress-Archive -Path "$out/*" -DestinationPath "$out.zip" -CompressionLevel Optimal
 Get-FileHash -Algorithm SHA256 -LiteralPath "$out.zip" | Format-List

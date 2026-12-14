@@ -7,7 +7,7 @@ namespace KineticShadow.Escape
 
     /// <summary>
     /// Vector-Grade Physics-Driven Manual Parkour Runner with Measured SI Mechanics:
-    /// - 100% Manual keyboard controls, Dual-Time Sandevistan (100%+ MC speed while world = 0.12x)
+    /// - 100% Manual keyboard controls, Dual-Time Slipstream (100%+ MC speed while world = 0.12x)
     /// - Variable Jump Height (short hop vs full chasm jump), Coyote Time (0.15s), Input Buffer (0.20s),
     ///   Speed Vault, Slide-Launch Cancel, Break-Fall Roll Energy Conversion (converts 85% of vertical fall kJ
     ///   into forward velocity!), Wall-Run/Wall-Kick, Ledge Mantle, and Flow Multiplier.
@@ -61,7 +61,7 @@ namespace KineticShadow.Escape
         bool down, jumpHeld;
         float bufferedDashUntil, takeoffEdge, dodgeJumpUntil;
         bool crossingJump, railKick, ledgeLatchForward, mantling;
-        float ledgeCooldown, hangStartedAt, wallSlideSparkAt, mantleElapsed, mantleDuration, mantleCarryVx;
+        float ledgeCooldown, hangStartedAt, hangEntryVx, wallSlideSparkAt, mantleElapsed, mantleDuration, mantleCarryVx;
         Vector2 mantleStart, mantleApex, mantleEnd;
         public MagneticAcceleratorRail Rail { get; internal set; }
         public bool ReboundQueued { get; private set; }
@@ -577,8 +577,12 @@ namespace KineticShadow.Escape
                     Perform(Move.Vault, kong ? 0.36f : 0.34f,
                         new Vector2(Facing * (kong ? 4.6f : 3.5f), (kong ? 9.6f : 9.1f) - v.y),
                         kong ? "KONG VAULT" : "SPEED VAULT");
-                    if (kong) game.fx.Shockwave(foot + dirVec * 0.65f + Vector2.up * 0.65f, Art.NeonLavender, 2.2f);
-                    if (game.audioFx) game.audioFx.PlayDash();
+                    if (kong)
+                    {
+                        game.fx.Shockwave(foot + dirVec * 0.65f + Vector2.up * 0.65f, Art.NeonLavender, 2.2f);
+                        if (game.audioFx) game.audioFx.PlayKong();
+                    }
+                    else if (game.audioFx) game.audioFx.PlayDash();
                 }
                 else if (unscaledNow >= wallUntil && Motion != Move.WallSlide && (Grounded || unscaledNow < coyoteUntil) && jumpUntil > unscaledNow)
                 {
@@ -624,7 +628,8 @@ namespace KineticShadow.Escape
                     bool fastPopUp = pushingIntoWall && (Mathf.Abs(v.x) > 6.5f || unscaledNow < wallUntil) && corner.y <= p.y + 0.48f;
                     if (fastPopUp)
                     {
-                        StartMantle(corner, Facing, Mathf.Max(8.4f, Mathf.Abs(v.x) * 0.92f), 0.22f, "POP-UP MANTLE", unscaledNow);
+                        float popCarry = Mathf.Clamp(Mathf.Abs(v.x) * 0.90f + 2.6f, 6.4f, 11.4f);
+                        StartMantle(corner, Facing, popCarry, 0.22f, "POP-UP MANTLE", unscaledNow);
                         return;
                     }
                     else
@@ -632,6 +637,7 @@ namespace KineticShadow.Escape
                         wallUntil = jumpUntil = 0f;
                         lastFall = 0f;
                         hangStartedAt = unscaledNow;
+                        hangEntryVx = Mathf.Abs(v.x);
                         ledgeLatchForward = pushingIntoWall;
                         Motion = Move.LedgeHang;
                         moveStartedAt = unscaledNow;
@@ -641,7 +647,7 @@ namespace KineticShadow.Escape
                         Body.gravityScale = 0f;
                         AwardFlowTrick("CAT-GRAB", 0.35f);
                         game.fx.FootContact(corner, new Vector2(wallDir * 4f, -4f), 0.52f);
-                        if (game.audioFx) game.audioFx.PlayLand(0.45f);
+                        if (game.audioFx) game.audioFx.PlayGrab();
                         rig.low = rig.rolling = false;
                         rig.wall = rig.airborne = true;
                         return;
@@ -658,6 +664,7 @@ namespace KineticShadow.Escape
                     {
                         wallSlideSparkAt = unscaledNow + 0.14f;
                         game.fx.Sparks(p + dirVec * 0.32f, Art.NeonLavender, 3);
+                        if (game.audioFx) game.audioFx.PlayWallScrape();
                     }
                 }
                 else if (!InFlight && !Grounded && !head && (chest || shin || lip) && pushingIntoWall && unscaledNow > nextVault && v.y < 7.5f)
@@ -777,7 +784,10 @@ namespace KineticShadow.Escape
                 (pushingToward && held >= (ledgeLatchForward ? 0.12f : 0.18f));
             if (climbCommand)
             {
-                StartMantle(LedgePoint, wallDir, 8.2f, 0.26f, "CLIMB-UP", unscaledNow);
+                // Conserve part of approach momentum on quick climbs; stalling in a hang decays to a standing pull-up.
+                float preserved = hangEntryVx * Mathf.Exp(-held * 2.4f);
+                float climbCarry = Mathf.Clamp(preserved * 0.82f + 5.6f, 5.6f, 10.6f);
+                StartMantle(LedgePoint, wallDir, climbCarry, 0.26f, "CLIMB-UP", unscaledNow);
                 return;
             }
 

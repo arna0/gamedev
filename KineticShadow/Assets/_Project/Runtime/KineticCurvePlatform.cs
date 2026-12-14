@@ -7,7 +7,7 @@ namespace KineticShadow.Escape
     /// Evaluates a mutable 3-keyframe AnimationCurve in FixedUpdate and moves a Kinematic Rigidbody2D
     /// exclusively via Rigidbody2D.MovePosition so real physical momentum transfers upon collision.
     /// Computes sampled SI peak velocity (v_max m/s) and peak acceleration (a_max m/s^2),
-    /// and slows cleanly with Dual-Time Sandevistan (WorldTimeScale)!
+    /// and slows cleanly with Dual-Time Slipstream (WorldTimeScale)!
     /// </summary>
     public sealed class KineticCurvePlatform : MonoBehaviour
     {
