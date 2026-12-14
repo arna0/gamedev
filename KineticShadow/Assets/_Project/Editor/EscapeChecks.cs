@@ -18,7 +18,8 @@ namespace KineticShadow.Escape
 
         public static void Run()
         {
-            EditorSceneManager.OpenScene(EscapeSetup.Scene);
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-applyShowcase")>=0) EscapeSetup.TuneShowcase();
+            else EditorSceneManager.OpenScene(EscapeSetup.Scene);
             SessionState.SetBool(Key,true);
             EditorApplication.EnterPlaymode();
         }
@@ -721,6 +722,7 @@ namespace KineticShadow.Escape
                         for(int wait=0;wait<6;wait++) yield return null;
                         Check(Mathf.Abs(Time.timeScale-.2f)<.001f && pad==g.NextField && !r.Body.simulated,"Field holds energy at 0.2x");
                         Check(pad.FullPreview==(campaign && chapter==0),"Correct trajectory visibility");
+                        if (campaign && sector==0 && g.Relaxed && pad.startPos.x==Course.FurnaceX) Record(g,"furnace-angle");
                         if (campaign && sector==0 && g.Relaxed) Record(g,pad.FullPreview ? "guided-angle" : "vector-angle");
                         float goal=pad.Gap+(campaign && chapter==2 && launches==0 ? 5.5f : 2.5f);
                         float best=45,error=float.MaxValue;
@@ -846,7 +848,7 @@ namespace KineticShadow.Escape
                     if(!g.Won) yield break;
                     continue;
                 }
-                if(g.Won && launches==4 && g.Landings==4 && g.ui.Current==UIManager.Page.Result && !g.Practice && slid && slick && grip && shot && edited
+                if(g.Won && launches==Course.Pads.Length && g.Landings==Course.Pads.Length && g.ui.Current==UIManager.Page.Result && !g.Practice && slid && slick && grip && shot && edited
                     && Mathf.Abs(landedAt-launchAt-prediction)<1.2f)
                     completed++;
                 if(g.Checkpoint>0)

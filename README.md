@@ -6,7 +6,7 @@ Play five story chapters, an uninterrupted 640 m chase, a practice course or a t
 
 **[Launch and controls](KineticShadow/README.md)** · [Jury handout](KineticShadow/Jury.pdf) · [Five-minute live demonstration](KineticShadow/DEMO.md) · [Night Circuit score](KineticShadow/Tools/score.mjs)
 
-The Unity entry is in **KineticShadow**. Open `Assets/_Project/Extraction.unity` in Unity 6000.7.0f1 and press Play. Other top-level prototypes are outside the submission. A packaged player includes a Windows launcher and a local Node server.
+The Unity entry is in **KineticShadow**. Open `Assets/_Project/Extraction.unity` in Unity 6000.7.0f1 and press Play. Other top-level prototypes are outside the submission. For the Windows release, extract the whole ZIP and run `KineticShadow.exe` offline.
 
 ![The Story campaign after the first relay is restored](KineticShadow/Media/Campaign/campaign-saved.jpg)
 
@@ -23,6 +23,12 @@ The Unity entry is in **KineticShadow**. Open `Assets/_Project/Extraction.unity`
 At the field, a fast approach and energy recovered from a drop set the available speed. A steep angle increases airtime. A shallow angle keeps more horizontal speed. Furnace gravity pulls Mara down sooner. The HUD compares predicted and measured distance after landing. Green gives a speed boost on contact and the segmented cyan strip stores a dash.
 
 The interception window also uses physics. The game projects the runner and the incoming threat forward, checks for a collision and estimates how far the runner must move. Dodges still have to clear the path.
+
+## Two jumps to try
+
+In Chapter 1, the 16 m crossing needs a run-up. At 10 m/s on level ground in the Floodline, even the best angle reaches only about 10 m. Chapter 2 and Full Run add the 18 m Furnace link at 218 m. Its gravity rises to 12.26 m/s² when entering from the Floodline. A 16.5 m/s approach at 22° clears the first crossing and falls short here. Try 38° with that same entry speed.
+
+Only Chapter 1 and Practice show the full trajectory and offer H. In later Story chapters and Full Run the short launch vector fades out. The field conserves the available energy at release. Outside the field, the motor, dash, boost pads and drag can change it.
 
 ## Source guide
 

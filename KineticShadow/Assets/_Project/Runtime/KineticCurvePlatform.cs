@@ -56,12 +56,13 @@ namespace KineticShadow.Escape
 
         public void Latch(KineticRunner runner)
         {
+            game.UpdateFieldGravity();
             entry=runner.Body.position;
             CommittedGravity=-Physics2D.gravity.y;
             RecoveredJ=runner.RecoveredJ;
-            EntryJ=.5f*runner.MassKg*runner.Body.linearVelocity.sqrMagnitude;
-            Speed=Mathf.Sqrt(2*(EntryJ+RecoveredJ)/runner.MassKg);
-            SetAngle(FullPreview ? 8 : 30);
+            EntryJ=Course.EntryEnergy(runner.MassKg,runner.Body.linearVelocity);
+            Speed=Course.LaunchSpeed(runner.MassKg,EntryJ,RecoveredJ);
+            SetAngle(startPos.x==Course.FurnaceX ? 22 : FullPreview ? 8 : startPos.x==EscapeGame.LaunchX ? 22 : 30);
         }
 
         public void SetAngle(float degrees)
@@ -82,7 +83,7 @@ namespace KineticShadow.Escape
         public bool ReserveBand => Mathf.Abs(PredictedX-ReserveTarget)<=1.25f;
         public bool Bullseye => Mathf.Abs(PredictedX-Target)<=1.25f;
         public void Skip() { Released = true; }
-        public Vector2 LaunchVelocity => Speed*new Vector2(Mathf.Cos(Angle*Mathf.Deg2Rad),Mathf.Sin(Angle*Mathf.Deg2Rad));
+        public Vector2 LaunchVelocity => Course.Redirect(Speed,Angle);
         public float Range => LaunchVelocity.x*flightTime;
         // Entry can occur a fraction of a step past the marker. Use the world edge.
         public bool ClearsGap => PredictedX>=Landing;

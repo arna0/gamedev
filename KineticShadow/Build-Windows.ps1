@@ -5,19 +5,20 @@ $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $log = Join-Path $PSScriptRoot 'Logs/WindowsBuild.log'
 New-Item -ItemType Directory -Path (Split-Path $log) -Force | Out-Null
-$flags = "-batchmode -quit -projectPath `"$PSScriptRoot`" -buildTarget Win64 -executeMethod WebGLBuild.Windows -logFile `"$log`""
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$player=Join-Path $PSScriptRoot "Builds/Player-$stamp"
+$flags = "-batchmode -quit -projectPath `"$PSScriptRoot`" -buildTarget Win64 -executeMethod WebGLBuild.Windows -windowsFolder Player-$stamp -logFile `"$log`""
 $process = Start-Process -FilePath $Editor -ArgumentList $flags -PassThru -WindowStyle Hidden
 $process.WaitForExit()
-if ($process.ExitCode -ne 0 -or !(Test-Path 'Builds/Windows/KineticShadow.exe') -or
+if ($process.ExitCode -ne 0 -or !(Test-Path "$player/KineticShadow.exe") -or
     !(Select-String -Quiet -SimpleMatch 'Build Finished, Result: Success' -Path $log)) {
     throw "Windows build failed. See $log"
 }
-$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $out = Join-Path $PSScriptRoot "Builds/KineticShadow-Windows-$stamp"
 New-Item -ItemType Directory -Path $out | Out-Null
-Get-ChildItem -LiteralPath 'Builds/Windows' | Where-Object {
+Get-ChildItem -LiteralPath $player | Where-Object {
     $_.Name -notmatch 'DoNotShip|DontShip|BackUpThisFolder|BurstDebugInformation|\.pdb$'
 } | Copy-Item -Destination $out -Recurse
 Copy-Item -LiteralPath 'README.md','DEMO.md','PLAYTEST.md','CREDITS.md','Jury.pdf' -Destination $out
-Compress-Archive -Path "$out/*" -DestinationPath "$out.zip" -CompressionLevel Fastest
+Compress-Archive -Path "$out/*" -DestinationPath "$out.zip" -CompressionLevel Optimal
 Get-FileHash -Algorithm SHA256 -LiteralPath "$out.zip" | Format-List

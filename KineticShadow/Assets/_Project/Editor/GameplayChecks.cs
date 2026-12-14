@@ -178,7 +178,7 @@ namespace KineticShadow.Escape
             g.sector=1;
             g.StartRun(true);
             g.Retry();
-            var near=g.fields[2];
+            var near=g.fields[3];
             var probe=g.runner;
             probe.ReadKeyboard=false;
             probe.Body.position=new Vector2(near.startPos.x,.90f);
@@ -190,6 +190,28 @@ namespace KineticShadow.Escape
             near.SetAngle(38);
             Check(!near.ClearsGap && near.PredictedX<near.Landing,"Same energy falls short at 38 degrees");
             g.ResetStage(false);
+            // Use the identical velocity and angle for both actual flights.
+            g.sector=0;
+            g.StartRun(true);
+            g.Retry();
+            g.runner.ReadKeyboard=false;
+            foreach(bool furnace in new[]{false,true})
+            {
+                var body=g.runner.Body;
+                var field=g.NextField;
+                body.position=new Vector2(field.startPos.x,.905f);
+                body.linearVelocity=Vector2.right*16.5f;
+                g.SelectCurvePlatform(field);
+                field.SetAngle(22);
+                Check(g.Editing && field.ClearsGap!=furnace && Mathf.Abs(field.CommittedGravity-(furnace ? 12.26f : 9.81f))<.01f,
+                    $"Benchmark g={field.CommittedGravity} at 22 deg range={field.Range:F2} gap={field.Gap}");
+                int priorLandings=g.Landings;
+                g.ApplyCurve();
+                for(int j=0;j<300 && g.Playing && g.Landings==priorLandings;j++) yield return null;
+                Check(furnace ? !g.Playing && g.Landings==priorLandings && body.position.y<0 :
+                    g.Landings==priorLandings+1, $"Measured 22 degree flight furnace={furnace} at {body.position}");
+            }
+            g.ResetStage(false);
             for (int sector=0;sector<3;sector++)
             for (int pace=0;pace<2;pace++)
             {
@@ -199,7 +221,7 @@ namespace KineticShadow.Escape
                 g.Retry();
                 var r=g.runner;
                 r.ReadKeyboard=false;
-                for (int i=0;i<4;i++)
+                for (int i=0;i<Course.Pads.Length;i++)
                 {
                     var pad=g.NextField;
                     if (!pad) { Check(false,"Field missing"); break; }

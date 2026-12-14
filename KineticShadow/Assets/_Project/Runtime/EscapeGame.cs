@@ -58,7 +58,7 @@ namespace KineticShadow.Escape
                  1 << Layers.Ground) is Collider2D hit && hit.GetComponent<KineticCurvePlatform>());
         int selectionFrame = -1;
         bool arrowHeldOnEntry;
-        public const float LaunchX = 55f, LandingX = 69f;
+        public const float LaunchX = 55f;
         [System.NonSerialized] public KineticCurvePlatform launcher;
         public float Checkpoint { get; private set; }
         public float RunSeconds { get; private set; }
@@ -199,12 +199,15 @@ namespace KineticShadow.Escape
             BuildStage(true, true);
         }
 
+        // A closer running view makes footwork legible. Pull back continuously
+        // for a ballistic crossing, without changing the action-camera framing.
+        const float RunSize=4.82f;
         float cameraLead;
         void SnapCamera()
         {
             cameraLead=3.4f;
             Vector2 pos = runner.Body.position;
-            view.orthographicSize = 5.6f;
+            view.orthographicSize = RunSize;
             view.transform.position = new Vector3(pos.x + 3.4f, Mathf.Max(1.9f, pos.y + 0.75f), -10f);
         }
 
@@ -238,6 +241,7 @@ namespace KineticShadow.Escape
             runner = Art.Node(stage, "Courier", Checkpoint, 0.94f).gameObject.AddComponent<KineticRunner>();
             runner.Init(this);
             RestoreCourse();
+            UpdateFieldGravity();
             reflex.Reset();
             if (InRoom) { roomMessage=false; RestoreRoom(); }
             director = stage.gameObject.AddComponent<NPCDirector>();
@@ -310,7 +314,7 @@ namespace KineticShadow.Escape
                 Vector2 rp = runner.Body.position;
                 Vector3 gameGoal = new(rp.x + 3.4f, Mathf.Max(1.9f, rp.y + 0.75f), -10f);
                 view.transform.position = Vector3.Lerp(launchCam, gameGoal, u) + fx.Shake;
-                view.orthographicSize = Mathf.Lerp(launchSize, 5.6f, u);
+                view.orthographicSize = Mathf.Lerp(launchSize, RunSize, u);
                 if (t > 0.65f) ui.SetIntroProgress(1f - Mathf.InverseLerp(0.65f, 0.96f, t), 0f);
                 yield return null;
             }
@@ -478,7 +482,7 @@ namespace KineticShadow.Escape
             float safeWidth=view.orthographicSize*view.aspect*.72f;
             next.x=Mathf.Clamp(next.x,p.x-safeWidth,p.x+safeWidth);
             view.transform.position=next+fx.Shake;
-            float targetSize = reflex.Live ? (ReducedFX || Relaxed ? 4.35f : 3.35f) : 5.6f + (Relaxed ? 0 : fx.CameraZoomOffset);
+            float targetSize = reflex.Live ? (ReducedFX || Relaxed ? 4.35f : 3.35f) : (runner.InFlight ? 5.6f : RunSize) + (Relaxed ? 0 : fx.CameraZoomOffset);
             view.orthographicSize = Mathf.Lerp(view.orthographicSize, targetSize, 1f - Mathf.Exp(-(reflex.Live ? 10f : 6f) * RealStep));
         }
 

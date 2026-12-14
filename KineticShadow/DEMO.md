@@ -1,45 +1,27 @@
-# Kinetic Shadow · Five-minute live demonstration
+# Kinetic Shadow | Five-minute live demo
 
-Mara stole a kinetic spine to restore power to the lower city. Her brother Len is keeping a hospital running on its last battery. Five relays separate them.
+Mara has five relays to power before her brother’s hospital loses its last battery. Her stolen suit redirects energy. The player decides where it goes.
 
-| Time | Demonstrate | Explain |
+## Before the clock
+
+Extract the Windows ZIP. Open `KineticShadow.exe` and select Furnace District in Sectors. Keep telemetry on with T. Set Relaxed pace and check the keyboard, projection and audio. Keep `Assets/_Project/Runtime/RunCourse.cs` open in an editor behind the game. Use the same pace throughout.
+
+| Time | Play | Say |
 | --- | --- | --- |
-| 0:00–0:35 | Open Story or replay Borrowed light in Chapters. Let Len speak, then use Enter to skip. | The suit turns movement into electricity. The player has to understand speed and gravity to restore the grid. |
-| 0:35–1:05 | Hold D through each prompt. Slide with S, hold Space for the jump, dash with C. | The first rooftop waits for input. Doubling speed quadruples the kinetic energy available to break glass. |
-| 1:05–2:00 | Compare two angles at fixed joules in Chapter 1. Press Space and compare measured travel. | A faster approach increases range. The field redirects the incoming speed. Watch the change in local gravity across districts. |
-| 2:00–2:45 | Enter Chapter 2 on a fresh profile. Read both momentum values before tapping F. | A counter needs more forward momentum than the threat. When slower, dodge or bank the impulse with G. |
-| 2:45–3:35 | Show the Power Station and express rail. Use an unlocked Chapters menu if needed. | A longer jump can miss the best takeoff point. We changed the express platform approach under weaker gravity after testing it. |
-| 3:35–4:30 | Play through Daybreak. Watch the distance to the blackout shrink when stationary. | The blackout travels at 7.4 m/s. Editing and pausing stop the simulation. A checkpoint restores a 16 m lead. Show the restored city. |
-| 4:30–5:00 | Return to Sectors and offer the keyboard to a judge. | Compare the same launch under different gravity. The suit applies 3.1 times field gravity during a normal jump. Invite a prediction before changing the slider. |
+| 0:00–0:45 | Start Practice in Furnace. Hold D. Slide with S, jump at the lip with Space, break glass with C. At the first launch read the speed and g. Try 22° at roughly 15–16.5 m/s. Repeat with 38° at comparable speed. | “Gravity here is 12.26. The shallow arc that worked back home falls short. I’ll trade horizontal speed for airtime.” |
+| 0:45–1:20 | Open Reflex Training. Hold S on pass one. On pass two point at the two momentum values, then press F. Use G on pass three. | “The close-up gives me time to compare momentum. If I’m slower, a frontal counter knocks me back. I can dodge or store a charge.” |
+| 1:20–2:30 | Return to the Floodline and play Story Chapter 1. Show the 16 m gap and angle control. Mention the full training arc. Recover the first relay. | “Mara needs speed before she leaves the roof. Turning the vector cannot add joules. Her brother Len is waiting for the first relay.” |
+| 2:30–4:40 | Start Full Run. Release near 22° at 16.5 m/s in the Floodline. At 212 m call out the gravity change. Read the 18 m Furnace gap and adjust toward 38° at the same speed. Continue while time allows. | “The field only shows the start of the trajectory. The last three quarters are my prediction. Watch the measured distance after landing.” |
+| 4:40–5:00 | Show a landing report or the result screen. Stop at five minutes even if the chase continues. | “Speed sets the budget. Angle spends it. Gravity determines where I land. Momentum determines whether I can counter.” |
 
-Allow three minutes for questions after the demonstration. Rehearse once on the presentation profile to unlock every chapter. Use a second, fresh profile to demonstrate first-run guidance. If a specific encounter does not appear, use a recorded example or show the source for the contact forecast. The earlier full-course video predates the campaign.
+If a run-up is faster than expected, read the actual values aloud. At high enough speed even 22° can clear. Avoid a dash near the field for this comparison. If stuck, press R for a fresh run-up, or H for a suggested angle in Practice and Chapter 1 only. Exit to the menu with Esc and the menu control.
 
-## Judge questions
+## Three-minute questions
 
-**Where does the game use physics?**
+1. **First minute, energy.** Open `RunCourse.cs` at `LaunchSpeed` and `LaunchField`. The actual speed is √(2 × (entry joules + recovered joules) / mass). Show `KineticRunner.cs` for the roll. It returns 85% of vertical impact energy to motion and banks at most the remaining 15%, capped by the measured drop. Release consumes the bank once. Motors and boost pads do external work.
+2. **Second minute, gravity.** Show `UpdateFieldGravity` and `KineticCurvePlatform.cs` at `flightTime`. For a level crossing, R ≈ v² sin(2θ) / g. The game accounts for the actual launch height and discrete integration. Ordinary parkour uses the suit’s 3.1 multiplier. Ballistic launches use the local field directly.
+3. **Third minute, counter.** Open `ReflexWindow.cs` at `CanCounter`. The game compares opposing horizontal momentum projected toward contact. A tie fails. The close-up changes the decision time. It does not override the threshold.
 
-Show `KineticRunner.cs` for energy recovery, `Breakable.cs` for contact energy, `KineticCurvePlatform.cs` for the fixed-energy launch and `ReflexWindow.cs` for the opposing momenta. The route and scores are in `RunCourse.cs`.
+## Rehearsal notes
 
-**How does sound help the player?**
-
-During an interception, listen for the warning as the beat gets quieter. The music keeps its tempo while the simulation slows. The 32-bar instrumental, *Night Circuit*, was synthesized for this game. Its score and instruments are in `Tools/score.mjs`.
-
-**What is an estimate?**
-
-The launch estimate uses entry height, available energy, district gravity and a 20 ms step. It assumes the player reaches the landing roof without an intervening collision. The interception display estimates the next 0.32 simulated seconds using current relative velocity and gravity. Sudden changes to movement can invalidate that estimate.
-
-**What are the shortcuts?**
-
-H suggests an angle in Chapter 1 and Practice. It cannot add energy. A manual landing on the green strip grants a boost.
-
-**What did the team make?**
-
-Bring the project history, the team's asset credits and dates, and a short explanation of AI assistance. State exactly which assets and mechanics were created during the event.
-
-## Rehearsal
-
-Test the extracted Windows player offline on the presentation laptop and keep the WebGL build as backup. Verify keyboard layout, projection, sound, pause and retry. Keep a local copy of the tested build and source revision. Press P during a run to check average FPS and frame time. Compare the same stretch with Low FX enabled. Reload the player once to confirm that settings persist.
-
-If no close-up occurs during the demo, choose Reflex Training from the main menu. Let the first pass hit to demonstrate automatic retries. Hold S for the next pass. On the last two passes, tap F and then G during the warning. Both paces evaluate momentum when the encounter resolves. Point to the two momentum values and the predicted clearance.
-
-Ask five new players to attempt a run without coaching. Log first hesitation, first death, understanding of the arc, response to the close-up, use of retry and completion. Check whether each person understands the difference between changing the launch curve and pressing F to time a counter.
+Run `.\Verify-Windows.ps1 -Rehearse` after packaging. The two automated tours exercise the play sequence and cue deadlines. They cannot assess spoken delivery or a human player's reaction time. Keep the controller and spoken pitch with one presenter and have a teammate track time if available.

@@ -14,7 +14,7 @@ namespace KineticShadow.Escape
         public float LevelStart => InRoom ? 0 : Story ? Course.Sectors[Level] : 0;
         public float LevelEnd => InRoom ? Room.Length : Story && Level<Last ? Course.Sectors[Level+1] : Course.Finish;
         public float Length => Story ? (Level<Last ? Course.Sectors[Level+1] : Course.Finish)-Course.Sectors[Level]+Room.Length : Course.Finish;
-        public int PadCount => (InRoom && Room.HasField ? 1 : 0) + (Level switch { 0 or 4 => 1, 2 => 2, 1 or 3 => 0, _ => 4 });
+        public int PadCount => (InRoom && Room.HasField ? 1 : 0) + (Level switch { 0 or 1 or 4 => 1, 2 => 2, 3 => 0, _ => Course.Pads.Length });
         public static float RealStep => Time.captureDeltaTime>0 ? Time.captureDeltaTime : Time.unscaledDeltaTime;
         public bool Teaching => !InRoom && Level==0 && Guidance && !skipLessons;
         public bool LessonPaused { get; private set; }

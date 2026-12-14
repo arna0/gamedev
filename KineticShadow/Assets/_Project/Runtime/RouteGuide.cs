@@ -110,6 +110,7 @@ namespace KineticShadow.Escape
             {
                 var field=selectedPlatform;
                 if (!field.IsLauncher) return "Adjust the lift, then press Space to resume";
+                if (InFurnace && !field.FullPreview) return "Furnace gravity bends the flight sooner. Adjust the angle. Space launches.";
                 if (!field.FullPreview) return "Aim with Left / Right. Space launches. R restarts the run-up.";
                 if (!field.ClearsGap) return field.Speed*field.Speed < field.Gap*field.CommittedGravity ?
                     "Too slow. Press R and sprint onto the field" : "Aim nearer 45 degrees for distance. H helps.";

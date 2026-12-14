@@ -314,13 +314,15 @@ namespace KineticShadow.Escape
                     float gap = rIdx switch
                     {
                         0 => 7f,
-                        1 => EscapeGame.LandingX - end,
+                        1 => game.LandingX - end,
                         _ => 4.2f + district * 0.35f
                     };
                     Cable(t, end - 0.3f, -0.45f, gap + 0.6f, 1.15f, 2);
                     if (rIdx == 1)
                     {
-                        WorldMeasureTag(t, end - 1, -0.55f, "LAUNCH", Art.NeonLavender);
+                        WorldMeasureTag(t, end - 3, -.58f, $"RUN UP   /   {game.GapAt(0):0.#} m", Art.NeonLavender);
+                        for(int stripe=0;stripe<9;stripe++)
+                            Rect(t,end-10+stripe,-.16f,.10f+.06f*stripe,.12f,Art.NeonLavender,3,-20);
                         WorldMeasureTag(t, end + gap + 1, -0.55f, "LAND", Art.SafeGreen);
                     }
                     else
@@ -397,7 +399,7 @@ namespace KineticShadow.Escape
             var origin = new Vector2(EscapeGame.LaunchX, -0.16f);
             game.launcher = KineticCurvePlatform.Spawn(game, t, "SPINE LINK", origin,
                 origin + new Vector2(4f, 3f), new Vector2(2.6f, 0.32f), 1.6f, 0.42f, 0.9f);
-            game.launcher.ConfigureLauncher(Course.Gaps[0]);
+            game.launcher.ConfigureLauncher(game.GapAt(0));
             game.fields[0] = game.launcher;
             game.curvePlatforms.Add(game.launcher);
             game.curvePlatforms.Add(KineticCurvePlatform.Spawn(
@@ -443,10 +445,17 @@ namespace KineticShadow.Escape
             {
                 if (field < Course.Pads.Length && (jump == Course.Edges.Length || Course.Pads[field] < Course.Edges[jump]))
                 {
-                    float x = Course.Pads[field], distance = Course.Gaps[field];
+                    float x = Course.Pads[field], distance = game.GapAt(field);
                     Chasm(x+1,distance-1);
                     var origin = new Vector2(x,-.16f);
-                    var pad = KineticCurvePlatform.Spawn(game,t,"SPINE LINK "+(field+1),origin,
+                    bool furnace=x==Course.FurnaceX;
+                    if(furnace)
+                    {
+                        WorldMeasureTag(t,x-3,-.62f,"FURNACE   /   HIGH GRAVITY",Art.Signal);
+                        for(int stripe=0;stripe<13;stripe++)
+                            Rect(t,x-5.8f+.5f*stripe,-.19f,.19f,.26f,Art.Signal,3,-20);
+                    }
+                    var pad = KineticCurvePlatform.Spawn(game,t,furnace ? "FURNACE" : "SPINE LINK "+field,origin,
                         origin+new Vector2(4,3),new Vector2(2.6f,.32f),1.6f,.5f,.82f);
                     game.fields[field] = pad;
                     game.curvePlatforms.Add(pad);
@@ -483,8 +492,7 @@ namespace KineticShadow.Escape
             foreach (float x in Course.Rails)
                 MagneticAcceleratorRail.Spawn(game,t,x,2.65f, x==446 ? 21f : 10f,x==446 ? RailRole.Express : RailRole.Standard);
 
-            // The high line bypasses the service floor and a patrol.
-            Catwalk(t,234,2.38f,7);
+            // Leave the entire Furnace crossing open for ballistic landings.
             // The lower gravity in Civic Heights extends the preceding jump.
             // Leave a second takeoff zone before the express platform.
             if (game.sector==1) Catwalk(t,449,2.35f,9);

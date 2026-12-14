@@ -874,9 +874,10 @@ namespace KineticShadow.Escape
             }
             if (platform.IsLauncher)
             {
-                curveTitle.text=$"GAP {platform.Gap:0} m   /   {platform.Angle:0.0}°";
+                string location=game.InFurnace ? "FURNACE" : "GAP";
+                curveTitle.text=$"{location} {platform.Gap:0.#} m   /   {platform.Angle:0.0}°";
                 curveValues.color=platform.AimColor;
-                curveValues.text=platform.FullPreview ? $"Range {platform.Range:0.0} m    /    Gap {platform.Gap:0} m" :
+                curveValues.text=platform.FullPreview ? $"Range {platform.Range:0.0} m    /    Gap {platform.Gap:0.#} m" :
                     $"v {platform.Speed:0.0} m/s    /    g {platform.CommittedGravity:0.00} m/s²";
                 curveAction.text="Space    /    Launch";
             }

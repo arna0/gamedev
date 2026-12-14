@@ -40,10 +40,10 @@ Use a desktop keyboard and mouse. Choose Story to help Mara restore power to a h
 
 Choose Chapters to replay an unlocked level. The campaign saves the highest unlocked chapter locally. Continue starts that chapter from the beginning. Enter on a successful result advances, and R replays the level. Each district has separate best times. A checkpoint retry within a mission keeps the run clock and score.
 
-Story spans 1,140 m. Each rooftop leads to a relay room with its own checkpoint. Full Run and Practice stay on the original 640 m course.
+Story spans 1,140 m. Each rooftop leads to a relay room with its own checkpoint. Full Run and Practice follow the 640 m rooftop course with five launch fields.
 
 1. **Borrowed light** teaches movement and the launch. Follow the prompts, then cross the 72 m ward corridor.
-2. **The night shift** teaches a counter on a safe roof. In the 92 m switch house, push the pendulum into the switch or slide under it and dash through the glass.
+2. **The night shift** teaches a counter on a safe roof, then introduces the Furnace gravity shift. In the 92 m switch house, push the pendulum into the switch or slide under it and dash through the glass.
 3. **Two live wires** adds a third field in the 104 m river junction. Ride the high cable or break through below.
 4. **Last train** has two rail approaches. Jump for the express line or slide through the 112 m street section.
 5. **Daybreak** ends with a 120 m hospital roof. Outrun the blackout, cross the final gap and power the mast.
@@ -52,14 +52,20 @@ Run into the field with D. Choose an angle with the arrows or slider, then press
 
 The suit can hold one spare dash at a time. The reserve indicator disappears when you use it. The field preview estimates the landing, and the final reward depends on actual contact.
 
+## Two controlled crossings
+
+Run right from the start of the roof. The field at 55 m needs 16 m of range. At 10 m/s, without a banked roll or an elevated takeoff, no angle can reach the next roof in the Floodline. Retry with R and accelerate before the field. At 16.5 m/s, 22° reaches about 19 m.
+
+Chapter 2 and Full Run share the Furnace link at 218 m. As you cross the warning stripes at 212 m the local field takes over at 12.26 m/s². The same 16.5 m/s and 22° now reach about 15 m, short of the 18 m landing. At 38° the range rises to about 21 m. Read the actual entry speed each time. A dash or a recovered roll changes it. After the crossing, the selected district gravity returns.
+
 ## Route and timing
 
 **Practice** keeps the obstacles, removes pursuit and excludes the run from personal records. Settings save pace, hints, rain, camera shake, sound and Low FX on this device. In WebGL keep browser site storage enabled. Low FX uses a gentler close-up, targets 30 fps, disables post-processing, rain and camera shake, and reduces particle effects. Relaxed suppresses camera shake and speed flashes. In Classic, guidance briefly slows the first slide, jump and barrier approach.
 
 | Section | Distance | Look for |
 | --- | --- | --- |
-| Rooftops | 0–145 m | Slide, jump, first glass and the 14 m launch |
-| Ironworks | 145–250 m | Reinforced panes and suspended weights |
+| Rooftops | 0–145 m | Slide, jump, first glass and the 16 m energy check |
+| Ironworks | 145–250 m | 18 m Furnace crossing at 218 m under 12.26 m/s² |
 | Power Station | 250–385 m | Two different gaps. Compare the curves. |
 | Transit | 385–490 m | High rail above the shield patrol |
 | Extraction | 490–640 m | Last launch, pursuit and final glass |
@@ -87,13 +93,13 @@ The source project stores a stereo PCM WAV as `Assets/_Project/Resources/NightCi
 
 ## Build and verify
 
-In Unity Hub install WebGL support for the editor above. Close the project in the editor and leave Hub signed in. In PowerShell from this directory run
+Use Unity 6000.7.0f1 with Windows desktop support. Close the project in the editor and leave Hub signed in. In PowerShell from this directory run
 
 ```powershell
 .\Test-Extraction.ps1 -Native -Soak
 ```
 
-Run `.\Build-Windows.ps1` for the standalone x64 build on a Windows editor with desktop support. It packages under `Builds`.
+Run `.\Build-Windows.ps1` for the standalone x64 build on a Windows editor with desktop support. It packages under `Builds` with Medium managed stripping. Use `.\Verify-Windows.ps1` to extract a new copy and run the standalone tour. Add `-Rehearse` for two timed five-minute runs. Batch checks use isolated progress. For interactive testing, open the extracted executable without arguments.
 
 The test script covers the five story chapters in all three gravity settings. Use `-Native` to stay on Windows. `-Soak` checks both paces and 20 consecutive full courses. Add `-RecordCourse` to capture the first scripted run at 30 frames per second in `Builds/Footage`. The editor mixes the music, wind and actual effect triggers into `mix.wav` alongside the frames. To make an MP4 with FFmpeg, start with an empty footage directory and run the following after recording.
 
