@@ -15,11 +15,18 @@ namespace KineticShadow.Escape
     /// </summary>
     public sealed class KineticRunner : MonoBehaviour
     {
-        public enum Move { Idle, Sprint, Vault, Slide, WallRun, WallKick, Roll, Mantle, Jump, Dash, Stumble }
+        public enum Move { Idle, Sprint, Vault, Slide, WallRun, WallKick, Roll, Mantle, Jump, Dash, Stumble, LedgeHang, WallSlide }
 
         public Rigidbody2D Body { get; private set; }
         public CapsuleCollider2D Hull { get; private set; }
         public Move Motion { get; private set; } = Move.Idle;
+        public int VaultStyle { get; private set; }
+        public Vector2 LedgePoint { get; private set; }
+        public int WallFacing => wallDir;
+        public bool Hanging => Motion == Move.LedgeHang;
+        public bool WallSliding => Motion == Move.WallSlide;
+        public float HangElapsed => Hanging ? Time.time - hangStartedAt : 0f;
+        public float MantleProgress => mantling && mantleDuration > 0f ? Mathf.Clamp01(mantleElapsed / mantleDuration) : Mathf.Clamp01(MoveElapsed / 0.28f);
         public Rigidbody2D Support { get; private set; }
         public bool Grounded { get; private set; }
         public bool Low => Hull && Hull.size.y < 1f;
@@ -53,7 +60,9 @@ namespace KineticShadow.Escape
         int wallDir = 1;
         bool down, jumpHeld;
         float bufferedDashUntil, takeoffEdge, dodgeJumpUntil;
-        bool crossingJump, railKick;
+        bool crossingJump, railKick, ledgeLatchForward, mantling;
+        float ledgeCooldown, hangStartedAt, wallSlideSparkAt, mantleElapsed, mantleDuration, mantleCarryVx;
+        Vector2 mantleStart, mantleApex, mantleEnd;
         public MagneticAcceleratorRail Rail { get; internal set; }
         public bool ReboundQueued { get; private set; }
         public const float Restitution=.82f;
@@ -78,6 +87,7 @@ namespace KineticShadow.Escape
             if (Low) Posture(false);
             ClearBuffer();
             railKick=false;
+            mantling=false;
             InFlight = true;
             ReboundQueued=false;
             ReboundSpeed=0;
@@ -189,6 +199,7 @@ namespace KineticShadow.Escape
         {
             bufferedDashUntil=0;
             railKick=false;
+            mantling=false;
             dashReady = unscaledNow + 0.85f;
             dashUntil = unscaledNow + 0.18f;
             Motion = Move.Dash;
@@ -268,6 +279,17 @@ namespace KineticShadow.Escape
                 game.audioFx.PlayJump();
                 jump=false;
             }
+            // Jump cleanly out of a Grav-Tether swing with a tangential slingshot burst.
+            if (game.Active && !game.reflex.Live && !crouch && jump && !dash &&
+                core && core.Tethered)
+            {
+                ClearBuffer();
+                coyoteUntil=0;
+                core.ReleaseGrapple(true);
+                Perform(Move.Jump,.30f,Vector2.zero,"GRAPPLE LAUNCH");
+                game.audioFx.PlayDash();
+                jump=false;
+            }
             if (InFlight)
             {
                 if (crouch || pressedDown) ReboundQueued=false;
@@ -340,6 +362,8 @@ namespace KineticShadow.Escape
         public void Hurt(float strength)
         {
             if (!game.Active || Time.time < protectUntil || core.Phased) return;
+            if (Hanging || mantling) Body.gravityScale = Gravity;
+            mantling = false;
             protectUntil = Time.time + 0.85f;
             Motion = Move.Stumble;
             moveStartedAt = Time.time;
@@ -423,7 +447,39 @@ namespace KineticShadow.Escape
                 v = Body.linearVelocity;
             }
 
-            if (unscaledNow >= moveUntil)
+            if (core && core.Tethered)
+            {
+                // Active gymnastic swing pumping: horizontal input drives tangential acceleration
+                // perpendicular to the taut grapple cable, while W/S reels the line smoothly.
+                Vector2 toAnchor = core.AnchorPoint - p;
+                float dist = toAnchor.magnitude;
+                if (dist > 0.35f)
+                {
+                    Vector2 ropeDir = toAnchor / dist;
+                    Vector2 tangent = new Vector2(ropeDir.y, -ropeDir.x);
+                    if (tangent.x < 0f) tangent = -tangent;
+                    if (Mathf.Abs(MoveInput) > 0.1f)
+                        Body.AddForce(tangent * (MoveInput * Body.mass * 24f));
+                    core.AdjustCable((jumpHeld ? -1f : (down ? 1f : 0f)) * Time.fixedDeltaTime * 3.8f);
+                }
+                rig.low = rig.rolling = rig.wall = false;
+                rig.airborne = true;
+                return;
+            }
+
+            if (mantling)
+            {
+                TickMantle();
+                return;
+            }
+
+            if (Hanging)
+            {
+                TickLedgeHang(unscaledNow, mask);
+                return;
+            }
+
+            if (unscaledNow >= moveUntil && Motion != Move.LedgeHang)
                 Motion = Mathf.Abs(v.x) > 0.40f ? Move.Sprint : Move.Idle;
 
             if (!wasGrounded) lastFall = Mathf.Max(lastFall, -v.y);
@@ -509,16 +565,22 @@ namespace KineticShadow.Escape
             }
             else if (!Low && !core.Anchored)
             {
-                // Vector Speed Vault
+                // Pro Horizontal Vaults: Kong Vault (two-handed dive-tuck at high speed or jump-vault)
+                // vs Speed Vault (sleek one-handed side-pass at moderate pace).
                 bool canVault = Grounded && shin && !Physics2D.Raycast(foot + Vector2.up * 1.25f, dirVec, 1.18f, mask) && unscaledNow > nextVault;
                 if (canVault && (jumpUntil > unscaledNow || pushingIntoWall))
                 {
+                    bool kong = Mathf.Abs(v.x) >= 8.6f || jumpUntil > unscaledNow;
+                    VaultStyle = kong ? 1 : 0;
                     jumpUntil = 0f;
                     nextVault = unscaledNow + 0.36f;
-                    Perform(Move.Vault, 0.34f, new Vector2(Facing * 3.4f, 9.2f - v.y), "SPEED VAULT");
+                    Perform(Move.Vault, kong ? 0.36f : 0.34f,
+                        new Vector2(Facing * (kong ? 4.6f : 3.5f), (kong ? 9.6f : 9.1f) - v.y),
+                        kong ? "KONG VAULT" : "SPEED VAULT");
+                    if (kong) game.fx.Shockwave(foot + dirVec * 0.65f + Vector2.up * 0.65f, Art.NeonLavender, 2.2f);
                     if (game.audioFx) game.audioFx.PlayDash();
                 }
-                else if (unscaledNow >= wallUntil && (Grounded || unscaledNow < coyoteUntil) && jumpUntil > unscaledNow)
+                else if (unscaledNow >= wallUntil && Motion != Move.WallSlide && (Grounded || unscaledNow < coyoteUntil) && jumpUntil > unscaledNow)
                 {
                     jumpUntil = 0f;
                     coyoteUntil = 0f;
@@ -535,21 +597,68 @@ namespace KineticShadow.Escape
                     Perform(Move.Jump, 0.24f, new Vector2(Facing * rampBoost, takeoff - v.y));
                     if (game.audioFx) game.audioFx.PlayJump();
                 }
+                else if ((unscaledNow < wallUntil || Motion == Move.WallSlide) && jumpUntil > unscaledNow)
+                {
+                    wallUntil = jumpUntil = 0f;
+                    ledgeCooldown = unscaledNow + 0.24f;
+                    Facing = -wallDir;
+                    Perform(Move.WallKick, 0.28f, new Vector2(-wallDir * 10.8f - v.x, 12.6f - v.y), "WALL-KICK");
+                    game.fx.Shockwave(p + Vector2.right * wallDir * 0.35f, Art.NeonPurple, 2.8f);
+                    game.fx.FootContact(p + Vector2.right * wallDir * 0.30f, new Vector2(wallDir * 6f, -3f), 0.7f);
+                    if (game.audioFx) game.audioFx.PlayDash();
+                }
                 else if (chest && head && pushingIntoWall && unscaledNow > nextWall && !core.Tethered)
                 {
                     coyoteUntil = 0f;
                     wallDir = Facing;
                     wallUntil = unscaledNow + 0.56f;
                     nextWall = unscaledNow + 0.88f;
-                    Perform(Move.WallRun, 0.56f, new Vector2(0f, 8.4f - v.y), "WALL-RUN");
+                    Perform(Move.WallRun, 0.56f, new Vector2(0f, 8.6f - v.y), "WALL-RUN");
+                    game.fx.FootContact(p + dirVec * 0.34f, new Vector2(Facing * 4f, 6f), 0.45f);
                 }
-                else if (unscaledNow < wallUntil && jumpUntil > unscaledNow)
+                else if (!Grounded && !down && unscaledNow > ledgeCooldown && unscaledNow > nextVault &&
+                    v.y < 5.2f && (pushingIntoWall || jumpHeld) && TryFindLedge(p, dirVec, mask, out Vector2 corner))
                 {
-                    wallUntil = jumpUntil = 0f;
-                    Facing = -wallDir;
-                    Perform(Move.WallKick, 0.28f, new Vector2(-wallDir * 10.6f - v.x, 12.4f - v.y), "WALL-KICK");
-                    game.fx.Shockwave(p + Vector2.right * wallDir * 0.35f, Art.NeonPurple, 2.8f);
-                    if (game.audioFx) game.audioFx.PlayDash();
+                    LedgePoint = corner;
+                    wallDir = Facing;
+                    bool fastPopUp = pushingIntoWall && (Mathf.Abs(v.x) > 6.5f || unscaledNow < wallUntil) && corner.y <= p.y + 0.48f;
+                    if (fastPopUp)
+                    {
+                        StartMantle(corner, Facing, Mathf.Max(8.4f, Mathf.Abs(v.x) * 0.92f), 0.22f, "POP-UP MANTLE", unscaledNow);
+                        return;
+                    }
+                    else
+                    {
+                        wallUntil = jumpUntil = 0f;
+                        lastFall = 0f;
+                        hangStartedAt = unscaledNow;
+                        ledgeLatchForward = pushingIntoWall;
+                        Motion = Move.LedgeHang;
+                        moveStartedAt = unscaledNow;
+                        moveUntil = unscaledNow + 12f;
+                        Body.position = new Vector2(corner.x - wallDir * 0.34f, corner.y - 0.82f);
+                        Body.linearVelocity = Vector2.zero;
+                        Body.gravityScale = 0f;
+                        AwardFlowTrick("CAT-GRAB", 0.35f);
+                        game.fx.FootContact(corner, new Vector2(wallDir * 4f, -4f), 0.52f);
+                        if (game.audioFx) game.audioFx.PlayLand(0.45f);
+                        rig.low = rig.rolling = false;
+                        rig.wall = rig.airborne = true;
+                        return;
+                    }
+                }
+                else if (!Grounded && !down && chest && head && pushingIntoWall && v.y < -1.1f && unscaledNow >= wallUntil && !core.Tethered)
+                {
+                    wallDir = Facing;
+                    Motion = Move.WallSlide;
+                    moveStartedAt = unscaledNow;
+                    moveUntil = unscaledNow + 0.14f;
+                    if (v.y < -5.2f) Body.linearVelocity = new Vector2(v.x, -5.2f);
+                    if (unscaledNow >= wallSlideSparkAt)
+                    {
+                        wallSlideSparkAt = unscaledNow + 0.14f;
+                        game.fx.Sparks(p + dirVec * 0.32f, Art.NeonLavender, 3);
+                    }
                 }
                 else if (!InFlight && !Grounded && !head && (chest || shin || lip) && pushingIntoWall && unscaledNow > nextVault && v.y < 7.5f)
                 {
@@ -564,7 +673,9 @@ namespace KineticShadow.Escape
                 ? Gravity * 5f
                 : dashing
                     ? 0.20f
-                    : (unscaledNow < wallUntil && chest ? 0.30f : Gravity);
+                    : Motion == Move.WallSlide
+                        ? 0.45f
+                        : (unscaledNow < wallUntil && chest ? 0.30f : Gravity);
 
             bool stopping = Grounded && !Low && Mathf.Abs(MoveInput) < 0.08f && !dashing;
             Hull.sharedMaterial = (Low || !Grounded || dashing || SurfaceMu < 0.1f) ? slideMat : (stopping ? stopMat : gripMat);
@@ -602,8 +713,124 @@ namespace KineticShadow.Escape
 
             rig.low = Low;
             rig.rolling = Motion == Move.Roll;
-            rig.wall = Motion == Move.WallRun || Motion == Move.Mantle;
+            rig.wall = Motion == Move.WallRun || Motion == Move.Mantle || Motion == Move.LedgeHang || Motion == Move.WallSlide;
             rig.airborne = !Grounded;
+        }
+
+        bool TryFindLedge(Vector2 pos, Vector2 dir, int mask, out Vector2 corner)
+        {
+            corner = Vector2.zero;
+            int groundMask = 1 << Layers.Ground;
+            var wallHit = Physics2D.Raycast(pos + Vector2.up * 0.42f, dir, 0.78f, groundMask);
+            if (!wallHit || wallHit.collider.name == "Slide gate")
+                wallHit = Physics2D.Raycast(pos + Vector2.up * 0.12f, dir, 0.78f, groundMask);
+            if (!wallHit || wallHit.collider.name == "Slide gate" || Mathf.Abs(wallHit.normal.x) < 0.65f)
+                return false;
+            Vector2 probeTop = new Vector2(wallHit.point.x + dir.x * 0.18f, pos.y + 1.28f);
+            var topHit = Physics2D.Raycast(probeTop, Vector2.down, 1.56f, groundMask);
+            if (!topHit || topHit.normal.y < 0.75f) return false;
+            float dy = topHit.point.y - pos.y;
+            if (dy < -0.18f || dy > 1.05f) return false;
+            // Ensure standing clearance on top of the ledge so Mara never climbs into a low ceiling.
+            Vector2 standCenter = new Vector2(wallHit.point.x + dir.x * 0.44f, topHit.point.y + 0.96f);
+            if (Physics2D.OverlapBox(standCenter, new Vector2(0.46f, 1.52f), 0f, mask)) return false;
+            corner = new Vector2(wallHit.point.x, topHit.point.y);
+            return true;
+        }
+
+        void TickLedgeHang(float unscaledNow, int mask)
+        {
+            Facing = wallDir;
+            Body.gravityScale = 0f;
+            Body.linearVelocity = Vector2.zero;
+            Body.position = new Vector2(LedgePoint.x - wallDir * 0.34f, LedgePoint.y - 0.82f);
+            float held = unscaledNow - hangStartedAt;
+            bool pushingToward = MoveInput * wallDir > 0.15f;
+            bool pushingAway = MoveInput * wallDir < -0.15f;
+            if (!pushingToward) ledgeLatchForward = false;
+
+            if (down)
+            {
+                ledgeCooldown = unscaledNow + 0.32f;
+                Body.gravityScale = Gravity;
+                Perform(Move.Jump, 0.18f, new Vector2(-wallDir * 1.4f, -1.5f));
+                rig.low = rig.rolling = rig.wall = false;
+                rig.airborne = true;
+                return;
+            }
+
+            if (pushingAway && jumpUntil > unscaledNow)
+            {
+                jumpUntil = 0f;
+                ledgeCooldown = unscaledNow + 0.28f;
+                Body.gravityScale = Gravity;
+                Facing = -wallDir;
+                Perform(Move.WallKick, 0.28f, new Vector2(-wallDir * 11.2f, 12.6f), "CAT-KICK");
+                game.fx.Shockwave(LedgePoint + Vector2.down * 0.45f, Art.NeonPurple, 2.8f);
+                if (game.audioFx) game.audioFx.PlayDash();
+                rig.low = rig.rolling = rig.wall = false;
+                rig.airborne = true;
+                return;
+            }
+
+            bool climbCommand = (jumpUntil > unscaledNow && !pushingAway) ||
+                (pushingToward && held >= (ledgeLatchForward ? 0.12f : 0.18f));
+            if (climbCommand)
+            {
+                StartMantle(LedgePoint, wallDir, 8.2f, 0.26f, "CLIMB-UP", unscaledNow);
+                return;
+            }
+
+            rig.low = rig.rolling = false;
+            rig.wall = rig.airborne = true;
+        }
+
+        void StartMantle(Vector2 corner, int dir, float carrySpeed, float duration, string trick, float unscaledNow)
+        {
+            jumpUntil = 0f;
+            wallUntil = 0f;
+            lastFall = 0f;
+            nextVault = unscaledNow + duration + 0.16f;
+            ledgeCooldown = unscaledNow + duration + 0.16f;
+            mantling = true;
+            mantleElapsed = 0f;
+            mantleDuration = duration;
+            mantleCarryVx = dir * carrySpeed;
+            mantleStart = Body.position;
+            mantleApex = new Vector2(corner.x - dir * 0.32f, corner.y + 0.94f);
+            mantleEnd = new Vector2(corner.x + dir * 0.44f, corner.y + 0.93f);
+            Body.gravityScale = 0f;
+            Body.linearVelocity = Vector2.zero;
+            Perform(Move.Mantle, duration, Vector2.zero, trick);
+            game.fx.FootContact(corner, new Vector2(dir * 3f, 4f), 0.55f);
+            if (game.audioFx) game.audioFx.PlayJump();
+            rig.low = rig.rolling = false;
+            rig.wall = rig.airborne = true;
+        }
+
+        void TickMantle()
+        {
+            mantleElapsed += Time.fixedDeltaTime;
+            float u = Mathf.Clamp01(mantleElapsed / mantleDuration);
+            // Smooth 2-stage traceur climb: rise vertically clear of the corner, then press onto the deck.
+            float s = Mathf.SmoothStep(0f, 1f, u);
+            float inv = 1f - s;
+            Vector2 pos = inv * inv * mantleStart + 2f * inv * s * mantleApex + s * s * mantleEnd;
+            Body.gravityScale = 0f;
+            Body.linearVelocity = Vector2.zero;
+            Body.position = pos;
+            rig.low = rig.rolling = false;
+            rig.wall = true;
+            rig.airborne = u < 0.85f;
+            if (u >= 1f)
+            {
+                mantling = false;
+                Body.gravityScale = Gravity;
+                Body.linearVelocity = new Vector2(mantleCarryVx, 0f);
+                Grounded = true;
+                Motion = Move.Sprint;
+                rig.wall = rig.airborne = false;
+            }
         }
 
         void OnCollisionEnter2D(Collision2D hit)

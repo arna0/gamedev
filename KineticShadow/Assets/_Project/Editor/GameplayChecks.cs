@@ -117,6 +117,82 @@ namespace KineticShadow.Escape
             }
             Check(rode && kicked && g.Distance>=185 && clearance>0 && !float.IsInfinity(clearance) &&
                 pane && pane.gameObject.activeInHierarchy,$"Rail kick cleared intact Ironworks glass by {clearance:F2} m at {r.Body.position}");
+
+            // Pro Parkour checks: Kong Vault, Cat-Hang Ledge Grab -> Climb-Up Mantle,
+            // and Grav-Tether swing pump -> jump-release slingshot.
+            yield return PracticeRoof(g);
+            r=g.runner;
+            var block=Art.Node(g.stage,"KongBox",8,.45f).gameObject;
+            block.layer=Layers.Ground;
+            block.AddComponent<BoxCollider2D>().size=new Vector2(1.1f,.9f);
+            r.Body.position=new Vector2(4.2f,.91f);
+            r.Body.linearVelocity=Vector2.right*10.2f;
+            bool kongDone=false;
+            int kongFrames=0;
+            for(int i=0;i<48;i++)
+            {
+                r.ReadMovement(1,false,false,false,false,false);
+                if(r.Motion==KineticRunner.Move.Vault && r.VaultStyle==1)
+                {
+                    kongDone=true;
+                    if(++kongFrames==6) Record(g,"kong-vault");
+                }
+                yield return null;
+            }
+            Check(kongDone && r.Body.position.x>8.4f,"Kong vault clears low obstacle at sprint speed");
+
+            yield return PracticeRoof(g);
+            r=g.runner;
+            var ledge=Art.Node(g.stage,"LedgeTest",8.4f,1.65f).gameObject;
+            ledge.layer=Layers.Ground;
+            ledge.AddComponent<BoxCollider2D>().size=new Vector2(2.6f,3.3f);
+            r.Body.position=new Vector2(6.55f,2.65f);
+            r.Body.linearVelocity=new Vector2(3.6f,0.6f);
+            bool grabbed=false, climbed=false, reachedTop=false;
+            for(int i=0;i<72;i++)
+            {
+                if(!grabbed)
+                {
+                    r.ReadMovement(1,false,false,false,false,true);
+                    if(r.Hanging)
+                    {
+                        grabbed=true;
+                        r.ReadMovement(0,false,false,false,false,false);
+                        yield return null;
+                        Record(g,"cat-grab");
+                    }
+                }
+                else if(!climbed)
+                {
+                    r.ReadMovement(1,true,false,false,false,true);
+                    if(r.Motion==KineticRunner.Move.Mantle) climbed=true;
+                }
+                else
+                {
+                    r.ReadMovement(0,false,false,false,false,false);
+                    if(r.Body.position.y>4.0f && r.Grounded) reachedTop=true;
+                }
+                yield return null;
+            }
+            Check(grabbed && climbed && reachedTop,"Cat-grab hangs on ledge corner and climbs up on command");
+
+            yield return PracticeRoof(g);
+            r=g.runner;
+            r.Body.position=new Vector2(10,2.4f);
+            r.Body.linearVelocity=new Vector2(6.5f,1.2f);
+            r.core.Tick(6);
+            bool hooked=r.core.Trigger(4) && r.core.Tethered;
+            for(int i=0;i<16;i++)
+            {
+                r.ReadMovement(1,false,false,false,false,false);
+                if(i==8 && hooked) Record(g,"grapple-swing");
+                yield return null;
+            }
+            r.ReadMovement(1,true,false,false,false,true);
+            yield return null;
+            Check(hooked && !r.core.Tethered && r.Body.linearVelocity.x>6f && r.Body.linearVelocity.y>5f,
+                "Grapple swing releases cleanly into tangential slingshot");
+
             g.ResetStage(false);
         }
 

@@ -124,6 +124,10 @@ namespace KineticShadow.Escape
         // Ground height of pelvis matching the 1.80m collider so boots touch the wet rooftop cleanly!
         const float StandPelvisY = -0.02f;
 
+        public Vector2 GrappleHandPosition => elbowR
+            ? (Vector2)elbowR.TransformPoint(new Vector3(0.01f, -0.28f, 0f))
+            : (Vector2)transform.position;
+
 #if UNITY_EDITOR
         public Transform PlantedAnkle => !plantedSupport || footSide<0 || footSide!=lastStrideHalf || strideBlend<.99f ||
             Mathf.Repeat(gaitPhase,.5f)>ContactEnd ? null : lastStrideHalf==0 ? ankleL : ankleR;
@@ -751,20 +755,45 @@ namespace KineticShadow.Escape
             (p.elbowL,p.elbowR)=(p.elbowR,p.elbowL);
         }
 
-        static Pose EvalVaultPose(float u)
+        static Pose EvalVaultPose(float u, int style)
         {
-            // Lead hand reaches before the hip crosses the vent. The trailing
-            // knee comes through last instead of both thighs moving in parallel.
-            float clear=Mathf.Sin(Mathf.PI*u);
-            float pass=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.07f,.75f,u));
-            float exit=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.48f,1,u));
+            if (style == 1)
+            {
+                // Kong (Monkey) Vault: horizontal dive with double-palm slap,
+                // explosive push-off as both knees tuck tightly through the arms,
+                // then whip legs forward into sprint stride.
+                float dive = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0f, .28f, u));
+                float tuck = Mathf.Sin(Mathf.PI * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.18f, .78f, u)));
+                float exit = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.60f, 1f, u));
+                return new Pose {
+                    pelvisX = .11f * tuck,
+                    pelvisY = -.06f + .26f * tuck - .04f * exit,
+                    spineAngle = -34f - 44f * dive + 52f * exit,
+                    headAngle = 24f + 34f * dive - 34f * exit,
+                    thighL = -46f * dive + 150f * tuck - 66f * exit,
+                    kneeL = -22f - 106f * tuck + 62f * exit,
+                    footL = -18f + 36f * tuck - 10f * exit,
+                    thighR = -38f * dive + 152f * tuck - 34f * exit,
+                    kneeR = -26f - 102f * tuck + 78f * exit,
+                    footR = -14f + 32f * tuck - 14f * exit,
+                    armL = 98f * dive - 138f * tuck + 74f * exit,
+                    elbowL = 18f + 22f * tuck + 44f * exit,
+                    armR = 94f * dive - 132f * tuck + 48f * exit,
+                    elbowR = 20f + 24f * tuck + 52f * exit
+                };
+            }
+            // Speed Vault: lead hand plants on the obstacle while the off-arm
+            // sweeps up for balance and legs scissor cleanly through to stride.
+            float clear = Mathf.Sin(Mathf.PI * u);
+            float pass = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.07f, .75f, u));
+            float exitS = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.48f, 1f, u));
             return new Pose {
-                pelvisX=.08f*clear, pelvisY=-.09f+.19f*clear,
-                spineAngle=-52-22*clear+29*exit, headAngle=35+23*clear-20*exit,
-                thighL=-13-24*clear+116*exit, kneeL=-28-78*clear-50*exit, footL=12+36*clear-41*exit,
-                thighR=65+58*clear-67*exit, kneeR=-94-35*clear+36*exit, footR=11,
-                armL=86-94*pass+12*exit, elbowL=20+24*clear,
-                armR=-33+115*pass, elbowR=38-26*clear+35*exit
+                pelvisX = .09f * clear, pelvisY = -.08f + .21f * clear,
+                spineAngle = -54f - 22f * clear + 31f * exitS, headAngle = 36f + 22f * clear - 20f * exitS,
+                thighL = -16f - 26f * clear + 120f * exitS, kneeL = -28f - 82f * clear - 46f * exitS, footL = 12f + 36f * clear - 41f * exitS,
+                thighR = 68f + 56f * clear - 66f * exitS, kneeR = -96f - 34f * clear + 38f * exitS, footR = 11f,
+                armL = 90f - 102f * pass + 16f * exitS, elbowL = 18f + 24f * clear,
+                armR = -36f + 122f * pass, elbowR = 38f - 24f * clear + 36f * exitS
             };
         }
 
@@ -858,46 +887,141 @@ namespace KineticShadow.Escape
 
         static Pose EvalWallRunPose(float t)
         {
-            float step = Mathf.Sin(t * 16f);
+            // Vertical pop-up wall-run: rapid high-knee wall plants with the
+            // lead arm reaching up toward the lip and off-arm pumping down.
+            float step = Mathf.Sin(t * 17f);
+            float liftL = Mathf.Max(0f, step);
+            float liftR = Mathf.Max(0f, -step);
             return new Pose
             {
-                pelvisX = -0.10f,
-                pelvisY = StandPelvisY + 0.05f,
-                spineAngle = -28f,
-                headAngle = 20f,
-                thighL = 38f + step * 34f, kneeL = -78f - Mathf.Max(0f, step) * 28f, footL = 18f,
-                thighR = 38f - step * 34f, kneeR = -78f - Mathf.Max(0f, -step) * 28f, footR = 18f,
-                armL = 115f - step * 26f, elbowL = 42f,
-                armR = 115f + step * 26f, elbowR = 42f
+                pelvisX = -0.09f,
+                pelvisY = StandPelvisY + 0.06f + Mathf.Abs(step) * 0.03f,
+                spineAngle = -24f - Mathf.Abs(step) * 4f,
+                headAngle = 22f,
+                thighL = 52f + step * 34f, kneeL = -72f - liftL * 40f, footL = 22f - liftL * 14f,
+                thighR = 52f - step * 34f, kneeR = -72f - liftR * 40f, footR = 22f - liftR * 14f,
+                armL = 138f - step * 32f, elbowL = 34f + liftR * 28f,
+                armR = 88f + step * 52f, elbowR = 52f + liftL * 24f
+            };
+        }
+
+        static Pose EvalWallSlidePose(float t)
+        {
+            // Controlled tactical wall descent: lead palm and staggered boots
+            // brace friction against the wall while head tracks the kick-off line.
+            float vib = Mathf.Sin(t * 22f) * 1.5f;
+            return new Pose
+            {
+                pelvisX = -0.07f,
+                pelvisY = StandPelvisY - 0.06f,
+                spineAngle = 8f + vib * 0.4f,
+                headAngle = -14f,
+                thighL = 24f, kneeL = -56f, footL = 26f,
+                thighR = 64f, kneeR = -98f, footR = 28f,
+                armL = -34f + vib, elbowL = 54f,
+                armR = 104f - vib, elbowR = 40f
+            };
+        }
+
+        static Pose EvalLedgeHangPose(float t, float held)
+        {
+            // True parkour Cat-Hang (Arm-Jump): both gauntlets locked on the
+            // ledge lip with catch-impact absorption and boots braced against the wall.
+            float catchDip = Mathf.Exp(-held * 14f);
+            float sway = Mathf.Sin(t * 2.6f);
+            return new Pose
+            {
+                pelvisX = -0.04f + 0.014f * sway,
+                pelvisY = -0.08f - 0.08f * catchDip + 0.012f * sway,
+                spineAngle = -4f + 6f * catchDip + 1.4f * sway,
+                headAngle = 14f - 6f * catchDip,
+                thighL = 28f + 8f * catchDip + 2f * sway, kneeL = -58f - 10f * catchDip, footL = 24f,
+                thighR = 78f + 10f * catchDip - 2f * sway, kneeR = -104f - 8f * catchDip, footR = 22f,
+                armL = 152f - 6f * catchDip, elbowL = 22f + 16f * catchDip,
+                armR = 144f - 6f * catchDip, elbowR = 26f + 14f * catchDip
             };
         }
 
         static Pose EvalWallKickPose(float u)
         {
+            // 2-stage Tic-Tac push-off: split-second wall-plant recoil into
+            // explosive straight-leg extension and forward lead-knee drive.
+            float coil = Mathf.Clamp01(1f - u / 0.20f);
+            float launch = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.14f, 0.85f, u));
             return new Pose
             {
-                pelvisY = StandPelvisY + 0.08f,
-                spineAngle = Mathf.Lerp(18f, -24f, u),
-                headAngle = 10f,
-                thighL = Mathf.Lerp(-52f, 24f, u), kneeL = Mathf.Lerp(-16f, -72f, u), footL = -24f,
-                thighR = Mathf.Lerp(64f, 48f, u), kneeR = Mathf.Lerp(-92f, -44f, u), footR = 16f,
-                armL = Mathf.Lerp(-44f, 64f, u), elbowL = 45f,
-                armR = Mathf.Lerp(78f, -22f, u), elbowR = 54f
+                pelvisY = StandPelvisY + 0.09f - 0.08f * coil,
+                spineAngle = Mathf.Lerp(20f, -26f, launch),
+                headAngle = Mathf.Lerp(-8f, 18f, launch),
+                thighL = Mathf.Lerp(-12f, -54f, launch) + 46f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.65f, 1f, u)),
+                kneeL = Mathf.Lerp(-76f, -14f, launch) - 42f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.65f, 1f, u)),
+                footL = Mathf.Lerp(18f, -28f, launch),
+                thighR = Mathf.Lerp(32f, 88f, launch),
+                kneeR = Mathf.Lerp(-88f, -96f, launch) + 46f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.7f, 1f, u)),
+                footR = 12f,
+                armL = Mathf.Lerp(-38f, 68f, launch), elbowL = Mathf.Lerp(64f, 44f, launch),
+                armR = Mathf.Lerp(78f, -34f, launch), elbowR = Mathf.Lerp(72f, 48f, launch)
             };
         }
 
         static Pose EvalMantlePose(float u)
         {
+            // Authentic 3-phase traceur Climb-Up:
+            // 1) Explosive pull & wall knee-drive -> 2) Straight-arm top-out dip -> 3) Sprint step-out.
+            float pull = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.42f, u));
+            float topOut = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.36f, 0.76f, u));
+            float stepOut = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.70f, 1f, u));
             return new Pose
             {
-                pelvisY = Mathf.Lerp(-0.34f, StandPelvisY + 0.05f, u),
-                spineAngle = Mathf.Lerp(-16f, -34f, Mathf.Sin(u * Mathf.PI)),
-                headAngle = 22f,
-                thighL = Mathf.Lerp(-14f, 28f, u), kneeL = Mathf.Lerp(-48f, -68f, u), footL = 10f,
-                thighR = Mathf.Lerp(16f, 84f, Mathf.Sin(u * Mathf.PI * 0.85f)), kneeR = -96f, footR = 18f,
-                armL = Mathf.Lerp(158f, 24f, u), elbowL = Mathf.Lerp(22f, 78f, Mathf.Sin(u * Mathf.PI)),
-                armR = Mathf.Lerp(152f, 34f, u), elbowR = Mathf.Lerp(26f, 84f, Mathf.Sin(u * Mathf.PI))
+                pelvisX = 0.06f * topOut,
+                pelvisY = Mathf.Lerp(-0.30f, StandPelvisY + 0.08f, pull * 0.55f + topOut * 0.45f) - 0.06f * stepOut,
+                spineAngle = -14f - 34f * pull + 14f * topOut + 10f * stepOut,
+                headAngle = 16f + 20f * pull - 12f * topOut,
+                thighL = -18f - 16f * pull + 48f * topOut + 32f * stepOut,
+                kneeL = -52f - 24f * pull - 20f * topOut + 32f * stepOut,
+                footL = 16f - 10f * stepOut,
+                thighR = 32f + 68f * pull - 36f * topOut - 22f * stepOut,
+                kneeR = -88f - 22f * pull + 46f * topOut + 24f * stepOut,
+                footR = 14f,
+                armL = Mathf.Lerp(160f, 44f, pull) - 66f * topOut + 64f * stepOut,
+                elbowL = 22f + 86f * pull - 78f * topOut + 58f * stepOut,
+                armR = Mathf.Lerp(154f, 48f, pull) - 68f * topOut + 26f * stepOut,
+                elbowR = 26f + 82f * pull - 76f * topOut + 66f * stepOut
             };
+        }
+
+        Pose EvalSwingPose(Vector2 anchor, Vector2 pos, Vector2 vel, int dirSign)
+        {
+            // Hand-locked Grav-Tether pendulum swing: lead gauntlet aims directly
+            // along the taut cable while legs whip organically with tangential momentum.
+            Vector2 shoulderEst = pos + new Vector2(dirSign * 0.05f, 0.46f);
+            Vector2 toAnchor = anchor - shoulderEst;
+            float dx = toAnchor.x * dirSign;
+            float dy = toAnchor.y;
+            float ropeFromUp = Mathf.Atan2(dx, Mathf.Max(0.15f, dy)) * Mathf.Rad2Deg;
+            float forwardV = vel.x * dirSign;
+            float pitch = Mathf.Clamp(forwardV * 2.0f - ropeFromUp * 0.42f, -44f, 44f);
+            float legWhip = Mathf.Clamp(vel.y * 2.8f + forwardV * 1.5f, -38f, 48f);
+
+            var p = new Pose
+            {
+                pelvisY = StandPelvisY + 0.04f,
+                pelvisRot = pitch * 0.48f,
+                spineAngle = -14f + pitch * 0.34f,
+                headAngle = 14f - pitch * 0.28f,
+                thighL = -18f + legWhip * 0.72f,
+                kneeL = -34f - Mathf.Max(0f, legWhip) * 0.9f,
+                footL = -16f,
+                thighR = 22f + legWhip * 0.88f,
+                kneeR = -68f - Mathf.Max(0f, legWhip) * 0.75f,
+                footR = -10f,
+                armL = -42f - pitch * 0.35f,
+                elbowL = 38f,
+                elbowR = 10f
+            };
+            float aimFromDown = Mathf.Atan2(dx, -dy) * Mathf.Rad2Deg;
+            p.armR = aimFromDown - p.pelvisRot - p.spineAngle - p.elbowR * 0.5f;
+            return p;
         }
 
         static Pose EvalDashPose(float u)
@@ -1092,6 +1216,9 @@ namespace KineticShadow.Escape
             bool isVaulting = runner && motion == KineticRunner.Move.Vault;
             bool isMantling = runner && motion == KineticRunner.Move.Mantle;
             bool isWallKick = runner && motion == KineticRunner.Move.WallKick;
+            bool isHanging = runner && motion == KineticRunner.Move.LedgeHang;
+            bool isWallSliding = runner && motion == KineticRunner.Move.WallSlide;
+            bool isSwinging = runner && runner.core && runner.core.Tethered;
             bool isSliding = (runner && motion == KineticRunner.Move.Slide) || (low && smoothVx > 2.2f);
             bool braking = runner && !airborne && !low && (Mathf.Abs(runner.MoveInput)<.08f || forward<-.2f) && smoothVx>2.1f;
             bool hideWeapon = false;
@@ -1144,10 +1271,13 @@ namespace KineticShadow.Escape
             }
             else if (attacking && strike > 0) { target = EvalMeleePose(strike, comboStep, actionTime / 0.32f); blendRate = 32f; hideWeapon = true; }
             else if (isDashing) { target = EvalDashPose(Mathf.Clamp01(runner.MoveElapsed/.22f)); blendRate = 44f; hideWeapon = true; }
-            else if (isVaulting) { target = EvalVaultPose(Mathf.Clamp01(runner.MoveElapsed / 0.34f)); blendRate = 30f; hideWeapon = true; }
-            else if (isMantling) { target = EvalMantlePose(Mathf.Clamp01(runner.MoveElapsed / 0.34f)); blendRate = 28f; hideWeapon = true; }
-            else if (isWallKick) { target = EvalWallKickPose(Mathf.Clamp01(runner.MoveElapsed / 0.28f)); blendRate = 30f; hideWeapon = true; }
-            else if (wall) { target = EvalWallRunPose(idleTime); blendRate = 24f; hideWeapon = true; }
+            else if (isSwinging) { target = EvalSwingPose(runner.core.AnchorPoint, body.position, body.linearVelocity, dirSign); blendRate = 28f; hideWeapon = true; }
+            else if (isHanging) { target = EvalLedgeHangPose(idleTime, runner.HangElapsed); blendRate = 30f; hideWeapon = true; }
+            else if (isVaulting) { target = EvalVaultPose(Mathf.Clamp01(runner.MoveElapsed / (runner.VaultStyle == 1 ? 0.36f : 0.34f)), runner.VaultStyle); blendRate = 32f; hideWeapon = true; }
+            else if (isMantling) { target = EvalMantlePose(runner.MantleProgress); blendRate = 34f; hideWeapon = true; }
+            else if (isWallKick) { target = EvalWallKickPose(Mathf.Clamp01(runner.MoveElapsed / 0.28f)); blendRate = 34f; hideWeapon = true; }
+            else if (isWallSliding) { target = EvalWallSlidePose(idleTime); blendRate = 26f; hideWeapon = true; }
+            else if (wall) { target = EvalWallRunPose(idleTime); blendRate = 26f; hideWeapon = true; }
             else if (runner && runner.IntroCrouching) { target = EvalCrouchPose(idleTime); stance=true; blendRate = 18f; }
             else if (isSliding)
             {
@@ -1193,6 +1323,21 @@ namespace KineticShadow.Escape
                         target.kneeL=-85;
                         target.thighR=58;
                         target.kneeR=-88;
+                    }
+                    if (!runner.InFlight && rawVy < 4.5f)
+                    {
+                        // Subtle traceur ledge-reach anticipation when flying toward a grabbable corner.
+                        Vector2 dir = Vector2.right * dirSign;
+                        var edgeWall = Physics2D.Raycast(body.position + Vector2.up * 0.36f, dir, 1.55f, 1 << Layers.Ground);
+                        if (edgeWall && edgeWall.collider.name != "Slide gate" &&
+                            !Physics2D.Raycast(body.position + Vector2.up * 1.15f, dir, edgeWall.distance + 0.3f, 1 << Layers.Ground))
+                        {
+                            float reach = Mathf.InverseLerp(1.55f, 0.52f, edgeWall.distance);
+                            target.armR = Mathf.LerpAngle(target.armR, 142f, reach * 0.8f);
+                            target.elbowR = Mathf.Lerp(target.elbowR, 28f, reach * 0.8f);
+                            target.armL = Mathf.LerpAngle(target.armL, 126f, reach * 0.65f);
+                            target.elbowL = Mathf.Lerp(target.elbowL, 38f, reach * 0.65f);
+                        }
                     }
                     if(leftLeads) ExchangeSides(ref target);
                 }
@@ -1348,7 +1493,7 @@ namespace KineticShadow.Escape
             }
 
             if(!game.reflex.Live && !game.ReducedFX) TickSandevistanGhosts(udt, inSandy);
-            bool spawnGhost = !settling && (inSandy || isDashing || isVaulting || isWallKick || smoothVx > 17f);
+            bool spawnGhost = !settling && (inSandy || isDashing || isVaulting || isWallKick || isMantling || (isSwinging && smoothVx > 10f) || smoothVx > 17f);
             ghostTimer -= udt;
             if (spawnGhost && !game.ReducedFX && !game.reflex.Live && ghostTimer <= 0f)
             {

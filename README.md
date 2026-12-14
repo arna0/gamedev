@@ -18,6 +18,7 @@ The Unity entry is in **KineticShadow**. Open `Assets/_Project/Extraction.unity`
 - In a close-up compare your forward momentum with the incoming value. Tap **F** to counter when yours is higher. A weaker counter knocks you back. Duck, jump, or press **G** to store a bolt when your reserve is empty.
 - Press **R** to retry from a checkpoint. **Esc** pauses and **T** toggles the default physics readings.
 - On the way down from a launch, tap **Space** again for a rebound or hold **S** for a roll. On a rail, tap **Space** to trade speed for height.
+- Parkour grabbing & vaults: catch ledges mid-air into a **Cat-Hang** (**Space / W / D** to climb up, **A + Space** to cat-kick off, **S** to drop), chain fast **Kong Vaults** over low obstacles at sprint speed, **Wall-Run / Wall-Slide** into **Wall-Kicks**, and pump **Grav-Tether** swings with **A / D** before tapping **Space** for a slingshot launch.
 - **P** pauses the chapter films. **Space** advances a line and **Enter** skips the film.
 
 ## Five chapters, five decisions

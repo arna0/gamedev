@@ -63,6 +63,34 @@ namespace KineticShadow.Escape
         public bool Siphoning { get; private set; }
         public bool Anchored { get; private set; }
         public bool Tethered => joint && joint.enabled;
+        public Vector2 AnchorPoint => Tethered ? joint.connectedAnchor : Vector2.zero;
+
+        public void AdjustCable(float delta)
+        {
+            if (!Tethered || Mathf.Abs(delta) < 0.0001f) return;
+            joint.distance = Mathf.Clamp(joint.distance + delta, 1.8f, 12.5f);
+        }
+
+        public void ReleaseGrapple(bool slingshot)
+        {
+            if (!Tethered) return;
+            Vector2 v = runner.Body.linearVelocity;
+            Vector2 anchor = joint.connectedAnchor;
+            End(4);
+            if (slingshot)
+            {
+                Vector2 radial = (runner.Body.position - anchor).normalized;
+                Vector2 tangent = new Vector2(-radial.y, radial.x);
+                if (tangent.x * runner.Facing < 0f) tangent = -tangent;
+                float speed = Mathf.Max(v.magnitude, 11.5f);
+                Vector2 launch = tangent * Mathf.Min(16.5f, speed * 1.18f) + Vector2.up * 4.4f;
+                if (launch.x * runner.Facing < 5.5f) launch.x = runner.Facing * Mathf.Max(7.2f, Mathf.Abs(v.x));
+                launch.y = Mathf.Clamp(launch.y, 7.5f, 13.8f);
+                runner.Body.linearVelocity = launch;
+                runner.game.fx.Shockwave(runner.Body.position, Art.NeonLavender, 3.0f);
+                runner.rig.SpawnSpriteGhost(Art.NeonPurple, 0.9f);
+            }
+        }
 
         KineticRunner runner;
         SpringJoint2D joint;
@@ -145,7 +173,8 @@ namespace KineticShadow.Escape
             aura.enabled = Siphoning || Phased || Live(0);
             if (Tethered)
             {
-                cable.SetPosition(0, transform.position);
+                Vector2 hand = runner && runner.rig ? runner.rig.GrappleHandPosition : (Vector2)transform.position;
+                cable.SetPosition(0, hand);
                 cable.SetPosition(1, joint.connectedAnchor);
             }
         }
