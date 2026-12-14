@@ -53,7 +53,11 @@ namespace KineticShadow.Escape
         int wallDir = 1;
         bool down, jumpHeld;
         float bufferedDashUntil, takeoffEdge, dodgeJumpUntil;
-        bool crossingJump;
+        bool crossingJump, railKick;
+        public MagneticAcceleratorRail Rail { get; internal set; }
+        public bool ReboundQueued { get; private set; }
+        public const float Restitution=.82f;
+        public float ReboundSpeed { get; private set; }
         public bool JumpQueued => takeoffEdge>0;
         PhysicsMaterial2D slideMat, gripMat, stopMat;
         public const float Gravity = 3.1f;
@@ -73,7 +77,10 @@ namespace KineticShadow.Escape
         {
             if (Low) Posture(false);
             ClearBuffer();
+            railKick=false;
             InFlight = true;
+            ReboundQueued=false;
+            ReboundSpeed=0;
             lastFall = wallUntil = dashUntil = jumpUntil = coyoteUntil = 0;
             rig.TakeOff(.5f*MassKg*velocity.sqrMagnitude);
             RecoveredJ=0;
@@ -181,6 +188,7 @@ namespace KineticShadow.Escape
         void TriggerDash(float unscaledNow)
         {
             bufferedDashUntil=0;
+            railKick=false;
             dashReady = unscaledNow + 0.85f;
             dashUntil = unscaledNow + 0.18f;
             Motion = Move.Dash;
@@ -204,7 +212,6 @@ namespace KineticShadow.Escape
             }
             if (game.audioFx) game.audioFx.PlayDash();
             game.fx.Shockwave(Body.position, Art.NeonPurple, 3.6f);
-            game.fx.Sparks(Body.position, Art.NeonLavender, 16);
             game.fx.Impact(Body.position, 8f, new Vector2(Facing, 0f));
         }
 
@@ -249,6 +256,29 @@ namespace KineticShadow.Escape
                 if (jump && game.Relaxed && game.reflex.CanLeap) dodgeJumpUntil=Time.time+.3f;
             }
             crouch|=game.reflex.HoldingLow;
+            // Use a fresh press, never the held jump that got us onto this rail.
+            if (game.Active && !game.reflex.Live && !crouch && jump && !dash &&
+                Rail && Rail.TryRelease(this))
+            {
+                ClearBuffer();
+                coyoteUntil=0;
+                crossingJump=true;
+                railKick=true;
+                Perform(Move.Jump,.28f,Vector2.zero,"RAIL KICK");
+                game.audioFx.PlayJump();
+                jump=false;
+            }
+            if (InFlight)
+            {
+                if (crouch || pressedDown) ReboundQueued=false;
+                else if (jump && game.Active && Body.linearVelocity.y<0 && !core.Anchored)
+                {
+                    ReboundQueued=true;
+                    rollUntil=0;
+                }
+                // Do not buffer a second ordinary jump across a ballistic landing.
+                jump=false;
+            }
             if (!game.reflex.Live && game.CalmRun && h>0 && !crouch && Grounded && jump && !InFlight)
             {
                 float edge=game.NextJumpEdge(Body.position.x);
@@ -338,6 +368,9 @@ namespace KineticShadow.Escape
             var floor = Physics2D.CapsuleCast(p + Hull.offset, Hull.size * 0.97f, CapsuleDirection2D.Vertical, 0, Vector2.down, 0.13f, mask);
             Grounded = floor && floor.normal.y > 0.48f && v.y < 1.8f;
 
+            // The forgiveness cast reaches below the boots. A rebound needs
+            // a real collision impulse, not the proximity of a nearby roof.
+            if (ReboundQueued && InFlight && v.y<-.1f) Grounded=false;
             Support = Grounded ? floor.rigidbody : null;
             SurfaceMu = Grounded && floor.collider.sharedMaterial
                 ? floor.collider.sharedMaterial.friction : 0f;
@@ -364,7 +397,8 @@ namespace KineticShadow.Escape
             if (wasGrounded || !Grounded && p.y>apexY) apexY=p.y;
 
             // A missed crossing stays ballistic. A ledge auto-vault cannot rescue a short vector.
-            if (Grounded) InFlight=false;
+            bool fieldLanding=InFlight && Grounded;
+            if (Grounded) { InFlight=false; ReboundQueued=false; }
             if (Grounded)
             {
                 coyoteUntil=unscaledNow+.15f;
@@ -402,7 +436,9 @@ namespace KineticShadow.Escape
                     if (lastFall > 3.5f && game.audioFx)
                         game.audioFx.PlayLand(Mathf.InverseLerp(3.5f, 15f, lastFall));
 
-                    if (lastFall > 8.5f)
+                    // A deliberate field roll uses the measured energy even on
+                    // a shallow arc. Ordinary steps still need a substantial drop.
+                    if (lastFall > (fieldLanding ? 2f : 8.5f))
                     {
                         float impactKJ = 0.5f * MassKg * lastFall * lastFall / 1000f;
                         if (rollUntil > unscaledNow || down)
@@ -419,7 +455,6 @@ namespace KineticShadow.Escape
                             Perform(Move.Roll, 0.42f, new Vector2(Facing * speed - v.x, 0f));
                             AwardFlowTrick($"ROLL +{LastRollKJ:0.0} kJ", 0.75f);
                             game.fx.Shockwave(p - Vector2.up * 0.85f, Art.SafeGreen, 2.6f);
-                            rig.EmitSplash(12);
                         }
                         else if (lastFall > 17.8f)
                         {
@@ -443,7 +478,6 @@ namespace KineticShadow.Escape
                     Perform(Move.Slide, 0.36f, new Vector2(Facing * slickBoost, 0f),
                         SurfaceMu < 0.1f ? "CRYO-SLIDE μ=0.03" : "POWER SLIDE");
                     if (game.audioFx) game.audioFx.PlaySlide();
-                    rig.EmitSplash(9);
                 }
             }
 
@@ -476,7 +510,6 @@ namespace KineticShadow.Escape
                     jumpUntil = 0f;
                     nextVault = unscaledNow + 0.36f;
                     Perform(Move.Vault, 0.34f, new Vector2(Facing * 3.4f, 9.2f - v.y), "SPEED VAULT");
-                    game.fx.Sparks(foot + dirVec * 0.65f + Vector2.up * 0.6f, Art.NeonLavender, 10);
                     if (game.audioFx) game.audioFx.PlayDash();
                 }
                 else if (unscaledNow >= wallUntil && (Grounded || unscaledNow < coyoteUntil) && jumpUntil > unscaledNow)
@@ -524,8 +557,13 @@ namespace KineticShadow.Escape
             float baseCap = 10.6f + Mathf.Min(Chain, 5) * 0.54f;
             currentMaxSpeed = Mathf.MoveTowards(currentMaxSpeed, baseCap, Time.fixedDeltaTime * 0.65f);
 
+            // Preserve the rail's horizontal component through the rising arc.
+            // Letting go, reversing or reaching the apex restores normal air control.
+            if (railKick && (Grounded || MoveInput*v.x<=0 || v.y<=0 || core.Anchored))
+                railKick=false;
+
             // Real Friction-Scaled Force-Driven Movement (F_traction scales with surface mu!)
-            if (!InFlight && Motion != Move.Roll && Motion != Move.WallKick && Motion != Move.Stumble && !core.Tethered && !dashing)
+            if (!railKick && !InFlight && Motion != Move.Roll && Motion != Move.WallKick && Motion != Move.Stumble && !core.Tethered && !dashing)
             {
                 float muAccelScale = Grounded ? (SurfaceMu > 1.0f ? 1.32f : (SurfaceMu < 0.1f ? 0.35f : 1.0f)) : 1.0f;
                 if (Mathf.Abs(MoveInput) > 0.08f)
@@ -556,7 +594,35 @@ namespace KineticShadow.Escape
         void OnCollisionEnter2D(Collision2D hit)
         {
             if (!game.Active) return;
-            if (hit.contactCount>0 && hit.GetContact(0).normal.y>.55f) game.RecordLanding(Body.position.x);
+            if (hit.contactCount==0) return;
+            var surface=hit.GetContact(0);
+            if (surface.normal.y>.55f)
+            {
+                game.RecordLanding(Body.position.x);
+                if (ReboundQueued && InFlight && !down && !core.Anchored && surface.normal.y>.95f &&
+                    hit.gameObject.layer==Layers.Ground)
+                {
+                    // Preserve tangential velocity and return e² of the incoming
+                    // normal energy. Only the first actual impact can return it.
+                    ReboundQueued=InFlight=false;
+                    float incoming=Mathf.Abs(Vector2.Dot(hit.relativeVelocity,surface.normal));
+                    ReboundSpeed=incoming*Restitution;
+                    if (ReboundSpeed>2)
+                    {
+                        Body.gravityScale=Gravity;
+                        var relative=Body.linearVelocity-(hit.rigidbody ? hit.rigidbody.GetPointVelocity(surface.point) : Vector2.zero);
+                        float current=Vector2.Dot(relative,surface.normal);
+                        Body.linearVelocity+=surface.normal*(ReboundSpeed-current);
+                        lastFall=coyoteUntil=rollUntil=jumpUntil=0;
+                        crossingJump=true;
+                        Perform(Move.Jump,.28f,Vector2.zero,"REBOUND");
+                        game.fx.FootContact(surface.point,new Vector2(Body.linearVelocity.x,-incoming),.9f);
+                        game.audioFx.PlayJump();
+                        rig.ChargeSpine();
+                        return;
+                    }
+                }
+            }
             float impact = hit.relativeVelocity.magnitude * Body.mass;
             if (impact > 9f)
                 game.fx.Impact(hit.GetContact(0).point, impact * 0.55f, hit.GetContact(0).normal);

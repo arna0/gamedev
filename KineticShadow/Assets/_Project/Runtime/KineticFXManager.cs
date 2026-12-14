@@ -109,6 +109,12 @@ namespace KineticShadow.Escape
             colorGrading.colorFilter.value = Color.white;
 
             ringSprite = CreateRingSprite();
+            for (int i = 0; i < traces.Length; i++)
+            {
+                var sprite = Art.Shape(transform, art.oval, 0, 0, 1, 1, Color.clear, 8, 0, game.unlit);
+                sprite.enabled = false;
+                traces[i].Sprite = sprite;
+            }
             for (int i = 0; i < ringPool.Length; i++)
             {
                 var r = Art.Shape(transform, ringSprite, 0, 0, 1, 1, Color.clear, 14);
@@ -264,6 +270,125 @@ namespace KineticShadow.Escape
             ringCursor = (ringCursor + 1) % ringPool.Length;
         }
 
+        // World-space boot marks share a bounded pool. Drops follow district gravity.
+        struct BootTrace
+        {
+            public SpriteRenderer Sprite;
+            public Vector2 Origin, Velocity;
+            public Color Tint;
+            public float Start, Life, Length, Width;
+        }
+        readonly BootTrace[] traces = new BootTrace[28];
+        int traceCursor;
+        float nextSkid;
+        KineticRunner.Move lastMotion;
+        bool ShowContacts => game.Active && !game.ReducedFX && !game.reflex.Live && !game.ReadingWarning;
+
+        void Spray(Vector2 point, float speed, float force, int count, bool sparks)
+        {
+            float direction = Mathf.Abs(speed) > .2f ? Mathf.Sign(speed) : game.runner.Facing;
+            float kick = Mathf.Min(5, Mathf.Abs(speed) * .25f) + force * 2;
+            for (int i = 0; i < count; i++)
+            {
+                ref var t = ref traces[traceCursor];
+                traceCursor = (traceCursor + 1) % traces.Length;
+                // Vary each fan without consuming gameplay's random sequence.
+                float f = Mathf.Repeat(traceCursor * .618034f, 1);
+                float lift = Mathf.Repeat(traceCursor * .382f + i * .35f, 1);
+                float side = !sparks && force > .56f && i % 3 == 0 ? direction : -direction;
+                t.Origin = point + new Vector2(side * f * .13f, .028f);
+                t.Start = Time.time;
+                t.Velocity = new Vector2(side * kick * (.34f + f), (.45f + lift * 1.75f) * (.6f + force));
+                t.Life = .105f + lift * .095f + force * .05f;
+                t.Sprite.sprite = sparks ? art.taper : art.oval;
+                t.Tint = sparks ? Color.Lerp(Art.NeonPurple, Art.NeonLavender, f)
+                    : game.rain ? new Color(.68f, .82f, 1, .76f) : new Color(.63f, .56f, .72f, .54f);
+                t.Length = sparks ? .16f + .21f * f : game.rain ? .055f + .08f * lift : .08f;
+                // Taper's source aspect is 1:3. Compensate so the sparks stay visible.
+                t.Width = sparks ? .082f + .034f * f : game.rain ? .028f + .022f * f : .06f;
+                t.Sprite.enabled = true;
+                DrawTrace(ref t, 0);
+            }
+        }
+
+        public void FootContact(Vector2 point, Vector2 velocity, float intensity)
+        {
+            if (!ShowContacts) return;
+            float force = Mathf.Clamp01(intensity);
+            Spray(point, velocity.x, force, 2 + Mathf.RoundToInt(force * 6), false);
+            if (!game.rain) return;
+            ref var ripple = ref traces[traceCursor];
+            traceCursor = (traceCursor + 1) % traces.Length;
+            ripple.Origin = point;
+            ripple.Start = Time.time;
+            ripple.Life = .15f + .09f * force;
+            ripple.Length = .52f + .9f * force;
+            ripple.Tint = new Color(.71f, .79f, 1, .52f);
+            ripple.Sprite.sprite = ringSprite;
+            ripple.Sprite.enabled = true;
+            DrawTrace(ref ripple, 0);
+        }
+
+        public void RailSparks(Vector2 point, Vector2 velocity)
+        {
+            if (ShowContacts) Spray(point, velocity.x, .48f, 3, true);
+        }
+
+        void DrawTrace(ref BootTrace t, float age)
+        {
+            float u = age / t.Life;
+            if (u >= 1) { t.Sprite.enabled = false; return; }
+            var tr = t.Sprite.transform;
+            if (t.Sprite.sprite == ringSprite)
+            {
+                float span = t.Length * (1 - .8f * (1 - u) * (1 - u));
+                tr.SetPositionAndRotation(t.Origin, Quaternion.identity);
+                tr.localScale = new Vector3(span, .13f * span, 1);
+            }
+            else
+            {
+                Vector2 dv = Physics2D.gravity * age;
+                Vector2 p = t.Origin + (t.Velocity + .5f * dv) * age;
+                if (p.y < t.Origin.y - .02f) { t.Sprite.enabled = false; return; }
+                Vector2 v = t.Velocity + dv;
+                float angle = Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg - 90;
+                tr.SetPositionAndRotation(p, Quaternion.Euler(0, 0, angle));
+                tr.localScale = new Vector3(t.Width, t.Length * (1 - .56f * u), 1);
+            }
+            Color tint = t.Tint;
+            tint.a *= 1 - u * u;
+            t.Sprite.color = tint;
+        }
+
+        void AdvanceContacts()
+        {
+            var r = game.runner;
+            bool show = ShowContacts && r && r.Body;
+            for (int i = 0; i < traces.Length; i++)
+            {
+                ref var t = ref traces[i];
+                if (!t.Sprite.enabled) continue;
+                if (!show) t.Sprite.enabled = false;
+                else DrawTrace(ref t, Time.time - t.Start);
+            }
+            if (!show) { lastMotion = r ? r.Motion : KineticRunner.Move.Idle; return; }
+            var velocity = r.Body.linearVelocity;
+            var foot = r.Body.position + Vector2.down * .89f;
+            if (r.Motion != lastMotion)
+            {
+                if (r.Motion == KineticRunner.Move.Dash)
+                    Spray(foot, velocity.x, .85f, 6, true);
+                else if (r.Motion == KineticRunner.Move.Vault)
+                    FootContact(foot, velocity, .54f);
+                lastMotion = r.Motion;
+            }
+            if (r.Low && r.Grounded && Mathf.Abs(velocity.x) > 3 && Time.time >= nextSkid)
+            {
+                Spray(foot, velocity.x, .28f, 3, !game.rain);
+                nextSkid = Time.time + .06f;
+            }
+        }
+
         // Cosmetic fragments use a bounded ring and the current district's gravity.
         // No scene bodies, collision callbacks or allocations per broken pane.
         struct Fragment
@@ -277,6 +402,9 @@ namespace KineticShadow.Escape
         Transform shardStage;
         public void ClearGlass()
         {
+            foreach (var t in traces) if (t.Sprite) t.Sprite.enabled = false;
+            lastMotion = KineticRunner.Move.Idle;
+            nextSkid = 0;
             foreach(var piece in fragments) if(piece.Sprite) piece.Sprite.enabled=false;
             shardCursor=0;
             shardStage=null;
@@ -392,6 +520,7 @@ namespace KineticShadow.Escape
         void Update()
         {
             if (game && game.Paused) return;
+            AdvanceContacts();
             AdvanceGlass();
             float dt = EscapeGame.RealStep;
             trauma = Mathf.MoveTowards(trauma, 0f, dt * 2.4f);

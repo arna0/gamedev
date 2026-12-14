@@ -1,6 +1,6 @@
 # Kinetic Shadow
 
-The upper towers have cut power to the lower city. Mara steals a kinetic spine to bring five relays back online while her brother Len keeps a hospital running on its last battery.
+The upper towers have cut power to the lower city. Mara steals a kinetic spine to bring five relays back online while her brother Len signals from a hospital running on its last battery.
 
 Play five story chapters, an uninterrupted 640 m chase, a practice course or a three-step reflex drill. Build speed and choose a launch angle, recover energy from a fall and choose how to handle an incoming attack.
 
@@ -8,7 +8,7 @@ Play five story chapters, an uninterrupted 640 m chase, a practice course or a t
 
 The Unity entry is in **KineticShadow**. Open `Assets/_Project/Extraction.unity` in Unity 6000.7.0f1 and press Play. Other top-level prototypes are outside the submission. For the Windows release, extract the whole ZIP and run `KineticShadow.exe` offline.
 
-![The Story campaign after the first relay is restored](KineticShadow/Media/Campaign/campaign-saved.jpg)
+![Len signals to Mara across the city in Borrowed Light](KineticShadow/Media/Campaign/ward.jpg)
 
 ## First run
 
@@ -17,12 +17,16 @@ The Unity entry is in **KineticShadow**. Open `Assets/_Project/Extraction.unity`
 - Choose **Reflex Training** to rehearse dodging, redirecting and storing a dash. Mistakes repeat just that step. Press **P** during play to check FPS and frame time. Low FX and the other settings persist locally.
 - In a close-up compare your forward momentum with the incoming value. Tap **F** to counter when yours is higher. A weaker counter knocks you back. Duck, jump, or press **G** to store a bolt when your reserve is empty.
 - Press **R** to retry from a checkpoint. **Esc** pauses and **T** toggles the default physics readings.
+- On the way down from a launch, tap **Space** again for a rebound or hold **S** for a roll. On a rail, tap **Space** to trade speed for height.
+- **P** pauses the chapter films. **Space** advances a line and **Enter** skips the film.
 
 ## Physics is the basis of the game
 
 At the field, a fast approach and energy recovered from a drop set the available speed. A steep angle increases airtime. A shallow angle keeps more horizontal speed. Furnace gravity pulls Mara down sooner. The HUD compares predicted and measured distance after landing. Green gives a speed boost on contact and the segmented cyan strip stores a dash.
 
 The interception window also uses physics. The game projects the runner and the incoming threat forward, checks for a collision and estimates how far the runner must move. Dodges still have to clear the path.
+
+![Mara preparing to kick off the magnetic rail in Ironworks](KineticShadow/Media/Campaign/ironworks-rail.jpg)
 
 ## Two jumps to try
 

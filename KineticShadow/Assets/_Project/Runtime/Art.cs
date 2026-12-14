@@ -22,8 +22,10 @@ namespace KineticShadow.Escape
         public static readonly Color Steel = new(0.18f, 0.16f, 0.22f, 1f);
 
         static readonly Color BodyBlack = new(0.032f, 0.030f, 0.045f, 1f);
-        static readonly Color SeamGray = new(0.24f, 0.23f, 0.29f, 1f);
-        static readonly Color GloveGray = new(0.20f, 0.19f, 0.25f, 1f);
+        static readonly Color Nylon = new(.095f, .085f, .15f);
+        static readonly Color Panel = new(.175f, .16f, .245f);
+        static readonly Color SeamGray = new(.35f, .32f, .45f);
+        static readonly Color EdgeLight = new(.62f, .56f, .78f);
         static readonly Color CyberPurple = new(0.78f, 0.24f, 1.00f, 1f);
         static readonly Color CyberCore = new(0.95f, 0.72f, 1.00f, 1f);
 
@@ -74,7 +76,8 @@ namespace KineticShadow.Escape
                 float dFrontFace = (0.46f - 0.26f * Mathf.Max(0f, -py)) - px;
                 float dFront = py > 0.20f ? dFrontTop : dFrontFace;
                 float dBot = py - (-0.42f);
-                float hoodD = Mathf.Min(Mathf.Min(dTop, dBot), Mathf.Min(dBack, dFront));
+                float rearBevel = .97f + px * .77f - py;
+                float hoodD = Mathf.Min(Mathf.Min(dTop, dBot), Mathf.Min(Mathf.Min(dBack, rearBevel), dFront));
 
                 // Inner mask contour & thick wrapped multi-fold neck scarf collar
                 float face = 0.50f - new Vector2((px - 0.08f) / 0.84f, (py - 0.04f) / 0.94f).magnitude;
@@ -84,28 +87,27 @@ namespace KineticShadow.Escape
                 float a = Smooth(shape, 0.06f);
                 if (a <= 0.001f) return Color.clear;
 
-                Color col = BodyBlack;
-
-                // Narrow light-catching edge keeps the hood legible against ironwork.
-                float rim=Mathf.Min(dTop,dBack);
-                if (py>-.3f && rim>=0 && rim<.087f)
-                    col=Color.Lerp(SeamGray,NeonLavender,.42f*(1-rim/.087f));
+                // Faceted lining, folded rear crown and a recessed face under the brow.
+                float opening = px - (.08f + .40f * py);
+                Color col = opening < 0f && py > -.36f ? Nylon : BodyBlack;
+                if (py > .51f - .22f * px || px < -.26f - .18f * py) col = Panel;
+                float rim = Mathf.Min(dTop, Mathf.Min(rearBevel, dBack));
+                if (py > -.34f && rim >= 0 && rim < .12f)
+                    col = Color.Lerp(EdgeLight, Panel, Smooth(rim - .04f, .08f));
 
                 // Crisp charcoal hood rim & wrapped scarf folds
-                float hoodEdge = Mathf.Abs((px - (0.18f + 0.22f * py))) < 0.032f && py > -0.25f && py < 0.58f ? 1f : 0f;
+                float hoodEdge = Mathf.Abs(opening) < .042f && py > -.25f && py < .5f ? 1f : 0f;
                 float scarfFold1 = Mathf.Abs(py + 0.44f + px * 0.18f) < 0.030f && Mathf.Abs(px) < 0.52f ? 1f : 0f;
                 float scarfFold2 = Mathf.Abs(py + 0.58f + px * 0.14f) < 0.026f && Mathf.Abs(px) < 0.48f ? 1f : 0f;
                 if (hoodEdge > 0f || scarfFold1 > 0f || scarfFold2 > 0f)
                     col = Color.Lerp(col, SeamGray, 0.85f);
 
-                // SHARP HIGH-CONTRAST SLANTED NEON-PURPLE VISOR SLIT (reads clearly even at full camera distance!)
-                float slitY = 0.18f - (px - 0.28f) * 0.38f;
-                float slitDist = Mathf.Abs(py - slitY);
-                if (px > 0.14f && px < 0.48f && slitDist < 0.078f)
-                {
-                    float core = Smooth(0.052f - slitDist, 0.026f);
-                    col = Color.Lerp(col, Color.Lerp(CyberPurple, CyberCore, core * 0.78f), Smooth(0.078f - slitDist, 0.024f));
-                }
+                // Visor tapers back to the temple. The pale core stays legible at distance.
+                float slitDist = Mathf.Abs(py - .18f + (px - .28f) * .36f);
+                float slit = Mathf.Min(px + .035f - slitDist, .085f + px * .09f - slitDist);
+                col = Color.Lerp(col, CyberPurple, Smooth(slit + .14f, .17f) * .65f);
+                col = Color.Lerp(col, CyberCore, Smooth(slit, .054f));
+                if (slit > .064f) col = Color.white;
 
                 col.a = a;
                 return col;
@@ -125,11 +127,14 @@ namespace KineticShadow.Escape
                 float a = Smooth(1f - Mathf.Sqrt(dx * dx + capBot * capBot + capTop * capTop), 0.06f);
                 if (a <= 0.001f) return Color.clear;
 
-                Color col = BodyBlack;
+                float chest = v - .58f + (u - .52f) * .65f;
+                Color col = v < .14f ? BodyBlack : chest > 0f ? Panel : Nylon;
+                if (u > cx + .43f * halfW || v < .33f - .19f * u) col = BodyBlack;
+                if (u < cx && dx > .83f) col = SeamGray;
 
                 // Crisp charcoal techwear hoodie seams (waistband, chest diagonal panel, pocket line)
                 bool hemSeam = Mathf.Abs(v - 0.14f) < 0.014f;
-                bool chestSeam = Mathf.Abs((v - 0.58f) + (u - 0.52f) * 0.65f) < 0.013f && u > 0.42f;
+                bool chestSeam = Mathf.Abs(chest) < .021f && u > .32f;
                 bool pocketSeam = Mathf.Abs((u - 0.60f) - (v - 0.26f) * 0.45f) < 0.013f && v > 0.16f && v < 0.36f;
                 bool zipSeam = Mathf.Abs(u - (cx + halfW * 0.68f)) < 0.012f && v > 0.14f && v < 0.84f;
                 if (hemSeam || chestSeam || pocketSeam || zipSeam)
@@ -164,10 +169,12 @@ namespace KineticShadow.Escape
                 float a = Smooth(1f - Mathf.Sqrt(dx * dx + capBot * capBot + capTop * capTop), 0.06f);
                 if (a <= 0.001f) return Color.clear;
 
-                Color col = BodyBlack;
-                // Subtle tactical sleeve strap & elbow seam
-                if (Mathf.Abs(v - 0.62f) < 0.022f || Mathf.Abs(v - 0.24f) < 0.016f)
-                    col = Color.Lerp(col, SeamGray, 0.72f);
+                float strap = v + (u - .5f) * .16f;
+                Color col = strap > .69f ? Panel : Nylon;
+                if (strap > .52f && strap < .66f || v < .24f) col = BodyBlack;
+                if (Mathf.Abs(strap - .66f) < .03f || Mathf.Abs(v - .24f) < .025f) col = SeamGray;
+                if (strap > .55f && strap < .62f && u < .49f) col = NeonLavender;
+                col = LitEdge(col, u - .5f, dx, capTop);
                 col.a = a;
                 return col;
             }, 0.50f, 0.88f);
@@ -183,12 +190,11 @@ namespace KineticShadow.Escape
                 float a = Smooth(1f - Mathf.Sqrt(dx * dx + capBot * capBot + capTop * capTop), 0.06f);
                 if (a <= 0.001f) return Color.clear;
 
-                Color col = BodyBlack;
-                // Armored gray glove knuckle plate & wrist cuff
-                if (v < 0.24f && u > 0.36f && u < 0.76f)
-                    col = Color.Lerp(col, GloveGray, 0.65f);
-                if (Mathf.Abs(v - 0.29f) < 0.018f)
-                    col = Color.Lerp(col, SeamGray, 0.80f);
+                Color col = v > .32f && v < .84f ? Nylon : BodyBlack;
+                if (v < .24f && u > .32f && u < .76f) col = Panel;
+                if (u > .55f && v > .35f && v < .94f - u * .24f) col = Panel;
+                if (Mathf.Abs(v - .285f) < .036f || Mathf.Abs(v - .85f) < .021f) col = SeamGray;
+                col = LitEdge(col, u - .5f, dx, capTop);
 
                 // ICONIC GLOWING NEON-PURPLE CYBER-BRACER STRIP ALONG OUTER FOREARM!
                 if (v > 0.34f && v < 0.82f)
@@ -220,11 +226,17 @@ namespace KineticShadow.Escape
                 float a = Smooth(1f - Mathf.Sqrt(dx * dx + capBot * capBot + capTop * capTop), 0.06f);
                 if (a <= 0.001f) return Color.clear;
 
-                Color col = BodyBlack;
-                // Subtle charcoal tactical cargo side-pocket outline matching Panel 01 & 02!
-                bool pocketBox = v > 0.34f && v < 0.62f && u > 0.24f && u < 0.64f &&
-                    (Mathf.Abs(v - 0.62f) < 0.015f || Mathf.Abs(v - 0.34f) < 0.013f || Mathf.Abs(u - 0.24f) < 0.016f || Mathf.Abs(u - 0.64f) < 0.016f);
-                if (pocketBox) col = Color.Lerp(col, SeamGray, 0.68f);
+                // Slanted pocket flap, welded piping and compression band above the knee.
+                float seam = v + (u - .48f) * .13f;
+                Color col = seam > .25f && u < .79f ? Nylon : BodyBlack;
+                if (seam > .31f && seam < .67f && u > .2f && u < .72f)
+                {
+                    col = seam > .56f ? SeamGray : Panel;
+                    if (u > .52f && u < .64f) col = BodyBlack;
+                    if (seam < .365f && u < .46f) col = EdgeLight;
+                }
+                if (Mathf.Abs(seam - .24f) < .025f) col = SeamGray;
+                col = LitEdge(col, u - cx, dx, capTop);
 
                 col.a = a;
                 return col;
@@ -243,10 +255,12 @@ namespace KineticShadow.Escape
                 float a = Smooth(1f - Mathf.Sqrt(dx * dx + capBot * capBot + capTop * capTop), 0.06f);
                 if (a <= 0.001f) return Color.clear;
 
-                Color col = BodyBlack;
-                // Jogger ankle cuff seam
-                if (Mathf.Abs(v - 0.44f) < 0.016f)
-                    col = Color.Lerp(col, SeamGray, 0.72f);
+                Color col = v > .46f ? Nylon : BodyBlack;
+                float guard = v - .77f - Mathf.Abs(u - .62f) * .36f;
+                if (guard > 0f) col = guard < .044f ? SeamGray : Panel;
+                if (u < .4f && v < .73f && v > .50f) col = Panel;
+                if (Mathf.Abs(v - .46f) < .026f || Mathf.Abs(v - .11f) < .03f) col = SeamGray;
+                col = LitEdge(col, u - cx, dx, capTop);
 
                 // ICONIC GLOWING NEON-PURPLE SHIN HYDRAULIC STRUT above the high-top boot!
                 if (v > 0.10f && v < 0.46f)
@@ -279,9 +293,10 @@ namespace KineticShadow.Escape
                 if (a <= 0.001f) return Color.clear;
 
                 Color col = BodyBlack;
-                // Subtle sole tread seam
-                if (Mathf.Abs(v - 0.24f) < 0.025f)
-                    col = Color.Lerp(col, SeamGray, 0.55f);
+                float sole = v - .25f - Mathf.Max(0f, u - .74f) * .32f;
+                if (sole > 0 && (u < .28f + .24f * v || u > .77f)) col = Panel;
+                if (Mathf.Abs(sole) < .048f || topLine - v < .095f) col = SeamGray;
+                if (u < .28f && v > .4f && v < .55f) col = NeonLavender;
                 col.a = a;
                 return col;
             }, 0.30f, 0.82f);
@@ -385,6 +400,13 @@ namespace KineticShadow.Escape
 
         static float Smooth(float value, float edge) => Mathf.SmoothStep(0f, 1f, value / Mathf.Max(0.001f, edge));
 
+        // Baked, asymmetric piping traces the near limb when two silhouettes cross.
+        static Color LitEdge(Color fabric, float side, float dx, float cap)
+        {
+            float border = Smooth(dx * dx + cap * cap - .48f, .30f);
+            return Color.Lerp(fabric, side < 0f || cap > .6f ? EdgeLight : SeamGray, border);
+        }
+
         void OnDestroy()
         {
             if (owned != null)
@@ -398,13 +420,15 @@ namespace KineticShadow.Escape
         }
 
         Sprite MakeAlpha(int width, int height, System.Func<float, float, float> alpha, float pivotX = 0.5f, float pivotY = 0.5f)
-            => MakeColor(width, height, (u, v) => new Color(1f, 1f, 1f, alpha(u, v)), pivotX, pivotY);
+            => MakeColor(width, height, (u, v) => new Color(1f, 1f, 1f, alpha(u, v)), pivotX, pivotY, false);
 
-        Sprite MakeColor(int width, int height, System.Func<float, float, Color> pixel, float pivotX = 0.5f, float pivotY = 0.5f)
+        Sprite MakeColor(int width, int height, System.Func<float, float, Color> pixel, float pivotX = 0.5f, float pivotY = 0.5f, bool mipmaps = true)
         {
-            var tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            // Minify the runner's panels and seams smoothly as the limbs rotate.
+            var tex = new Texture2D(width, height, TextureFormat.RGBA32, mipmaps);
             tex.wrapMode = TextureWrapMode.Clamp;
-            tex.filterMode = FilterMode.Bilinear;
+            tex.filterMode = mipmaps ? FilterMode.Trilinear : FilterMode.Bilinear;
+            if (mipmaps) tex.mipMapBias = -.35f;
             var px = new Color32[width * height];
             for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++)
@@ -413,7 +437,7 @@ namespace KineticShadow.Escape
                 px[y * width + x] = (Color32)c;
             }
             tex.SetPixels32(px);
-            tex.Apply(false, true);
+            tex.Apply(mipmaps, true);
             // IMPORTANT: use 'height' as PPU so vertical bone lengths scale 1:1 and aspect widths stay TRUE athletic!
             return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(pivotX, pivotY), height, 0, SpriteMeshType.FullRect);
         }

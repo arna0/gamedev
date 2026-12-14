@@ -16,7 +16,8 @@ namespace KineticShadow.Escape
             if (all || group=="Controls")
             {
                 yield return Controls(g);
-                yield return Novice(g);
+                yield return WithKeyboard(keyboard=>Novice(g,keyboard));
+                yield return MomentumMoves(g);
             }
             if (all || group=="Reflex") yield return Reflex(g);
             if (all || group=="Launch") yield return Launch(g);
@@ -42,6 +43,83 @@ namespace KineticShadow.Escape
             Check(g.Active && g.runner.Grounded && g.Practice,"Isolated practice roof");
         }
 
+        static IEnumerator MomentumMoves(EscapeGame g)
+        {
+            yield return PracticeRoof(g);
+            var r=g.runner;
+            var rail=MagneticAcceleratorRail.Spawn(g,g.stage,5,2.6f,9);
+            r.Body.position=new Vector2(2,3.48f);
+            r.Body.linearVelocity=Vector2.right*10;
+            for(int j=0;j<12;j++) { r.ReadMovement(1,false,false,false,false,true); yield return null; }
+            Check(r.Rail==rail,"Holding the approach jump does not release the rail");
+            Record(g,"rail-ride");
+            float speed=r.Body.linearVelocity.x;
+            r.ReadMovement(1,true,false,false,false,true);
+            Vector2 kick=r.Body.linearVelocity;
+            Check(!r.Rail && Mathf.Abs(speed-kick.magnitude)<.01f && kick.y>4 && kick.x<speed,"Rail kick redirects tangential speed");
+            for(int j=0;j<9;j++) yield return null;
+            Check(!r.Rail && r.Body.gravityScale>0 && r.Body.position.y>3.8f,"Released rail cannot recapture the runner");
+            Record(g,"rail-kick");
+
+            foreach(bool roll in new[]{false,true})
+            {
+                yield return PracticeRoof(g);
+                r=g.runner;
+                var field=g.NextField;
+                r.Body.position=new Vector2(field.startPos.x,.905f);
+                r.Body.linearVelocity=Vector2.right*15.5f;
+                g.SelectCurvePlatform(field);
+                field.SetAngle(28);
+                g.ApplyCurve();
+                for(int i=0;i<200 && r.Body.linearVelocity.y> -2;i++) yield return null;
+                Vector2 before=r.Body.linearVelocity;
+                r.ReadMovement(1,true,false,false,false,false);
+                Check(r.InFlight && r.ReboundQueued && r.Body.linearVelocity==before,"Rebound request leaves the free flight unchanged");
+                if(roll) r.ReadMovement(1,false,true,true,false,false);
+                for(int i=0;i<190 && (r.InFlight || g.Landings==0);i++) yield return null;
+                for(int i=0;i<4;i++) yield return null;
+                Check(g.Landings==1 && !r.ReboundQueued,"Single recorded landing with a queued response");
+                if(roll)
+                {
+                    Check(r.Motion==KineticRunner.Move.Roll && r.ReboundSpeed==0 && r.LastRollKJ>0,"Holding S overrides rebound and recovers impact once");
+                    Record(g,"roll-through");
+                }
+                else
+                {
+                    float vy=field.LaunchVelocity.y;
+                    Check(r.ReboundSpeed>4 && r.ReboundSpeed<=vy*KineticRunner.Restitution+.35f &&
+                        r.Body.linearVelocity.y>0 && r.LastRollKJ==0 && r.RecoveredJ==0,"Elastic return bounded by incoming speed without roll credit");
+                    Record(g,"rebound");
+                }
+            }
+            // Approach the real Ironworks rail from the floor and clear the
+            // reinforced pane by riding and kicking, without a dash or a hit.
+            g.Retry();
+            r=g.runner;
+            r.ReadKeyboard=false;
+            r.Body.position=new Vector2(165,.91f);
+            r.Body.linearVelocity=Vector2.right*10;
+            for(int i=0;i<3;i++) yield return null;
+            r.ReadMovement(1,true,false,false,false,true);
+            bool rode=false, kicked=false;
+            var pane=Physics2D.OverlapPoint(new Vector2(184,1),1<<Layers.Destructible);
+            float clearance=float.PositiveInfinity;
+            for(int i=0;i<240 && g.Active && g.Distance<185;i++)
+            {
+                bool release=r.Rail && !kicked && g.Distance>176;
+                if(release) Record(g,"ironworks-rail");
+                rode|=r.Rail!=null;
+                r.ReadMovement(1,release,false,false,false,true);
+                kicked|=release;
+                if(Mathf.Abs(g.Distance-184)<=.4f)
+                    clearance=Mathf.Min(clearance,r.Body.position.y-.9f-3.1f);
+                yield return null;
+            }
+            Check(rode && kicked && g.Distance>=185 && clearance>0 && !float.IsInfinity(clearance) &&
+                pane && pane.gameObject.activeInHierarchy,$"Rail kick cleared intact Ironworks glass by {clearance:F2} m at {r.Body.position}");
+            g.ResetStage(false);
+        }
+
         static IEnumerator Controls(EscapeGame g)
         {
             yield return PracticeRoof(g);
@@ -65,7 +143,7 @@ namespace KineticShadow.Escape
             g.ResetStage(false);
         }
 
-        static IEnumerator Novice(EscapeGame g)
+        static IEnumerator WithKeyboard(Func<Keyboard,IEnumerator> scenario)
         {
             var original=InputSystem.settings;
             var background=original.backgroundBehavior;
@@ -78,47 +156,7 @@ namespace KineticShadow.Escape
             keyboard.MakeCurrent();
             try
             {
-                foreach(int delay in new[]{11,21,33})
-                {
-                    g.StartMission(0);
-                    g.SkipFilm=true;
-                    int lastLesson=-1;
-                    bool low=false;
-                    for(int frame=0;frame<990 && !g.Editing;frame++)
-                    {
-                        yield return null;
-                        if (!g.Playing) continue;
-                        if (g.LessonPaused && lastLesson!=g.Lesson)
-                        {
-                            lastLesson=g.Lesson;
-                            for(int i=0;i<delay;i++) yield return null;
-                            low=lastLesson==1;
-                            var action=lastLesson switch {
-                                1 => new KeyboardState(KeyCodeInput.D,KeyCodeInput.S),
-                                2 => new KeyboardState(KeyCodeInput.D,KeyCodeInput.Space),
-                                3 => new KeyboardState(KeyCodeInput.D,KeyCodeInput.C),
-                                _ => new KeyboardState(KeyCodeInput.D)
-                            };
-                            InputSystem.QueueStateEvent(keyboard,action);
-                        }
-                        else if (g.Active)
-                        {
-                            if (g.NextAction().Contains("Release S")) low=false;
-                            InputSystem.QueueStateEvent(keyboard,low ? new KeyboardState(KeyCodeInput.D,KeyCodeInput.S) : new KeyboardState(KeyCodeInput.D));
-                        }
-                    }
-                    Check(g.Editing && lastLesson==3,$"Prompt-only approach after {delay} frames at {g.Distance:F1}");
-                    if (g.Editing)
-                    {
-                        float start=g.NextField.Angle;
-                        InputSystem.QueueStateEvent(keyboard,new KeyboardState());
-                        yield return null;
-                        Check(Mathf.Approximately(g.NextField.Angle,start),"Editor waits for a deliberate input");
-                    }
-                    g.ResetStage(false);
-                    InputSystem.QueueStateEvent(keyboard,new KeyboardState());
-                    yield return null;
-                }
+                yield return scenario(keyboard);
             }
             finally
             {
@@ -126,6 +164,51 @@ namespace KineticShadow.Escape
                 original.backgroundBehavior=background;
                 original.editorInputBehaviorInPlayMode=routing;
                 Application.runInBackground=prior;
+            }
+        }
+
+        static IEnumerator Novice(EscapeGame g,Keyboard keyboard)
+        {
+            foreach(int delay in new[]{11,21,33})
+            {
+                g.StartMission(0);
+                g.SkipFilm=true;
+                int lastLesson=-1;
+                bool low=false;
+                for(int frame=0;frame<990 && !g.Editing;frame++)
+                {
+                    yield return null;
+                    if (!g.Playing) continue;
+                    if (g.LessonPaused && lastLesson!=g.Lesson)
+                    {
+                        lastLesson=g.Lesson;
+                        for(int i=0;i<delay;i++) yield return null;
+                        low=lastLesson==1;
+                        var action=lastLesson switch {
+                            1 => new KeyboardState(KeyCodeInput.D,KeyCodeInput.S),
+                            2 => new KeyboardState(KeyCodeInput.D,KeyCodeInput.Space),
+                            3 => new KeyboardState(KeyCodeInput.D,KeyCodeInput.C),
+                            _ => new KeyboardState(KeyCodeInput.D)
+                        };
+                        InputSystem.QueueStateEvent(keyboard,action);
+                    }
+                    else if (g.Active)
+                    {
+                        if (g.NextAction().Contains("Release S")) low=false;
+                        InputSystem.QueueStateEvent(keyboard,low ? new KeyboardState(KeyCodeInput.D,KeyCodeInput.S) : new KeyboardState(KeyCodeInput.D));
+                    }
+                }
+                Check(g.Editing && lastLesson==3,$"Prompt-only approach after {delay} frames at {g.Distance:F1}");
+                if (g.Editing)
+                {
+                    float start=g.NextField.Angle;
+                    InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+                    yield return null;
+                    Check(Mathf.Approximately(g.NextField.Angle,start),"Editor waits for a deliberate input");
+                }
+                g.ResetStage(false);
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+                yield return null;
             }
         }
 
@@ -404,8 +487,35 @@ namespace KineticShadow.Escape
             }
         }
 
+        static IEnumerator CheckFilm(EscapeGame g,Keyboard keyboard)
+        {
+            g.ResetStage(false);
+            g.StartMission(0);
+            for(int i=0;i<10;i++) yield return null;
+            var ward=g.ui.GetComponentInChildren<WardWindow>();
+            Check(ward && ward.canvasRenderer && ward.canvasRenderer.materialCount>0,"Ward film renders on a live canvas");
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(KeyCodeInput.P));
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+            yield return null;
+            Vector3 camera=g.view.transform.position;
+            for(int i=0;i<8;i++) yield return null;
+            Check(g.Paused && g.InIntro && g.view.transform.position==camera,"P freezes the chapter film");
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(KeyCodeInput.P));
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+            yield return null;
+            Check(!g.Paused && g.InIntro,"P resumes the chapter film");
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(KeyCodeInput.Enter));
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+            for(int i=0;i<90 && !g.Playing;i++) yield return null;
+            Check(g.Playing && !g.InIntro,"Film skips into the first lesson");
+        }
+
         static IEnumerator Presentation(EscapeGame g)
         {
+            yield return WithKeyboard(keyboard=>CheckFilm(g,keyboard));
             yield return PracticeRoof(g);
             Record(g,"native-hud");
             var audio=g.audioFx;

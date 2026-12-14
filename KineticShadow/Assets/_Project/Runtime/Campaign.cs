@@ -37,18 +37,18 @@ namespace KineticShadow.Escape
             "Stay ahead of the blackout. Carry the spine to the mast."
         };
         static readonly string[] Transmission = {
-            "Mara, they cut power to the lower city. The hospital is on its last battery.",
-            "The foundry is still running. They're routing our power to the towers.",
-            "I can hear the generators again. Two circuits are open above the river.",
-            "The last train is carrying patients. The Hunter is following your signal.",
-            "The grid is failing behind you. If the mast goes dark, we lose everyone."
+            "Mara, see my lamp? Two short flashes. The hospital's on its last battery.",
+            "I can see the nurses in the hall now. Still no water. The foundry took our power.",
+            "The taps work! But the ferry's stranded. Our night crew is on the far bank.",
+            "The nurses made it over. Now the last train's full of patients. I see the Hunter.",
+            "Everyone's off the train. Mara, the lights are going out right behind you!"
         };
         static readonly string[] Reply = {
-            "I took their kinetic spine. Every step I take can wake a relay. Guide me home, Len.",
-            "Then I'll send it back down. Keep the ward on the emergency line.",
-            "A short landing pushes me forward. A long one stores a dash. I can link both.",
-            "I'll lead it over the tracks. Get those people to the shelter.",
-            "Leave the channel open. I want to hear the lights come on."
+            "I see you, little brother. I stole their kinetic spine. Five relays and we have power.",
+            "I used to work those pumps. There's a switch under the glass line. I'll get it.",
+            "Tell them to get aboard, Len. I'll link both banks from the river junction.",
+            "It's tracking my suit. I'll draw it up onto the rails. Keep the platform clear.",
+            "One more relay. I can make the roof. Len? Can you still hear me?"
         };
         public static readonly string[] Lessons = {
             "Hold D to run. Keep holding it through each obstacle.",
@@ -122,29 +122,49 @@ namespace KineticShadow.Escape
             SkipFilm=false;
             ui.Show(UIManager.Page.Film);
             float x=runner.Body.position.x;
+            int opened=Time.frameCount;
             for (int shot=0;shot<2 && !SkipFilm;shot++)
             {
+                bool ward=epilogue ? shot==1 : shot==0;
                 string line = epilogue
-                    ? (shot==0 ? "Mara? The ventilators are back. I can see the river from the ward." :
-                                  "Keep the spine connected. From now on, the city runs on all of us.")
+                    ? (shot==0 ? "Len? The mast is live. Give me our signal. Please." :
+                       ExtraLight ? "Two short flashes, sis. Even the spare battery's full. Come downstairs." :
+                                    "Two short flashes, sis. The ventilators are humming. Come downstairs.")
                     : shot==0 ? Transmission[Level] : Reply[Level];
-                ui.FrameFilm(epilogue ? "First light" : Names[Level],shot==0 ? "Len" : "Mara",line,
-                    epilogue ? "All five relays online" : Missions[Level]);
+                ui.FrameFilm(epilogue ? "First light" : Names[Level],ward ? "Len" : "Mara",line,
+                    epilogue ? "All five relays online" : Missions[Level],ward,epilogue);
                 if (shot==0) audioFx.PlayTune(); else audioFx.PlayUI();
-                float duration=Mathf.Max(3.2f,line.Length*.051f);
-                for(float t=0;t<duration && !SkipFilm;t+=RealStep)
+                float duration=Mathf.Max(3.2f,line.Length*.056f);
+                bool held=false;
+                for(float t=0;t<duration && !SkipFilm;)
                 {
-                    var k=Keyboard.current;
+                    // Enter also opens the next chapter from Results.
+                    var k=Time.frameCount==opened ? null : Keyboard.current;
                     if (k!=null && (k.escapeKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame))
                         SkipFilm=true;
                     if (k!=null && k.spaceKey.wasPressedThisFrame) break;
+                    if (k!=null && k.pKey.wasPressedThisFrame)
+                    {
+                        held=!held;
+                        Paused=held;
+                        clock.Freeze(epilogue || held);
+                        ui.HoldFilm(held);
+                    }
+                    if(held || Paused) { yield return null; continue; }
                     float u=ReducedFX ? .5f : Mathf.SmoothStep(0,1,t/duration);
+                    if(ward) ui.DrawWard(ReducedFX ? .5f : t/duration);
                     float dx=shot==0 ? Mathf.Lerp(6,2,u) : Mathf.Lerp(1.6f,.8f,u);
                     view.transform.position=new Vector3(x+(epilogue ? -dx : dx),
                         runner.Body.position.y+(shot==0 ? 1.21f : .38f),-10);
                     view.orthographicSize=shot==0 ? 5.1f-u : 3.3f-.65f*u;
                     if (epilogue) city.LightMast(shot==0 ? u : 1);
+                    t+=RealStep;
                     yield return null;
+                }
+                if(held)
+                {
+                    Paused=false;
+                    clock.Freeze(epilogue);
                 }
                 yield return null;
             }

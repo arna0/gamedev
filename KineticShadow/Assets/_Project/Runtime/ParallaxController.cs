@@ -490,7 +490,9 @@ namespace KineticShadow.Escape
             foreach (float x in Course.Panes)
                 Block(t,"ReinforcedGlass",x,1.55f,.18f,3.1f,Layers.Destructible,5);
             foreach (float x in Course.Rails)
-                MagneticAcceleratorRail.Spawn(game,t,x,2.65f, x==446 ? 21f : 10f,x==446 ? RailRole.Express : RailRole.Standard);
+                MagneticAcceleratorRail.Spawn(game,t,x,2.65f,x==446 ? 21f : x==174 ? 14f : 10f,
+                    x==446 ? RailRole.Express : RailRole.Standard);
+            WorldMeasureTag(t,174,3.28f,"SPACE   /   KICK",Art.NeonLavender);
 
             // Leave the entire Furnace crossing open for ballistic landings.
             // The lower gravity in Civic Heights extends the preceding jump.

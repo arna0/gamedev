@@ -551,8 +551,8 @@ namespace KineticShadow.Escape
                     Link("Audio synth    " + (game.audioEnabled ? "ON" : "OFF"), 378, () => { game.SetAudioEnabled(!game.audioEnabled); game.SaveComfort(); Show(page); }, game.audioEnabled, 28);
                     WrappedLabel(panel,
                         "A / D           Move (manual physics forces)\n" +
-                        "Space / W       Jump, Speed Vault, Slide-Launch, Wall-Kick\n" +
-                        "S / Down        Crouch, Power Slide, Break-Fall Roll\n" +
+                        "Space / W       Jump, rail kick, rebound on descent\n" +
+                        "S / Down        Slide, hold to roll on landing\n" +
                         "C / Ctrl        Kinetic horizontal dash\n" +
                         "Shift / 1       Equipped Implant SLOT 1\n" +
                         "E / 2           Equipped Implant SLOT 2 (if equipped)\n" +

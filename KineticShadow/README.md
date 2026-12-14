@@ -16,11 +16,13 @@ Use a desktop keyboard and mouse. Choose Story to help Mara restore power to a h
 
 | Control | Action |
 | --- | --- |
-| Space during a film / Enter | Next line / skip the film. Enter on a lesson skips the remaining lessons. |
+| During a film | Space advances the line, P pauses or resumes, and Enter skips the film. Enter on a lesson skips the remaining lessons. |
 | G during a bolt warning | Absorb the bolt to store a second dash if the reserve is empty. |
 | A / D or left / right | Run and brake |
 | Hold Space, W or up | Full jump. Release early for a short hop. Jump while sliding to launch or against a wall to kick away. |
-| S or down | Slide. Hold before landing for a roll. |
+| Tap Space on a magnetic rail | Leave the rail by redirecting its speed into a rising jump. |
+| Tap Space while descending from a launch field | Queue a rebound on the next roof. Holding the launch key alone does nothing. |
+| S or down | Slide. Hold before landing for a roll. A roll takes priority over a queued rebound. |
 | C or left Ctrl | Dash. Press again during cooldown to spend a stored dash. |
 | Mouse and left click | Aim and fire. The recoil moves you opposite the aim direction. |
 | F or right click | Melee and short parry. During a close-up, redirect a bolt or counter a strike. Your forward momentum must exceed the incoming value. |
@@ -38,7 +40,7 @@ Use a desktop keyboard and mouse. Choose Story to help Mara restore power to a h
 
 ## Story and levels
 
-Choose Chapters to replay an unlocked level. The campaign saves the highest unlocked chapter locally. Continue starts that chapter from the beginning. Enter on a successful result advances, and R replays the level. Each district has separate best times. A checkpoint retry within a mission keeps the run clock and score.
+Watch for Len’s two flashes in the ward window. The view from his hospital changes as each relay comes back online. Choose Chapters to replay an unlocked level. The campaign saves the highest unlocked chapter locally. Continue starts that chapter from the beginning. Enter on a successful result advances, and R replays the level. Each district has separate best times. A checkpoint retry within a mission keeps the run clock and score.
 
 Story spans 1,140 m. Each rooftop leads to a relay room with its own checkpoint. Full Run and Practice follow the 640 m rooftop course with five launch fields.
 
@@ -51,6 +53,12 @@ Story spans 1,140 m. Each rooftop leads to a relay room with its own checkpoint.
 Run into the field with D. Choose an angle with the arrows or slider, then press Space. The full path is visible in Chapter 1 and Practice. Red falls short, violet clears, green boosts and cyan stores a dash. Elsewhere, only the first quarter of the path is visible. Use the gap markers and gravity reading.
 
 The suit can hold one spare dash at a time. The reserve indicator disappears when you use it. The field preview estimates the landing, and the final reward depends on actual contact.
+
+## Try the two landing routes
+
+In Practice, aim for the first roof at the launch field. For a fast exit, hold S before impact. To bounce instead, let go of Space after the launch and tap it again on the way down. The suit returns 82% of the vertical impact speed on contact with a flat roof. Missing the roof still means falling. The rebound spends the impact once, so the same landing cannot also charge a roll.
+
+On the purple rails, let the magnets accelerate you. Tap Space while riding to redirect the horizontal speed into a 38° jump. A faster approach buys more height. Keep holding D without tapping Space to ride to the end.
 
 ## Two controlled crossings
 

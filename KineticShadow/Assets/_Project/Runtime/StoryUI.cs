@@ -27,19 +27,41 @@ namespace KineticShadow.Escape
             }
         }
 
-        public void FrameFilm(string name,string actor,string line,string goal)
+        WardWindow wardWindow;
+        TMP_Text filmKeys;
+
+        public void HoldFilm(bool held)
+        {
+            filmKeys.text=held ? "P   Resume       Space   Next       Enter   Skip"
+                               : "P   Pause       Space   Next       Enter   Skip";
+        }
+
+        public void DrawWard(float progress) => wardWindow.Frame(progress);
+
+        public void FrameFilm(string name,string actor,string line,string goal,bool ward,bool epilogue)
         {
             if(!subtitle || subtitle.transform.parent!=panel)
             {
-                Band(panel,0,0,1920,129,PanelBg);
-                Band(panel,0,822,1920,258,PanelBg);
+                var shot=Rect(panel,"Ward window",0,129,1920,693);
+                shot.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
+                var wardGraphic=Rect(shot,"Len",0,0,1920,693).gameObject;
+                wardGraphic.AddComponent<CanvasRenderer>();
+                wardWindow=wardGraphic.AddComponent<WardWindow>();
+                wardWindow.raycastTarget=false;
+                wardWindow.SetScene(game.Level,epilogue,game.rain && !game.ReducedFX);
+                Band(panel,-1600,-1000,5120,1129,PanelBg);
+                Band(panel,-1600,822,5120,1258,PanelBg);
+                Band(panel,-1600,129,1600,693,Art.Ink);
+                Band(panel,1920,129,1600,693,Art.Ink);
                 Band(panel,76,822,176,5,Purple);
                 Label(name,76,23,900,80,49,White,true);
-                Label("Space   Next       Enter   Skip",1190,32,650,64,23,Muted,true,TextAlignmentOptions.MidlineRight);
+                filmKeys=Label("",930,32,910,64,23,Muted,true,TextAlignmentOptions.MidlineRight);
                 speaker=Label(actor,78,843,460,48,29,Art.NeonLavender,true);
                 subtitle=WrappedLabel(panel,line,78,900,1660,105,35,White);
                 Label(goal,78,1003,1720,58,24,Muted);
             }
+            HoldFilm(false);
+            wardWindow.gameObject.SetActive(ward);
             speaker.text=actor;
             subtitle.text=line;
         }

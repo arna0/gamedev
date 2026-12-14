@@ -72,6 +72,8 @@ namespace KineticShadow.Escape
             if (Editing) return new GuideMessage(GuideKind.Editor,NextAction());
             if (reflex.Live) return new GuideMessage(GuideKind.Focus,"");
             if (ReflexLessonActive) return new GuideMessage(GuideKind.Lesson,"Watch for the line.    Enter   Skip");
+            if (Guidance && runner.Rail && !runner.InFlight) return new GuideMessage(GuideKind.Hint,"Rail ride. Tap Space to trade speed for height");
+            if (Guidance && runner.InFlight) return new GuideMessage(GuideKind.Hint,NextAction());
             if (ImmediateObstacle && Guidance) return new GuideMessage(GuideKind.Obstacle,NextAction());
             if (guideTime<notice.Until) return notice;
             return new GuideMessage(GuideKind.Hint,NextAction());
@@ -117,6 +119,11 @@ namespace KineticShadow.Escape
                 return "Space launches. Green boosts speed. Cyan stores a dash.";
             }
             if (!Guidance) return "";
+            if (runner.InFlight)
+            {
+                if (runner.ReboundQueued) return "Rebound ready. Hold S to roll instead";
+                return runner.Body.linearVelocity.y<0 ? "Tap Space to rebound or hold S to roll" : "Hold S for a fast landing roll";
+            }
             if (InRoom) return RoomGuide();
             if (Teaching && Lesson<4)
             {
@@ -124,7 +131,6 @@ namespace KineticShadow.Escape
                 if (Lesson==2) return x<16 ? "Keep holding S under the gate" : "Release S. Keep running toward the gap";
                 if (Lesson==3) return "Keep holding D toward the glass";
             }
-            if (runner.InFlight) return "Hold S to roll when you land";
             if (NextField && NextField.startPos.x-x<=10)
                 return RunUpHint;
             if (runner.JumpQueued) return "Jump ready. Keep holding D";
@@ -142,6 +148,8 @@ namespace KineticShadow.Escape
             foreach(float pane in Course.Panes)
                 if (pane>x) { glass=Mathf.Min(pane,glass); break; }
             if (glass-x<7) return DashInstruction(glass-x);
+            if (x>164.35f && x<170 && runner.Grounded)
+                return "Jump onto the rail to clear the glass";
             if (x>=94 && x<100) return "Hold Space to climb over the wall";
             if (Level==3 && !HighLine && x>=429 && x<437) return "Jump to the high rail for a spare dash";
             if (Level==4 && SafetyMargin<10 && runner.GetDashState()==DashState.Ready) return "Blackout close. Tap C to get ahead";
