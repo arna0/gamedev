@@ -20,6 +20,16 @@ The Unity entry is in **KineticShadow**. Open `Assets/_Project/Extraction.unity`
 - On the way down from a launch, tap **Space** again for a rebound or hold **S** for a roll. On a rail, tap **Space** to trade speed for height.
 - **P** pauses the chapter films. **Space** advances a line and **Enter** skips the film.
 
+## Five chapters, five decisions
+
+| Scene | What changes in play |
+| --- | --- |
+| Len’s hospital window | Collect the ward crosses by sliding, jumping and carrying speed through glass. |
+| The steelworks | Jump off a steam grille or route the foundry weight into its switch. |
+| The stranded ferry | Change the launch angle as the crosswind reverses. |
+| The evacuation train | Beat the cab to the signal for a bridge across the track gap. |
+| The hospital mast | Spend a spare dash with **G** to push the blackout back by 15 m, or keep it for a sprint. |
+
 ## Physics is the basis of the game
 
 At the field, a fast approach and energy recovered from a drop set the available speed. A steep angle increases airtime. A shallow angle keeps more horizontal speed. Furnace gravity pulls Mara down sooner. The HUD compares predicted and measured distance after landing. Green gives a speed boost on contact and the segmented cyan strip stores a dash.

@@ -442,11 +442,22 @@ namespace KineticShadow.Escape
             enabled = false;
         }
 
-        // === EXACT CONCEPT-ART 60-FPS POSE EVALUATORS ===
-        // Panel 01: Side Profile Stance (wide grounded parkour stance, relaxed arms, gentle breathing!)
-        static Pose EvalIdlePose(float t)
+        Pose EvalIdlePose(float t)
         {
             float breathe = Mathf.Sin(t * 2.4f);
+            if (runner)
+            {
+                // Stagger the feet, shift weight over the lead knee and keep the
+                // hands clear of the visor. Only the rib cage rises on an inhale.
+                Pose ready=new Pose {
+                    pelvisX=.025f, pelvisY=-.108f+.008f*breathe,
+                    spineAngle=-18+1.3f*breathe, headAngle=14-breathe,
+                    armL=46-2*breathe, elbowL=81+3*breathe,
+                    armR=7+breathe, elbowR=113-2*breathe
+                };
+                SetStance(ref ready);
+                return ready;
+            }
             return new Pose
             {
                 pelvisY = StandPelvisY - 0.04f + breathe * 0.016f,
@@ -469,13 +480,22 @@ namespace KineticShadow.Escape
             new( .57f,-.302f, -9), new( .68f,-.505f,  6), new(.555f,-.677f,  9)
         };
 
-        static Vector3 AnklePath(float phase)
+        // Short forefoot loading, extension behind the hip, then heel recovery.
+        // Keep the ankle below the pelvis as the knee passes the standing leg.
+        static readonly Vector3[] RunnerStride = {
+            new(.27f,-.802f,  0), new(-.13f,-.802f,  0), new(-.48f,-.696f,-32),
+            new(-.67f,-.550f,-54), new(-.67f,-.398f,-69), new(-.54f,-.292f,-79),
+            new(-.34f,-.278f,-77), new(-.14f,-.320f,-65), new( .04f,-.354f,-44),
+            new( .27f,-.406f,-23), new( .49f,-.530f, -5), new( .54f,-.684f,  5)
+        };
+
+        static Vector3 AnklePath(float phase, Vector3[] path)
         {
-            float u = phase * Stride.Length;
-            int i = Mathf.FloorToInt(u), count = Stride.Length;
+            float u = phase * path.Length;
+            int i = Mathf.FloorToInt(u), count = path.Length;
             float t = u - i;
-            Vector3 a = Stride[(i+count-1)%count], b = Stride[i%count];
-            Vector3 c = Stride[(i+1)%count], d = Stride[(i+2)%count];
+            Vector3 a = path[(i+count-1)%count], b = path[i%count];
+            Vector3 c = path[(i+1)%count], d = path[(i+2)%count];
             return b + .5f*t*((c-a) + t*(2*a-5*b+4*c-d + t*(3*(b-c)+d-a)));
         }
 
@@ -483,26 +503,41 @@ namespace KineticShadow.Escape
         // clear of the roof. Use displacement for both so changing pace is seamless.
         static float RunBlend(float speed) => Mathf.SmoothStep(0,1,Mathf.InverseLerp(.20f,.53f,speed));
         static float StrideScale(float speed) => Mathf.Lerp(.295f,1f,speed);
-        float ContactEnd => Mathf.Lerp(.40f,.145f,RunBlend(Mathf.Clamp01(smoothVx/11.8f)));
+        float ContactEnd
+        {
+            get
+            {
+                float speed=Mathf.Clamp01(smoothVx/11.8f);
+                // Release before the stance leg runs out of reach, even at a jog.
+                return Mathf.Min(.40f,.67f/(4.8f*StrideScale(speed)));
+            }
+        }
 
         void SolveStride(float phase, float speed, float pelvisY,
             out float thigh, out float knee, out float foot)
         {
-            Vector3 point = AnklePath(phase);
+            Vector3 point = AnklePath(phase,runner ? RunnerStride : Stride);
             float x = point.x * StrideScale(speed);
             float y = Mathf.Lerp(-.794f, point.y, Mathf.Lerp(.13f,1f,speed));
             float blend=RunBlend(speed);
             if (blend<1)
             {
                 float walk=Mathf.Repeat(phase,1);
-                float swing=Mathf.InverseLerp(.4f,1,walk);
+                float release=runner ? ContactEnd : .4f;
+                float swing=Mathf.InverseLerp(release,1,walk);
                 float toeOff=Mathf.Sin(swing*Mathf.PI);
-                float step=walk<.4f ? .29f-walk*4.8f*StrideScale(speed) : Mathf.SmoothStep(-.36f,.29f,swing);
+                float step=walk<release ? .29f-walk*4.8f*StrideScale(speed) : Mathf.SmoothStep(-.36f,.29f,swing);
                 x=Mathf.Lerp(step,x,blend);
                 y=Mathf.Lerp(-.802f+.14f*toeOff,y,blend);
                 point.z=Mathf.Lerp(-34*toeOff+14*swing,point.z,blend);
             }
             float down = pelvisY + .01f - y;
+            if(runner)
+            {
+                // During a deep landing the recovering foot follows the hips.
+                // Avoid a singular knee fold when the ankle crosses the hip.
+                down=Mathf.Max(down,Mathf.Sqrt(Mathf.Max(0,.224f*.224f-x*x)));
+            }
             SolveLeg(x,down,point.z*Mathf.Lerp(.62f,1f,speed),out thigh,out knee,out foot);
         }
 
@@ -515,6 +550,28 @@ namespace KineticShadow.Escape
             thigh = (Mathf.Atan2(x,down)+offset)*Mathf.Rad2Deg;
             knee = -flex*Mathf.Rad2Deg;
             foot=angle-thigh-knee;
+        }
+
+        void SetStance(ref Pose p)
+        {
+            float down=.805f+p.pelvisY+landCompress;
+            SolveLeg(-.315f-p.pelvisX,down,0,out p.thighL,out p.kneeL,out p.footL);
+            SolveLeg( .280f-p.pelvisX,down,0,out p.thighR,out p.kneeR,out p.footR);
+        }
+
+        // Interpolating two safe poses can still send the toe beneath the floor.
+        // Fold the free leg as needed, leaving the loaded ankle to PlantFoot.
+        void ClearFloor(float height,ref float thigh,ref float knee,ref float foot)
+        {
+            float upper=thigh*Mathf.Deg2Rad, lower=(thigh+knee)*Mathf.Deg2Rad;
+            float angle=thigh+knee+foot;
+            float tilt=angle*Mathf.Deg2Rad;
+            float projection=Mathf.Sin(tilt);
+            float sole=.105f*Mathf.Cos(tilt)+(projection<0 ? -.19f : .064f)*projection;
+            float down=height-sole;
+            if(lengths[0]*Mathf.Cos(upper)+lengths[1]*Mathf.Cos(lower)<=down) return;
+            float x=lengths[0]*Mathf.Sin(upper)+lengths[1]*Mathf.Sin(lower);
+            SolveLeg(x,Mathf.Max(.06f,down),angle,out thigh,out knee,out foot);
         }
 
         // Solve only the loaded part of each stride. The target follows the contact
@@ -545,8 +602,8 @@ namespace KineticShadow.Escape
             }
             if(!plantedSupport) return;
             Vector2 normal=plantedSupport.TransformDirection(floorNormal);
-            Vector2 point=(Vector2)plantedSupport.TransformPoint(plantedPoint)+normal*.085f;
-            float x=Mathf.Clamp((point.x-center.x)*direction-hip,-.405f,.36f);
+            Vector2 point=(Vector2)plantedSupport.TransformPoint(plantedPoint)+normal*.105f;
+            float x=Mathf.Clamp((point.x-center.x)*direction-hip,-.50f,.36f);
             float down=center.y+pose.pelvisY+landCompress+.01f-point.y;
             float weight=Mathf.SmoothStep(0,1,strideBlend)*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(ContactEnd,ContactEnd+.045f,phase)));
             float reachY=Mathf.Sqrt(Mathf.Max(.01f,.862f*.862f-x*x));
@@ -570,6 +627,7 @@ namespace KineticShadow.Escape
 
         Pose EvalSprintPose(float phase, float speed)
         {
+            if(runner) return EvalRunnerStride(phase,speed);
             // Drive the opposite elbow as the thigh comes up. The shoulder
             // leads the forearm and the head stays level over the supporting leg.
             float cycle=2*Mathf.PI*phase;
@@ -605,6 +663,38 @@ namespace KineticShadow.Escape
             return p;
         }
 
+        Pose EvalRunnerStride(float phase,float speed)
+        {
+            float cycle=2*Mathf.PI*phase;
+            float run=RunBlend(speed);
+            float drive=Mathf.Clamp(acceleration/36,-.35f,1);
+            float shock=Mathf.Clamp01(-landCompress/.18f);
+            // Compress shortly after contact. The visor stays on the horizon
+            // while the chest pitches into the first two accelerating steps.
+            float load=Mathf.Cos(2*cycle-.94f);
+            float lean=16+10*speed+13*drive+2*load+12*shock;
+            float swing=Mathf.Cos(cycle-1.80f);
+            float fold=Mathf.Cos(cycle-2.08f);
+            float twist=(.027f+.042f*speed)*swing;
+            shoulderL.localPosition=new Vector3(-.05f+twist,.47f+.014f*swing,0);
+            shoulderR.localPosition=new Vector3(.05f-twist,.47f-.014f*swing,0);
+            // A compact high guard at low speed opens into opposing elbow drives.
+            // Express arm angles relative to vertical, independent of chest lean.
+            float center=Mathf.Lerp(1,-16,run);
+            float reach=Mathf.Lerp(14,46,speed)*swing;
+            float bend=Mathf.Lerp(102,91,run);
+            Pose p=new Pose {
+                pelvisX=.03f*drive-.012f*load,
+                pelvisY=-.105f+.032f*run-load*Mathf.Lerp(.011f,.035f,speed)-.04f*Mathf.Max(0,drive),
+                spineAngle=-lean, headAngle=lean-4-3*shock-1.2f*Mathf.Sin(2*cycle),
+                armL=lean+center+reach, armR=lean+center-reach,
+                elbowL=bend+16*fold, elbowR=bend-16*fold
+            };
+            SolveStride(phase,speed,p.pelvisY+landCompress,out p.thighL,out p.kneeL,out p.footL);
+            SolveStride(phase+.5f,speed,p.pelvisY+landCompress,out p.thighR,out p.kneeR,out p.footR);
+            return p;
+        }
+
         static Pose EvalBrakePose()
         {
             return new Pose
@@ -619,7 +709,7 @@ namespace KineticShadow.Escape
             };
         }
 
-        static Pose EvalAirPose(float vy, float vx)
+        Pose EvalAirPose(float vy, float vx)
         {
             // A long trailing leg leaves the ground, then folds under the hip.
             // Open the legs and spread both hands on descent to prepare for contact.
@@ -636,6 +726,17 @@ namespace KineticShadow.Escape
                 armL=76*rise+50*tuck+81*fall, elbowL=73*rise+56*tuck+18*fall,
                 armR=-54*rise-64*tuck-38*fall, elbowR=36*rise+25*tuck+26*fall
             };
+            if(runner)
+            {
+                // Drive the opposite hand and knee up together. Keep both
+                // elbows flexed as the legs open for the next contact.
+                p.armL=lean+32*rise+14*tuck+34*fall;
+                p.elbowL=96*rise+101*tuck+53*fall;
+                p.armR=lean-60*rise-42*tuck-28*fall;
+                p.elbowR=72*rise+84*tuck+75*fall;
+                p.thighR-=12*tuck;
+                p.kneeR-=9*tuck;
+            }
             p.footL=-58-p.thighL-p.kneeL+44*fall;
             p.footR=-p.thighR-p.kneeR-24*rise-12*tuck;
             return p;
@@ -700,8 +801,18 @@ namespace KineticShadow.Escape
             return p;
         }
 
-        static Pose EvalCrouchPose(float t)
+        Pose EvalCrouchPose(float t)
         {
+            if(runner)
+            {
+                Pose p=new Pose {
+                    pelvisY=-.455f+.006f*Mathf.Sin(t*2.4f),
+                    spineAngle=-47, headAngle=39,
+                    armL=76, elbowL=68, armR=17, elbowR=82
+                };
+                SetStance(ref p);
+                return p;
+            }
             return new Pose
             {
                 pelvisY = -0.42f + Mathf.Sin(t * 3f) * 0.012f,
@@ -801,8 +912,8 @@ namespace KineticShadow.Escape
                 thighL=-12-46*reach+40*gather, kneeL=-65+46*reach-44*gather,
                 footL=39-16*reach, thighR=83-31*gather, kneeR=-127+67*drive+27*gather,
                 footR=23-53*drive+18*gather,
-                armL=21+60*reach+29*gather, elbowL=92-71*reach,
-                armR=-29-10*reach, elbowR=68-51*reach
+                armL=34+62*reach+29*gather, elbowL=95-32*reach,
+                armR=-8+4*reach, elbowR=88-23*reach
             };
         }
 
@@ -971,6 +1082,7 @@ namespace KineticShadow.Escape
 
             float speed01 = Mathf.Clamp01(smoothVx / 11.8f);
             bool striding = false;
+            bool stance = false;
             Pose target;
             float blendRate = 22f;
             bool attacking = Time.time < attackUntil;
@@ -1036,14 +1148,14 @@ namespace KineticShadow.Escape
             else if (isMantling) { target = EvalMantlePose(Mathf.Clamp01(runner.MoveElapsed / 0.34f)); blendRate = 28f; hideWeapon = true; }
             else if (isWallKick) { target = EvalWallKickPose(Mathf.Clamp01(runner.MoveElapsed / 0.28f)); blendRate = 30f; hideWeapon = true; }
             else if (wall) { target = EvalWallRunPose(idleTime); blendRate = 24f; hideWeapon = true; }
-            else if (runner && runner.IntroCrouching) { target = EvalCrouchPose(idleTime); blendRate = 18f; }
+            else if (runner && runner.IntroCrouching) { target = EvalCrouchPose(idleTime); stance=true; blendRate = 18f; }
             else if (isSliding)
             {
                 target = EvalSlidePose(smoothVx,runner ? Mathf.Clamp01(runner.MoveElapsed/.17f) : 1);
                 blendRate = 26f;
                 hideWeapon = true;
             }
-            else if (low) { target = EvalCrouchPose(idleTime); blendRate = 22f; }
+            else if (low) { target = EvalCrouchPose(idleTime); stance=true; blendRate = 22f; }
             else if (runner && runner.Rail && !runner.InFlight)
             {
                 target=EvalRailPose(idleTime,speed01);
@@ -1067,13 +1179,16 @@ namespace KineticShadow.Escape
                         target.thighR=Mathf.Lerp(target.thighR,36,brace);
                         target.kneeR=Mathf.Lerp(target.kneeR,-41,brace);
                         target.footR=Mathf.Lerp(target.footR,5,brace);
-                        target.armL-=brace*42;
+                        target.armL=Mathf.Lerp(target.armL,55,brace);
+                        target.elbowL=Mathf.Lerp(target.elbowL,67,brace);
+                        target.armR=Mathf.Lerp(target.armR,12,brace);
+                        target.elbowR=Mathf.Lerp(target.elbowR,88,brace);
                     }
                     if(runner.ReboundQueued)
                     {
                         target.spineAngle-=14;
-                        target.armL=-49;
-                        target.armR=-36;
+                        target.armL=19;
+                        target.armR=-10;
                         target.thighL=42;
                         target.kneeL=-85;
                         target.thighR=58;
@@ -1114,19 +1229,10 @@ namespace KineticShadow.Escape
                 target = EvalSprintPose(gaitPhase,speed01);
                 blendRate = 26f;
             }
-            else { target = EvalIdlePose(idleTime); blendRate = 16f; }
+            else { target = EvalIdlePose(idleTime); stance=true; blendRate = 16f; }
 
             // Additive upper-body aiming ONLY when firing or aiming in Sandevistan so natural Panel 01/02 arm swing shines!
             bool aimWeaponArm = runner && !hideWeapon && game.Active && ((attacking && strike == 0) || inSandy);
-            if (aimWeaponArm)
-            {
-                Vector2 localAim = new Vector2(Mathf.Abs(aim.x), aim.y);
-                float aimDeg = Mathf.Atan2(localAim.y, Mathf.Max(0.15f, localAim.x)) * Mathf.Rad2Deg;
-                float clampedAim = Mathf.Clamp(aimDeg, -55f, 65f);
-                target.armR = 90f + clampedAim - target.spineAngle + recoilKick * 24f;
-                target.elbowR = 14f + recoilKick * 18f;
-            }
-
             if (!settling && !striding && !airborne && !rolling && !wall && !low)
             {
                 // Bend both knees on contact, then return to the gait phase driven by travel.
@@ -1170,6 +1276,25 @@ namespace KineticShadow.Escape
                 shoulderR.localPosition=Vector3.Lerp(shoulderR.localPosition,new Vector3(.05f,.47f,0),alpha);
             }
             currentPose = Pose.Lerp(currentPose, target, Mathf.Lerp(alpha,1f,strideBlend));
+            if(runner && stance) SetStance(ref currentPose);
+            if (aimWeaponArm)
+            {
+                // Cancel the animated chest rotation after blending so neither
+                // the running cycle nor a landing swings the hand off its axis.
+                float angle=Mathf.Atan2(aim.y,Mathf.Max(.15f,Mathf.Abs(aim.x)))*Mathf.Rad2Deg;
+                float axis=Mathf.Clamp(angle,-55,65)-currentPose.spineAngle-currentPose.pelvisRot;
+                currentPose.elbowR=24+10*recoilKick;
+                currentPose.armR=90+axis-currentPose.elbowR+3*recoilKick;
+                currentPose.armL=52+axis;
+                currentPose.elbowL=76;
+            }
+            if(runner && runner.Grounded && !settling && !rolling && !runner.Rail &&
+                Mathf.Abs(Mathf.DeltaAngle(currentPose.pelvisRot,0))<2)
+            {
+                float height=.91f+currentPose.pelvisY+landCompress;
+                ClearFloor(height,ref currentPose.thighL,ref currentPose.kneeL,ref currentPose.footL);
+                ClearFloor(height,ref currentPose.thighR,ref currentPose.kneeR,ref currentPose.footR);
+            }
             if(runner) PlantFoot(ref currentPose,striding,dirSign);
             ApplyPose(currentPose);
             if(rolling && runner && runner.Grounded) SupportRoll();

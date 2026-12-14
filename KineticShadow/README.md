@@ -18,6 +18,7 @@ Use a desktop keyboard and mouse. Choose Story to help Mara restore power to a h
 | --- | --- |
 | During a film | Space advances the line, P pauses or resumes, and Enter skips the film. Enter on a lesson skips the remaining lessons. |
 | G during a bolt warning | Absorb the bolt to store a second dash if the reserve is empty. |
+| G outside a warning in Daybreak | Spend the spare dash on a grid pulse. It sets the blackout back 15 m. |
 | A / D or left / right | Run and brake |
 | Hold Space, W or up | Full jump. Release early for a short hop. Jump while sliding to launch or against a wall to kick away. |
 | Tap Space on a magnetic rail | Leave the rail by redirecting its speed into a rising jump. |
@@ -40,15 +41,17 @@ Use a desktop keyboard and mouse. Choose Story to help Mara restore power to a h
 
 ## Story and levels
 
-Watch for Len’s two flashes in the ward window. The view from his hospital changes as each relay comes back online. Choose Chapters to replay an unlocked level. The campaign saves the highest unlocked chapter locally. Continue starts that chapter from the beginning. Enter on a successful result advances, and R replays the level. Each district has separate best times. A checkpoint retry within a mission keeps the run clock and score.
+The first scene opens on Len’s hospital window. Later chapters follow the damaged pump, the stranded ferry, the last train and the failing tower. Each has a distinct sound and its own challenge. P pauses a film, Space advances the shot and Enter skips it.
 
-Story spans 1,140 m. Each rooftop leads to a relay room with its own checkpoint. Full Run and Practice follow the 640 m rooftop course with five launch fields.
+| Chapter | What to try |
+| --- | --- |
+| Borrowed light | In the ward corridor, slide for the first cross, jump for the second and keep speed through the pane to light the third. Power all three beds for a spare dash. |
+| The night shift | Jump from the orange grates in the foundry to ride a steam jet over glass. In the switch house, push the weight hard enough to trip the 0.65 kJ switch or use the lower route. |
+| Two live wires | Read the cyan arrows. A tailwind carries the first jump, a headwind shortens the second, and the river junction runs downwind again. The wind acts during flight. Launch energy still comes from your approach. |
+| Last train | Race the lit cab to the signal at 68 m on the east platform. Riding the high rail helps. Win and the bridge extends. Otherwise, jump the gap. |
+| Daybreak | Outrun the advancing dark. Keep your spare for a second dash or press G outside a reflex encounter to spend it on a 15 m blackout pulse. A precise last landing or recovered roll can bring extra light to the ending. |
 
-1. **Borrowed light** teaches movement and the launch. Follow the prompts, then cross the 72 m ward corridor.
-2. **The night shift** teaches a counter on a safe roof, then introduces the Furnace gravity shift. In the 92 m switch house, push the pendulum into the switch or slide under it and dash through the glass.
-3. **Two live wires** adds a third field in the 104 m river junction. Ride the high cable or break through below.
-4. **Last train** has two rail approaches. Jump for the express line or slide through the 112 m street section.
-5. **Daybreak** ends with a 120 m hospital roof. Outrun the blackout, cross the final gap and power the mast.
+Chapters lets you replay unlocked levels. Continue starts the latest unlocked chapter. Enter advances after a successful result and R replays it. Checkpoint retries preserve the run clock. The five chapters include 640 m of rooftops and 500 m of relay rooms. Full Run and Practice use the 640 m course without Story’s special challenges.
 
 Run into the field with D. Choose an angle with the arrows or slider, then press Space. The full path is visible in Chapter 1 and Practice. Red falls short, violet clears, green boosts and cyan stores a dash. Elsewhere, only the first quarter of the path is visible. Use the gap markers and gravity reading.
 

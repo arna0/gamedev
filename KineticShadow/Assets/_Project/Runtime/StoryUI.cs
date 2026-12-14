@@ -49,8 +49,9 @@ namespace KineticShadow.Escape
                 wardWindow=wardGraphic.AddComponent<WardWindow>();
                 wardWindow.raycastTarget=false;
                 wardWindow.SetScene(game.Level,epilogue,game.rain && !game.ReducedFX);
-                Band(panel,-1600,-1000,5120,1129,PanelBg);
-                Band(panel,-1600,822,5120,1258,PanelBg);
+                var letterbox=new Color(PanelBg.r,PanelBg.g,PanelBg.b,1f);
+                Band(panel,-1600,-1000,5120,1129,letterbox);
+                Band(panel,-1600,822,5120,1258,letterbox);
                 Band(panel,-1600,129,1600,693,Art.Ink);
                 Band(panel,1920,129,1600,693,Art.Ink);
                 Band(panel,76,822,176,5,Purple);
@@ -74,13 +75,14 @@ namespace KineticShadow.Escape
             if (game.LastLanding is LandingReport flight)
                 extra=$"Aim {flight.Predicted:0.0} m    Landed {flight.Actual:0.0} m";
             string challenge=game.Level switch {
+                0 => game.WardLamps==3 ? "Try a manual boost" : "Power all three beds",
                 1 => game.Bypass ? "Try the glass route" : "Try the pendulum bypass",
                 2 => game.RoomHigh ? "Try the lower cable" : "Try the upper cable",
-                3 => game.RoomHigh ? "Try the street" : "Try the train rail",
+                3 => game.BridgeDown ? "Try the street" : "Beat the train to the signal",
                 _ => game.UsedAssist ? "Try a manual launch" : "Try a clean landing"
             };
             string path=game.ExtraLight ? "Ward + reserve power" : game.RouteId;
-            WrappedLabel(panel,$"{path}    /    {game.Length:0} m\nLen    {game.Room.Restored}\n\n{game.Category}    /    {game.TimeResult}\n{game.RunSeconds:0.00} simulated seconds\n{extra}\nStored {game.Banks}    Counters {game.reflex.Returns}    Hits {game.Hits}\n\n{next}\nReplay    {challenge}",66,272,460,386,24,White);
+            WrappedLabel(panel,$"{game.ChapterOutcome}\n{path}    /    {game.Length:0} m\nLen    {game.Room.Restored}\n\n{game.Category}    /    {game.TimeResult}\n{game.RunSeconds:0.00} simulated seconds\n{extra}\nStored {game.Banks}    Counters {game.reflex.Returns}    Hits {game.Hits}\n\n{next}\nReplay    {challenge}",66,272,460,386,24,White);
             if(game.Level<4) Link("NEXT CHAPTER   [Enter]",677,()=>game.StartMission(game.Level+1),true,27);
             else Link("FULL RUN   /   640 m",677,()=>game.StartRun(false),true,27);
             Link("REPLAY   [R]",753,()=>game.ResetStage(true),false,27);
@@ -119,6 +121,7 @@ namespace KineticShadow.Escape
                 if(slotRoots[i].gameObject.activeSelf!=show) slotRoots[i].gameObject.SetActive(show);
             }
             reserve.enabled=game.Reserve && !clear && !game.Editing;
+            if(reserve.enabled) reserve.text=game.Level==4 ? "G   Push back    /    C   Spare dash" : "C    /    Spare dash ready";
             physicsReadout.enabled=loadout.enabled=hudWeaponIcon.enabled=flowBadge.enabled=!clear;
             if (cross && cross.gameObject.activeSelf!=(!clear && !game.Editing)) cross.gameObject.SetActive(!clear && !game.Editing);
             if (clear)

@@ -492,7 +492,13 @@ namespace KineticShadow.Escape
             bool pushingIntoWall = Mathf.Abs(MoveInput) > 0.15f && Mathf.Sign(MoveInput) == Facing;
 
             // Vector Slide-Cancel Launch
-            if (InFlight) { rig.airborne = true; rig.low = rig.rolling = rig.wall = false; return; }
+            if (InFlight)
+            {
+                if(game.FlightWind!=0) Body.AddForce(Vector2.right*(Body.mass*game.FlightWind));
+                rig.airborne=true;
+                rig.low=rig.rolling=rig.wall=false;
+                return;
+            }
             if (Low && Grounded && jumpUntil > unscaledNow && !Physics2D.OverlapBox(p + Vector2.up * 0.45f, new Vector2(0.56f, 0.96f), 0f, mask))
             {
                 jumpUntil = 0f;
@@ -517,7 +523,16 @@ namespace KineticShadow.Escape
                     jumpUntil = 0f;
                     coyoteUntil = 0f;
                     float rampBoost = floor && floor.normal.x * Facing < -0.1f ? 1.8f : 0f;
-                    Perform(Move.Jump, 0.24f, new Vector2(Facing * rampBoost, JumpSpeed - v.y));
+                    // Hot air does work only if the player jumps off the grille.
+                    // It supplies enough lift for a 4.9 m apex at local suit gravity.
+                    float takeoff=JumpSpeed;
+                    if(game.AtVent && Grounded && !game.reflex.Live)
+                    {
+                        takeoff=Mathf.Sqrt(2*4.9f*(-Physics2D.gravity.y)*Gravity);
+                        crossingJump=true;
+                        game.FireVent();
+                    }
+                    Perform(Move.Jump, 0.24f, new Vector2(Facing * rampBoost, takeoff - v.y));
                     if (game.audioFx) game.audioFx.PlayJump();
                 }
                 else if (chest && head && pushingIntoWall && unscaledNow > nextWall && !core.Tethered)

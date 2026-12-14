@@ -664,7 +664,7 @@ namespace KineticShadow.Escape
                 float launchAt=0, landedAt=0, prediction=0;
                 bool jumped=campaign && chapter>0, shot=jumped, edited=false, slid=false, slick=false, grip=false;
                 int launches=0;
-                bool retried=false, captured=false, exteriorSeen=false;
+                bool retried=false, captured=false, exteriorSeen=false, challengeSeen=false;
                 int budget=30*(int)(g.Length/5f+55);
                 for(int frame=0;frame<budget && g.Playing;frame++)
                 {
@@ -722,6 +722,8 @@ namespace KineticShadow.Escape
                         for(int wait=0;wait<6;wait++) yield return null;
                         Check(Mathf.Abs(Time.timeScale-.2f)<.001f && pad==g.NextField && !r.Body.simulated,"Field holds energy at 0.2x");
                         Check(pad.FullPreview==(campaign && chapter==0),"Correct trajectory visibility");
+                        if(campaign && chapter==2)
+                            Check(launches==1 ? pad.Wind<0 : pad.Wind>0,"Wind reverses at the second bank");
                         if (campaign && sector==0 && g.Relaxed && pad.startPos.x==Course.FurnaceX) Record(g,"furnace-angle");
                         if (campaign && sector==0 && g.Relaxed) Record(g,pad.FullPreview ? "guided-angle" : "vector-angle");
                         float goal=pad.Gap+(campaign && chapter==2 && launches==0 ? 5.5f : 2.5f);
@@ -758,9 +760,20 @@ namespace KineticShadow.Escape
                         Record(g,$"district-{chapter}");
                         exteriorSeen=true;
                     }
+                    if(campaign && chapter==4 && !g.InRoom && x>493 && g.Pulses==0)
+                    {
+                        float before=g.SafetyMargin;
+                        Check(g.RepelBlackout() && Mathf.Abs(g.SafetyMargin-before-15)<.01f && !g.Reserve &&
+                            !g.RepelBlackout(),"One reserve pushes the blackout back exactly once");
+                    }
                     if(g.InRoom)
                     {
                         var spec=g.Room;
+                        if(!challengeSeen && sector==0 && x>(chapter switch {0=>30,1=>48,2=>12,3=>35,_=>27}))
+                        {
+                            challengeSeen=true;
+                            Record(g,"room-action-"+chapter);
+                        }
                         if (!captured && sector==0 && x>6) { Record(g,$"room{chapter+1}"); captured=true; }
                         if (chapter==4 && !retried && x>44)
                         {
@@ -781,7 +794,9 @@ namespace KineticShadow.Escape
                         bool low=x>spec.Gate-5 && x<spec.Gate+1.4f || chapter==1 && !alternate && x>28 && x<39;
                         bool up=r.Grounded && (x>spec.Edge-.85f && x<spec.Edge+.25f ||
                             chapter==3 && alternate && x>21 && x<23 || chapter==2 && alternate && x>41 && x<45);
-                        bool burst=x>spec.Pane-2.7f && x<spec.Pane;
+                        bool takeSteam=chapter==1 && !alternate;
+                        if (takeSteam && x>=51 && x<53 && r.Grounded) up=true;
+                        bool burst=!takeSteam && x>spec.Pane-2.7f && x<spec.Pane;
                         if(g.reflex.Ready) { if(g.reflex.CanCounter || !g.reflex.IsBolt || g.Reserve) r.combat.Melee(); else g.reflex.Capture(); }
                         if(frame%150==0) Debug.Log($"ROOM {chapter} {sector} {r.Body.position} {r.Motion} {g.RouteId} {g.SafetyMargin}");
                         r.InputMove(1,up,low,false,burst);
@@ -839,6 +854,11 @@ namespace KineticShadow.Escape
                     Check(g.Won && launches==g.PadCount && g.ui.Current==UIManager.Page.Result && g.Unlocked==(mission<5 ? Mathf.Min(4,chapter+1) : 4),
                         $"Chapter {chapter+1} completed at {g.Distance:F1} with {launches} launches and next unlock");
                     Debug.Log($"PATH {chapter} {sector} {g.Relaxed} {g.RouteId} banks={g.Banks} active={g.ActiveSeconds:F1} editor={g.EditorSeconds:F1}");
+                    if(chapter==0) Check(g.WardLamps==3,"Powered all three ward lamps "+g.WardLamps);
+                    if(chapter==1 && !alternate) Check(g.SteamJump,"Pressure grille launched the runner over the pane");
+                    if(chapter==2 && g.LastLanding.HasValue) Check(Mathf.Abs(g.LastLanding.Value.Error)<.9f,"Wind-adjusted range matches contact");
+                    if(chapter==3 && alternate) Check(g.BridgeDown,"Express route beat the train to the bridge");
+                    if(chapter==4) Check(g.Pulses>=1,"Blackout pulse used");
                     if (chapter==1) Check(g.Bypass==alternate,"Weight and direct paths are distinct");
                     if (chapter==2) Check(g.RoomHigh==alternate,"Cable route follows input");
                     if (chapter==3) Check(g.RoomHigh==alternate,"Train route follows input");

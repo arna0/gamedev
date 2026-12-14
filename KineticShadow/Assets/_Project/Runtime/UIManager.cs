@@ -879,7 +879,8 @@ namespace KineticShadow.Escape
                 curveValues.color=platform.AimColor;
                 curveValues.text=platform.FullPreview ? $"Range {platform.Range:0.0} m    /    Gap {platform.Gap:0.#} m" :
                     $"v {platform.Speed:0.0} m/s    /    g {platform.CommittedGravity:0.00} m/s²";
-                curveAction.text="Space    /    Launch";
+                curveAction.text=platform.Wind==0 ? "Space    /    Launch" :
+                    (platform.Wind>0 ? "Tailwind +1.65" : "Headwind -1.25")+" m/s²    /    Space";
             }
             else
             {
@@ -1070,6 +1071,12 @@ namespace KineticShadow.Escape
             health.SetText("CORE {0} / 3", r.Integrity);
             health.color = r.Integrity <= 1 ? Art.Signal : White;
             if (game.Training) gap.SetText("MISSES   {0}",game.Misses);
+            else if (game.Level==0 && game.InRoom) gap.SetText("BEDS   {0} / 3",game.WardLamps);
+            else if (game.Level==3 && game.InRoom && game.Distance<EscapeGame.SignalX)
+            {
+                float lead=game.Distance-game.TrainX;
+                gap.SetText(lead>=0 ? "LEAD   {0:1} m" : "BEHIND   {0:1} m",Mathf.Abs(lead));
+            }
             else if (game.Level==4) gap.SetText("BLACKOUT   {0:1} m",Mathf.Max(0,game.SafetyMargin));
             else if (game.InRoom && game.Level!=4) gap.text=game.Room.Name.ToUpperInvariant();
             else if (game.Level==0) gap.text="TRAINING";

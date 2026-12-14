@@ -82,7 +82,7 @@ namespace KineticShadow.Escape
         // Ordinary gaps only. Launch fields take over the trajectory separately.
         public float NextJumpEdge(float x)
         {
-            if (InRoom) return x<=Room.Edge ? Room.Edge : float.PositiveInfinity;
+            if (InRoom) return !BridgeDown && x<=Room.Edge ? Room.Edge : float.PositiveInfinity;
             if (x<=FirstEdge) return FirstEdge;
             float shift=sector*1.25f;
             if (x<=86+shift) return 86+shift;
@@ -113,6 +113,8 @@ namespace KineticShadow.Escape
                 var field=selectedPlatform;
                 if (!field.IsLauncher) return "Adjust the lift, then press Space to resume";
                 if (InFurnace && !field.FullPreview) return "Furnace gravity bends the flight sooner. Adjust the angle. Space launches.";
+                if (field.Wind!=0) return field.Wind>0 ? "Tailwind adds distance. Try a lower angle. Space launches." :
+                    "Headwind slows you down. Aim closer to 45 degrees. Space launches.";
                 if (!field.FullPreview) return "Aim with Left / Right. Space launches. R restarts the run-up.";
                 if (!field.ClearsGap) return field.Speed*field.Speed < field.Gap*field.CommittedGravity ?
                     "Too slow. Press R and sprint onto the field" : "Aim nearer 45 degrees for distance. H helps.";
@@ -124,6 +126,8 @@ namespace KineticShadow.Escape
                 if (runner.ReboundQueued) return "Rebound ready. Hold S to roll instead";
                 return runner.Body.linearVelocity.y<0 ? "Tap Space to rebound or hold S to roll" : "Hold S for a fast landing roll";
             }
+            if (Level==1 && runner.Grounded && x>=VentCenter-7 && x<VentCenter+2.35f && !Bypass)
+                return AtVent ? "Tap Space for steam lift or C to break glass" : "Orange vents ahead. Jump on the slats";
             if (InRoom) return RoomGuide();
             if (Teaching && Lesson<4)
             {
@@ -152,6 +156,7 @@ namespace KineticShadow.Escape
                 return "Jump onto the rail to clear the glass";
             if (x>=94 && x<100) return "Hold Space to climb over the wall";
             if (Level==3 && !HighLine && x>=429 && x<437) return "Jump to the high rail for a spare dash";
+            if (Level==4 && Reserve && SafetyMargin<13) return "G spends your spare dash to push the dark back";
             if (Level==4 && SafetyMargin<10 && runner.GetDashState()==DashState.Ready) return "Blackout close. Tap C to get ahead";
             if (runner.FallImpactKJ>=2) return "Hold S to roll when you land";
             if (!runner.Grounded) return "Keep holding D through the landing";

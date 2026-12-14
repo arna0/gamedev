@@ -244,6 +244,7 @@ namespace KineticShadow.Escape
             UpdateFieldGravity();
             reflex.Reset();
             if (InRoom) { roomMessage=false; RestoreRoom(); }
+            PrepareChapter();
             director = stage.gameObject.AddComponent<NPCDirector>();
             director.Init(this);
 

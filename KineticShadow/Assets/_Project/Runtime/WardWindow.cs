@@ -5,7 +5,7 @@ namespace KineticShadow.Escape
 {
     // One untextured mesh for the reverse angle. Coordinates are relative to
     // the top left of the letterbox. The film clock drives every moving part.
-    public sealed class WardWindow : MaskableGraphic
+    public sealed partial class WardWindow : MaskableGraphic
     {
         static readonly Color Night=new(.09f,.045f,.17f);
         static readonly Color Dusk=new(.70f,.39f,.89f);
@@ -72,6 +72,18 @@ namespace KineticShadow.Escape
         {
             mesh=vh;
             mesh.Clear();
+            if(!restored && level>0)
+            {
+                switch(level)
+                {
+                    case 1: FoundryFilm(); break;
+                    case 2: RiverFilm(); break;
+                    case 3: TrainFilm(); break;
+                    case 4: MastFilm(); break;
+                }
+                mesh=null;
+                return;
+            }
             Skyline();
             Bridge();
             if(rain)

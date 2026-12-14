@@ -43,6 +43,7 @@ namespace KineticShadow.Escape
                 || mouse!=null && mouse.rightButton.isPressed);
             if (!reflex.Live)
             {
+                if(store && !counter) RepelBlackout();
                 if (counter && !Training && !ReflexLessonActive && !InputBlocked) runner.combat.Melee();
                 return;
             }

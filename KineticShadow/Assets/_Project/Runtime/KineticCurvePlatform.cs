@@ -32,6 +32,10 @@ namespace KineticShadow.Escape
         int pingPongDir = 1;
         public bool IsLauncher { get; private set; }
         public float CommittedRange { get; private set; }
+        // River links are exposed. The first and final crossings run
+        // downwind. The second roof is on the opposite bank.
+        public float Wind => game.Level==2 ? (!game.InRoom && startPos.x==Course.Pads[3] ? -1.25f : 1.65f) : 0;
+        float WindDrift(float seconds) => .5f*Wind*seconds*(seconds+Time.fixedDeltaTime);
         public float CommittedGravity { get; private set; }
         public float Angle { get; private set; } = 30f;
         public float EntryJ { get; private set; }
@@ -84,7 +88,7 @@ namespace KineticShadow.Escape
         public bool Bullseye => Mathf.Abs(PredictedX-Target)<=1.25f;
         public void Skip() { Released = true; }
         public Vector2 LaunchVelocity => Course.Redirect(Speed,Angle);
-        public float Range => LaunchVelocity.x*flightTime;
+        public float Range => LaunchVelocity.x*flightTime+WindDrift(flightTime);
         // Entry can occur a fraction of a step past the marker. Use the world edge.
         public bool ClearsGap => PredictedX>=Landing;
         LineRenderer preview;
@@ -143,7 +147,7 @@ namespace KineticShadow.Escape
             for (int i=0;i<preview.positionCount;i++)
             {
                 float t=durationShown*i/(preview.positionCount-1);
-                preview.SetPosition(i,entry+v*t-Vector2.up*(.5f*CommittedGravity*t*(t+.02f)));
+                preview.SetPosition(i,entry+v*t+Vector2.right*WindDrift(t)-Vector2.up*(.5f*CommittedGravity*t*(t+.02f)));
             }
         }
 
