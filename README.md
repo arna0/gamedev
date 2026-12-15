@@ -27,9 +27,24 @@
 
 ---
 
-## Story
+## Story & Lore — Mara & Len
 
-The upper towers cut power to the lower city. **Mara** steals a prototype kinetic spine to bring five district relays back online before the blackout becomes permanent—while her brother **Len** signals from a hospital ward running on its last backup battery.
+The upper towers rationed the city's grid and cut power to the lower districts. In a darkened pediatric ward at the edge of the Floodline, **Mara's younger brother, Len**, is hooked to a hospital wing running on its last dying backup battery—flashing a steady SOS from his window across the rain.
+
+A former rooftop courier, **Mara** breaks into an Upper Tower depot and steals an experimental **kinetic spine**. Unlike corporate augmentations, the prototype creates zero free energy—it only harvests, redirects, and conserves the real momentum she builds with her own body. Before daybreak, Mara has to sprint across five hostile districts—the Floodline, Ironworks, River Ferry, Evacuation Rail Yard, and Relay Mast—to bring five grid relays back online and send power back to Len's ward.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>⚡ Mara — The Runner</strong><br/>
+      Older sister and lower-city courier wearing the stolen kinetic spine. Every jump, Kong Vault, Cat-Hang, and Grav-Tether swing depends on preserving real kinetic energy—if she loses momentum, she stalls in the dark.
+    </td>
+    <td width="50%" valign="top">
+      <strong>💡 Len — The Signal in the Ward</strong><br/>
+      Mara's younger brother waiting inside the blackout zone. His ward light anchors all five chapters: every tactical choice—lighting the ward crosses, tripping the foundry switch, or spending a reserve dash on a 15 m blackout pulse—decides how much light reaches him by dawn.
+    </td>
+  </tr>
+</table>
 
 Play **5 story chapters** (with multi-layer procedural films and tactical decisions), an uninterrupted **640 m Full Run** chase, a pursuit-free **Practice** mode, or a 3-step **Reflex Training** drill.
 
