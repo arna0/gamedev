@@ -8,11 +8,9 @@ Use a desktop keyboard and mouse. Choose Story to help Mara restore power to a h
 
 **Reflex Training** takes you straight to a safe roof. Hold S when the path appears. Press F to redirect on the second pass and G to store a dash on the third. A short run-up gives you enough momentum for the second exercise. A miss repeats that step without taking health or changing records. R restarts the drill.
 
-**Windows offline build** Extract the entire Windows zip to a writable folder. Open `KineticShadow.exe` and keep its adjacent data folder and libraries in place.
+**Windows offline build** Extract the entire Windows zip to a writable folder. Open `KineticShadow.exe` and keep its adjacent data folder and libraries in place. Fullscreen is enabled by default (`Alt + Enter` toggles windowed/fullscreen).
 
-**From a packaged WebGL build** install Node.js 22 or later, extract the entire folder, then run `Play Unity.cmd` on Windows or `node serve.mjs` on other systems. Visit [the local player](http://127.0.0.1:8080/). Keep the terminal open until you finish. The server supplies gzip and WebAssembly headers. Opening the HTML directly will fail.
-
-**From source** open this folder in Unity 6000.7.0f1, open `Assets/_Project/Extraction.unity` and press Play. The scene references the sprite vault and the 2D renderer. The earlier scene in `Assets/Scenes` and its scene builder are separate prototypes. Use the checked-in Extraction scene.
+**From source** open this folder in Unity 6000.7.0f1, open `Assets/_Project/Extraction.unity` and press Play. The scene references the sprite vault and the 2D renderer.
 
 | Control | Action |
 | --- | --- |
@@ -119,18 +117,12 @@ The test script covers the five story chapters in all three gravity settings. Us
 ffmpeg -framerate 30 -i Builds/Footage/%05d.jpg -i Builds/Footage/mix.wav -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest Builds/Kinetic-Run.mp4
 ```
 
-The build runs after successful tests. Logs are in `Logs/ExtractionChecks.log` and `Logs/ExtractionBuild.log`. To build manually select **Kinetic Shadow > Build WebGL**.
-
-Serve the output with `node serve.mjs` and in a second terminal run `node --test test-webgl.mjs`. This checks the served files and validates the WebAssembly module. Play through the route separately to verify controls, rendering and sound.
-
-Use `.\Package-Extraction.ps1` to put a dated offline zip in `Builds` after a successful build. The package includes the local server, launch script, smoke tests and demo notes. It requires Node on the target machine.
+The build runs after successful tests. Logs are in `Logs/ExtractionChecks.log` and `Logs/ExtractionBuild.log`.
 
 ## Scene setup
 
-Use the checked-in scene with the project settings and packages in this folder. The Kinetic Shadow object references the rooftop camera, TMP font, lit and unlit sprite materials and the sprite vault. Its runtime constructs the course, interface, audio listener if absent and input event system. The camera uses the URP 2D renderer. Set Extraction as the sole enabled scene if switching build profiles. Select WebGL and the KineticFullscreen template. The build script selects gzip. No per-obstacle Inspector setup is required.
+Use the checked-in scene (`Assets/_Project/Extraction.unity`) with the project settings and packages in this folder. The Kinetic Shadow object references the rooftop camera, TMP font, lit and unlit sprite materials and the sprite vault. Its runtime constructs the course, interface, audio listener if absent and input event system. The camera uses the URP 2D renderer. No per-obstacle Inspector setup is required.
 
 ## Credits and provenance
 
-Runtime, procedural animation, effects and synthesized sound are under `Assets/_Project/Runtime`. The project uses Unity, URP 2D, Input System and TextMesh Pro. See `Packages/manifest.json` for dependencies. AI assisted with code, the score, test cases and documentation.
-
-The existing project supplied the menu illustration, character sheets and equipment art under `Assets/Sprites`. Before submission, the team should record each source, creator and usage permission, confirm the development window for the core mechanics, and add team names. The repository alone does not establish those details.
+Runtime, procedural animation, effects and synthesized sound are under `Assets/_Project/Runtime`. The project uses Unity `6000.7.0f1`, URP 2D, Input System and TextMesh Pro (see `Packages/manifest.json`). See **[CREDITS.md](CREDITS.md)** for the full asset provenance, soundtrack synthesis record, and Section 5 AI tooling disclosure.
